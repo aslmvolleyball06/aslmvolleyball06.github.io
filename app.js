@@ -194,22 +194,29 @@ function fillMe(){
   $('#meName').textContent=p+(TL[q]?' · '+TL[q]:'');
   if(!p&&document.activeElement!==$('#meIn'))$('#meIn').value='';
 }
+const EVT=()=>{const o={};for(const m of M)if(!m.x){const id=mid(m);o[id]=derby(m)?[2,3]:[...new Set([...(o[id]||[]),m.e])]}for(const t of T)o[tid(t)]=t.q.length?t.q:[];return o};
+const myQ=()=>+(myRec().q||PQ)||0;
+const profilOK=()=>!!(clean(myRec().n||PSEUDO)&&myQ());
+const peut=(ev,E)=>{const q=myQ(),t=E[ev];return !!q&&(!t||!t.length||t.includes(q))};
+const lbl=t=>t&&t.length?t.map(e=>TL[e]).join(', '):'';
 function fillPres(){
   document.body.classList.toggle('dbon',live());
   fillMe();fillPush();
   if(!live()){if(!$('#v-responsable').hidden)renderAdmin();return}
-  const my=myRec();
+  const my=myRec(),E=EVT(),ok=profilOK();
+  const bloque=ev=>!ok?`<p class="lock">👤 Indiquez votre pseudo et votre équipe en haut de l’agenda pour répondre.</p>`:`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`;
   for(const el of document.querySelectorAll('.pr')){
-    const ev=el.dataset.ev,P=[],A=[];
+    const ev=el.dataset.ev,P=[],A=[],can=ok&&peut(ev,E);
     if(el.dataset.ch){
       const G={1:[],2:[],3:[]};
       for(const[u,x]of Object.entries(PRES)){const v=x.r[ev];if(/^P[123]$/.test(v))G[v[1]].push(u);else if(v==='A')A.push(u)}
-      el.innerHTML=`<div class="prb ch">${[1,2,3].map(e=>`<button data-v="P${e}" style="--c:${col(e)}" aria-pressed="${my.r[ev]==='P'+e}">ASLM ${e}</button>`).join('')}<button data-v="A" aria-pressed="${my.r[ev]==='A'}">✗ Absent</button></div>
+      const q=myQ();
+      el.innerHTML=`${can?`<div class="prb">${q<=3?`<button data-v="P${q}" style="--c:${col(q)}" aria-pressed="${my.r[ev]==='P'+q}">✓ Présent avec ASLM ${q}</button>`:''}<button data-v="A" aria-pressed="${my.r[ev]==='A'}">✗ Absent</button></div>`:bloque(ev)}
       <div class="prw">${[1,2,3].map(e=>G[e].length?`<span style="color:${col(e)};font-weight:700">ASLM ${e} : ${G[e].length}</span> (${nm(G[e])})`:'').filter(Boolean).join('<br>')||(A.length?'Aucun présent pour l’instant':'Personne n’a encore répondu')}${A.length?`<br><span class="ko">${A.length} absent${A.length>1?'s':''}</span> : ${nm(A)}`:''}</div>`;
       continue;
     }
     for(const[u,x]of Object.entries(PRES)){const v=x.r[ev];if(v==='P')P.push(u);else if(v==='A')A.push(u)}
-    el.innerHTML=`<div class="prb"><button data-v="P" aria-pressed="${my.r[ev]==='P'}">✓ Présent</button><button data-v="A" aria-pressed="${my.r[ev]==='A'}">✗ Absent</button></div>
+    el.innerHTML=`${can?`<div class="prb"><button data-v="P" aria-pressed="${my.r[ev]==='P'}">✓ Présent</button><button data-v="A" aria-pressed="${my.r[ev]==='A'}">✗ Absent</button></div>`:bloque(ev)}
     <div class="prw">${P.length?`<span class="ok">${P.length} présent${P.length>1?'s':''}</span> : ${nm(P)}`:(A.length?'Aucun présent pour l’instant':'Personne n’a encore répondu')}${A.length?`<br><span class="ko">${A.length} absent${A.length>1?'s':''}</span> : ${nm(A)}`:''}</div>`;
   }
   // Alerte effectif (matchs)
@@ -221,19 +228,21 @@ function fillPres(){
   }
   // Covoiturage (matchs à l'extérieur)
   for(const el of document.querySelectorAll('.cov')){
-    const ev=el.dataset.cov,Dr=[],Ch=[],Rd={};
+    const ev=el.dataset.cov,Dr=[],Ch=[],Rd={},canC=ok&&peut(ev,E);
     for(const[u,x]of Object.entries(PRES)){const v=(x.c||{})[ev];if(/^D[1-4]$/.test(v))Dr.push(u);else if(v==='C')Ch.push(u);else if(typeof v==='string'&&v[0]==='V')(Rd[v.slice(1)]=Rd[v.slice(1)]||[]).push(u)}
     const cap=u=>+PRES[u].c[ev][1],libre=u=>cap(u)-(Rd[u]||[]).length;
     const mv=(my.c||{})[ev]||'',drv=/^D[1-4]$/.test(mv),ride=mv[0]==='V'?mv.slice(1):'',rideOk=ride&&Dr.includes(ride);
     let top;
-    if(PEND.has(ev))top=`<p class="cq">Combien de places libres dans votre voiture ?</p><div class="prb np">${[1,2,3,4].map(n=>`<button data-np="${n}">${n}</button>`).join('')}</div><button class="lnk" data-cv="X">Annuler</button>`;
+    if(!canC);
+    else if(PEND.has(ev))top=`<p class="cq">Combien de places libres dans votre voiture ?</p><div class="prb np">${[1,2,3,4].map(n=>`<button data-np="${n}">${n}</button>`).join('')}</div><button class="lnk" data-cv="X">Annuler</button>`;
     else if(drv)top=`<p class="cq">✅ Vous conduisez · <b>${libre(UID)}/${cap(UID)} place${cap(UID)>1?'s':''} libre${libre(UID)>1?'s':''}</b>${(Rd[UID]||[]).length?' · Passagers : '+nm(Rd[UID]):''}</p><div class="prb"><button data-cv="P">Modifier les places</button><button data-cv="X">Je ne conduis plus</button></div>`;
     else if(rideOk)top=`<p class="cq">✅ Vous montez avec <b>${who(ride)}</b></p><div class="prb"><button data-cv="X">Annuler</button></div>`;
     else top=`${ride?'<p class="cq ko">Votre conducteur ne conduit plus : choisissez une autre voiture.</p>':''}<div class="prb"><button data-cv="P">Je conduis</button><button data-cv="C" aria-pressed="${mv==='C'}">Je cherche une place</button></div>`;
     const cars=Dr.filter(u=>u!==UID).map(u=>{const l=libre(u),me=ride===u;
-      return `<li>🚗 ${who(u)} · ${l>0?`<b>${l}/${cap(u)} libre${l>1?'s':''}</b>`:'<b class="ko">complet</b>'}${(Rd[u]||[]).length?' · '+nm(Rd[u]):''}${!drv&&!me?` <button class="ride" data-ride="${esc(u)}"${l>0?'':' disabled'}>Monter avec</button>`:''}</li>`}).join('');
+      return `<li>🚗 ${who(u)} · ${l>0?`<b>${l}/${cap(u)} libre${l>1?'s':''}</b>`:'<b class="ko">complet</b>'}${(Rd[u]||[]).length?' · '+nm(Rd[u]):''}${canC&&!drv&&!me?` <button class="ride" data-ride="${esc(u)}"${l>0?'':' disabled'}>Monter avec</button>`:''}</li>`}).join('');
     const RV=C.covoiturage||{};
-    el.innerHTML=`<p class="cl">🚗 Covoiturage</p>${RV.lieu?`<p class="rdv">📍 Rendez-vous : <b>${esc(RV.lieu)}</b> <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(RV.carte||RV.lieu)}" target="_blank" rel="noopener">Voir</a></p>`:''}${top}${cars?`<ul class="cars">${cars}</ul>`:(drv?'':'<p class="prw">Pas encore d’autre conducteur.</p>')}${Ch.length?`<p class="prw"><b>Cherchent une place</b> : ${nm(Ch)}</p>`:''}`;
+    if(!canC)top=bloque(ev);
+    el.innerHTML=`<p class="cl">🚗 Covoiturage</p>${RV.lieu?`<p class="rdv">📍 Rendez-vous : <b>${esc(RV.lieu)}</b> <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(RV.carte||RV.lieu)}" target="_blank" rel="noopener">Voir</a></p>`:''}${top}${cars?`<ul class="cars">${cars}</ul>`:(drv||!canC?'':'<p class="prw">Pas encore d’autre conducteur.</p>')}${Ch.length?`<p class="prw"><b>Cherchent une place</b> : ${nm(Ch)}</p>`:''}`;
   }
   if(!$('#v-presences').hidden)renderStats();
   if(!$('#v-responsable').hidden)renderAdmin();
@@ -251,11 +260,13 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('.pr button');
   if(b){if(needPseudo())return;
     const ev=b.closest('.pr').dataset.ev,v=b.dataset.v,cur=myRec(),r={...cur.r};
+    if(!peut(ev,EVT())||(/^P[123]$/.test(v)&&+v[1]!==myQ()))return;
     if(r[ev]===v)delete r[ev];else r[ev]=v;
     PRES[UID]={...cur,n:cur.n||PSEUDO,r};push();return}
   const cb=e.target.closest('.cov [data-cv],.cov [data-np],.cov [data-ride]');
   if(cb){if(needPseudo())return;
     const ev=cb.closest('.cov').dataset.cov,cur=myRec(),c={...(cur.c||{})};
+    if(!peut(ev,EVT()))return;
     if(cb.dataset.cv==='P'){PEND.add(ev);fillPres();return}
     if(cb.dataset.np){PEND.delete(ev);c[ev]='D'+(+cb.dataset.np)}
     else if(cb.dataset.cv==='X'){if(PEND.has(ev)){PEND.delete(ev);fillPres();return}delete c[ev]}
