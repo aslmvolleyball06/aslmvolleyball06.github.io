@@ -1,0 +1,52 @@
+# Met à jour les matchs et classements depuis le site FFVB.
+# Les heures sont en UTC (heure de Paris moins 1 h en hiver, moins 2 h en été).
+name: Mise à jour FFVB
+
+on:
+  schedule:
+    # ASLM 1 (poule A) : le lendemain des soirs de match (lundi, mardi, jeudi) -> mardi, mercredi, vendredi
+    - cron: "45 6 * * 2,3,5"
+    # ASLM 2 et ASLM 3 (Honneur B) : matchs du mardi au vendredi -> mercredi au samedi
+    - cron: "15 7 * * 3,4,5,6"
+  workflow_dispatch:
+    inputs:
+      poules:
+        description: "Poules à relire (APA = ASLM 1, HPB = ASLM 2 et 3)"
+        default: "APA HPB"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maj-ffvb
+  cancel-in-progress: false
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Choisir les poules
+        id: choix
+        run: |
+          case "${{ github.event.schedule }}" in
+            "45 6 * * 2,3,5")   echo "poules=APA" >> "$GITHUB_OUTPUT" ;;
+            "15 7 * * 3,4,5,6") echo "poules=HPB" >> "$GITHUB_OUTPUT" ;;
+            *)                  echo "poules=${{ github.event.inputs.poules || 'APA HPB' }}" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Relire le site FFVB
+        run: python scripts/maj_ffvb.py ${{ steps.choix.outputs.poules }}
+
+      - name: Enregistrer
+        run: |
+          git config user.name "maj-ffvb"
+          git config user.email "maj-ffvb@users.noreply.github.com"
+          git add data.json
+          git commit -m "Mise à jour FFVB (${{ steps.choix.outputs.poules }})" || echo "Rien à enregistrer"
+          git push

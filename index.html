@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b3a8c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ASLM Volley">
+<title>Planning ASLM Volley</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="firebase-config.js"></script>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: club noticeboard, clear and quick to read on a phone between two trainings
+   IDEA: the gym's scoreboard and the weekly hall rota pinned beside it
+   PICTURE: the "prochain match" scoreboard card, then the agenda list with big hanging dates
+   COLOUR and TYPE: court blue #0b3a8c, ball yellow #ffc928, white; Barlow Condensed numerals + Barlow
+   LAYOUT: one column, sticky team chips + tabs, max 720px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0a1222);--card:light-dark(#fff,#121d33);--ink:light-dark(#0c1528,#e9eef8);--mut:light-dark(#5a6680,#93a0ba);--line:light-dark(#dfe4ee,#22304d);--blue:#0b3a8c;--yel:#ffc928;--e1:light-dark(#0b5cff,#5c95ff);--e2:light-dark(#e8590c,#ff8a3d);--e3:light-dark(#7b2ff7,#a77bff);--lo:light-dark(#0d7f86,#3cc3cb);--win:light-dark(#0a7a3d,#3ecf7e);--loss:light-dark(#c0262d,#ff6b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+.cond{font-family:"Barlow Condensed",Barlow,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff;padding:20px 0 0;position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #0003}
+.brand{display:flex;align-items:center;gap:14px}.logo{flex:none;width:64px;height:64px;border-radius:50%;background:#fff;padding:3px;box-shadow:0 0 0 3px var(--yel)}.logo img{width:100%;height:100%;border-radius:50%;display:block}
+h1{margin:0;font:800 32px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.01em}
+h1 span{color:var(--yel)}
+.sub{font-size:14px;opacity:.8;margin:2px 0 0}.brand{margin-bottom:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.chip{flex:1 1 0;justify-content:center;white-space:nowrap;min-height:40px;padding:0 6px;border-radius:20px;border:1.5px solid #ffffff55;background:transparent;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
+.chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c,#fff)}
+.chip[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff}
+nav{display:flex;border-top:1px solid #ffffff22}
+nav a{flex:1;text-align:center;color:#ffffffbb;text-decoration:none;font:700 17px/1 "Barlow Condensed",sans-serif;padding:14px 0 12px;border-bottom:4px solid transparent;letter-spacing:.02em}
+nav a[aria-current=page]{color:#fff;border-color:var(--yel)}
+</style>
+<header>
+  <div class="wrap">
+    <div class="brand"><div class="logo"><img src="icons/logo.png" alt="Logo ASLM Volley-ball"></div><div>
+    <h1>ASLM <span>Volley</span></h1>
+    <p class="sub" id="maj">Matchs et entraînements des équipes 1, 2 et 3</p></div></div>
+    <div class="chips" id="chips" role="group" aria-label="Choisir une équipe">
+      <button class="chip" data-t="0" aria-pressed="true">Tous</button>
+      <button class="chip" data-t="1" style="--c:var(--e1)"><i></i>ASLM 1</button>
+      <button class="chip" data-t="2" style="--c:var(--e2)"><i></i>ASLM 2</button>
+      <button class="chip" data-t="3" style="--c:var(--e3)"><i></i>ASLM 3</button>
+    </div>
+  </div>
+  <nav class="wrap" aria-label="Sections">
+    <a href="#agenda">Agenda</a><a href="#resultats">Résultats</a><a href="#classements">Classements</a>
+  </nav>
+</header>
+
+<style>
+main{padding:18px 0 48px}
+.next{background:linear-gradient(160deg,#0b3a8c,#082a66);color:#fff;border-radius:20px;padding:18px 18px 20px;margin-bottom:22px;position:relative;overflow:hidden}
+.next::after{content:"";position:absolute;right:-50px;top:-50px;width:170px;height:170px;border-radius:50%;border:22px solid #ffc92922}
+.next .lab{font-size:13px;font-weight:600;color:var(--yel);margin:0 0 6px}
+.next .when{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 14px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;text-align:center}
+.vs b{font:800 clamp(20px,6vw,28px)/1.05 "Barlow Condensed",sans-serif;text-wrap:balance}
+.vs em{font:800 18px "Barlow Condensed",Barlow,sans-serif;font-style:normal;background:var(--yel);color:#0b3a8c;border-radius:8px;padding:4px 8px}
+.next .where{margin:14px 0 0;font-size:14px;opacity:.85;text-align:center}
+.day{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.dn{text-align:center;line-height:1}
+.dn b{display:block;font:800 34px/1 "Barlow Condensed",sans-serif}
+.dn small{display:block;font-size:13px;color:var(--mut);margin-top:4px;text-transform:capitalize}
+.today .dn b{color:var(--e1)}
+.items{display:grid;gap:8px}
+.it{background:var(--card);border-radius:14px;padding:11px 14px;border-left:5px solid var(--c,var(--line))}
+.it .k{font-size:13px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap}
+.it .k strong{color:var(--c);font-weight:700}
+.it .t{font-weight:600;margin-top:2px}
+.it .t .h{white-space:nowrap;font:700 17px "Barlow Condensed",Barlow,sans-serif;margin-right:6px}
+.it.tr{background:transparent;border:1.5px dashed var(--line);border-left:5px solid var(--c,var(--mut))}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:13px;font-weight:600;padding:2px 9px;border-radius:10px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);white-space:nowrap}
+.month{font:800 20px "Barlow Condensed",Barlow,sans-serif;text-transform:capitalize;margin:22px 0 4px;color:var(--mut)}
+.more{width:100%;min-height:48px;margin-top:18px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.empty{color:var(--mut);text-align:center;padding:30px 0}
+.pr{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.dbon .pr{display:block}
+.prb{display:flex;gap:8px}.prb button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.prb button[data-v=P][aria-pressed=true]{background:var(--win);border-color:var(--win);color:#fff}
+.prb.ch{flex-wrap:wrap}.prb.ch button{flex:1 1 calc(25% - 8px);min-width:72px;padding:0 4px}
+.prb button[data-v^=P][style][aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.prb button[data-v=A][aria-pressed=true]{background:var(--loss);border-color:var(--loss);color:#fff}
+.prw{font-size:13px;color:var(--mut);margin-top:8px}.ok{color:var(--win);font-weight:700}.ko{color:var(--loss);font-weight:700}
+.me{background:var(--card);border-radius:14px;padding:12px 14px;margin:0 0 16px;font-size:15px}
+.me label{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}.mef{display:flex;gap:8px}
+.mef input{flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.mef button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--blue);color:#fff;font-weight:700}
+.lnk{border:0;background:none;color:var(--e1);font-weight:600;min-height:44px;padding:0 6px}#meHint{color:var(--loss);font-size:14px;margin:8px 0 0}
+.inst p{margin:0 0 8px}.mef button.lnk{background:none;color:var(--e1);padding:0 8px}
+#prNote{font-size:14px;color:var(--mut);background:var(--card);border-radius:12px;padding:10px 14px;margin:0 0 16px}
+</style>
+<main class="wrap">
+  <section id="v-agenda">
+    <div id="inst" class="me inst" hidden>
+      <p id="instTxt">Ajoutez l’appli sur votre téléphone, avec le logo ASLM.</p>
+      <div class="mef"><button type="button" id="instBtn" hidden>Installer</button><button type="button" id="instX" class="lnk">Plus tard</button></div>
+    </div>
+    <p id="prNote" hidden></p>
+    <div id="me" class="me" hidden>
+      <div id="meShow" hidden>Vous répondez sous le pseudo <b id="meName"></b> <button type="button" id="meEdit" class="lnk">Modifier</button></div>
+      <form id="meForm"><label for="meIn">Votre prénom ou pseudo, visible par l’équipe</label>
+        <div class="mef"><input id="meIn" maxlength="24" autocomplete="nickname" placeholder="Ex. Julie D."><button type="submit">Valider</button></div>
+        <p id="meHint" hidden>Indiquez d’abord votre pseudo, puis répondez présent ou absent.</p></form>
+    </div>
+    <div id="next"></div>
+    <div id="agendaList"></div>
+    <button class="more" id="pastBtn" aria-expanded="false">Afficher les jours passés</button>
+    <div id="pastList" hidden></div>
+    <p class="src live">Horaires officiels en direct sur le site FFVB : <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=APA">ASLM 1</a> · <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=HPB">ASLM 2 et 3</a></p>
+  </section>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.res .sc{font:800 26px/1 "Barlow Condensed",Barlow,sans-serif;text-align:right;white-space:nowrap}
+.res .sets{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.W{--rc:var(--win)}.L{--rc:var(--loss)}
+.badge{font:700 13px Barlow;padding:2px 8px;border-radius:8px;background:var(--rc);color:#fff;margin-left:6px;vertical-align:3px}
+</style>
+  <section id="v-resultats" hidden><p class="src live">Derniers scores en direct sur le site FFVB : <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=APA">ASLM 1</a> · <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=HPB">ASLM 2 et 3</a></p><div id="resList"></div></section>
+
+<style>
+.tbl h2{font:800 22px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:6px 0 2px}
+.tbl p{margin:0 0 10px;font-size:13px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:26px;font-size:15px}
+th,td{padding:10px 8px;text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line)}
+th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal}
+td:first-child,th:first-child{width:32px;text-align:center}
+tr.me td{background:color-mix(in srgb,var(--c) 14%,transparent);font-weight:700}
+tr.me td:nth-child(2){color:var(--c)}
+td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
+.src{font-size:13px;color:var(--mut)}
+.src a{color:inherit}
+.live{margin:16px 0;font-size:14px}.live a{color:var(--e1);font-weight:600;display:inline-block;padding:6px 0}
+</style>
+  <section id="v-classements" hidden><div id="tables"></div>
+    <p class="src">Source : calendriers officiels FFVB, comité 06 — <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=APA">poule Élite/Accession A</a> (ASLM 1) et <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=HPB">poule Honneur B</a> (ASLM 2 et 3).</p>
+  </section>
+</main>
+
+<script>
+(async()=>{
+const ISO=/^\d{4}-\d\d-\d\d$/;
+const iso=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+let D,C;
+try{[D,C]=await Promise.all(['data.json','creneaux.json'].map(f=>fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(f);return r.json()})))}
+catch(_){document.querySelector('main').innerHTML='<p class="empty">Impossible de charger le planning. Vérifiez votre connexion puis rechargez la page.</p>';return}
+const MAJ=String(D.verifie||'').slice(0,10);
+// Matchs FFVB (data.json, mis à jour automatiquement). r = score domicile-extérieur, x = exempt
+const COURT={APA:'Élite / Accession A',HPB:'Honneur B'},POULE={},M=[],CL={1:[],2:[]};
+for(const[p,P]of Object.entries(D.poules||{})){
+  if(p==='APA')CL[1]=P.classement||[];if(p==='HPB')CL[2]=P.classement||[];
+  for(const m of P.matchs||[]){
+    if(!ISO.test(m.d))continue;
+    for(const side of[m.a,m.b]){const k=/^ASLM ([123])$/.exec(side);if(!k)continue;const e=+k[1];POULE[e]=COURT[p]||String(P.nom||'');
+      const autre=side===m.a?m.b:m.a,j=+m.j||0;
+      if(autre==='xxxxx')M.push({e,j,d:m.d,x:1});
+      else M.push({e,j,d:m.d,h:String(m.h||''),a:String(m.a),b:String(m.b),r:/^\d-\d$/.test(m.r)?m.r:undefined,s:m.s?String(m.s):'',l:m.l?String(m.l):''})}}}
+for(const k of[1,2])CL[k]=CL[k].map(r=>[String(r[0]),+r[1]||0,+r[2]||0,+r[3]||0,+r[4]||0,String(r[5]||'')]);
+// Entraînements (creneaux.json, à modifier à la main)
+const T=[];
+for(const c of C.rotation||[]){if(!ISO.test(c.date))continue;T.push({d:c.date,g:String(c.gymnase||''),q:(c.equipes||[]).map(Number).filter(n=>n>=1&&n<=3),n:c.note?String(c.note):'',f:c.libre?1:0})}
+const J=C.jeudis||{};
+if(ISO.test(J.du)&&ISO.test(J.au)){const pd0=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+ const sauf=new Set(J.sauf||[]),homeThu=new Set(M.filter(m=>!m.x&&m.a.startsWith('ASLM')&&pd0(m.d).getDay()===4).map(m=>m.d));
+ for(let dt=pd0(J.du);dt<=pd0(J.au);dt.setDate(dt.getDate()+7)){const d=iso(dt);if(dt.getDay()!==4||sauf.has(d))continue;
+  if(J.capron)T.push({d,g:'Capron',q:[],lo:String(J.capron)});
+  if(J.broussailles&&!homeThu.has(d))T.push({d,g:'Broussailles',q:[1,2,3],ch:1,n:String(J.broussailles)})}}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const now=new Date(),TODAY=iso(now);
+const fWd=new Intl.DateTimeFormat('fr-FR',{weekday:'short'}),fLong=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}),fMon=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'});
+const col=e=>`var(--e${e})`;
+let team=0;try{team=+localStorage.getItem('aslm-team')||0}catch(_){}
+if(ISO.test(MAJ))$('#maj').textContent='Données FFVB du '+fLong.format(pd(MAJ)).replace(/^\w+ /,'');
+
+const home=m=>m.a===`ASLM ${m.e}`;
+const out=m=>{if(!m.r)return null;const[x,y]=m.r.split('-').map(Number);return (home(m)?x>y:y>x)?'W':'L'};
+const mine=m=>!team||m.e===team;
+const dup=m=>!team&&m.e===2&&m.a==='ASLM 3';
+const events=()=>{
+  const ev=[];
+  for(const m of M){if(!mine(m)||dup(m))continue;ev.push({d:m.d,k:'m',m})}
+  for(const t of T){if(team&&t.q.length&&!t.q.includes(team))continue;ev.push({d:t.d,k:'t',t})}
+  return ev.sort((a,b)=>a.d.localeCompare(b.d)||(a.k===b.k?0:a.k==='t'?-1:1));
+};
+const mid=m=>m.a.startsWith('ASLM')&&m.b.startsWith('ASLM')?'mD'+m.d:'m'+m.e+'-'+m.j;
+const prRow=(id,up,ch)=>up?`<div class="pr" data-ev="${esc(id)}"${ch?' data-ch="1"':''}></div>`:'';
+const mCard=(m,up)=>{
+  const c=col(m.e);
+  if(m.x)return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>Journée ${m.j}</span></div><div class="t">Exempt — pas de match cette journée</div></div>`;
+  const o=out(m),dom=home(m);
+  const sc=m.r?`<span class="badge ${o}" style="--rc:var(--${o==='W'?'win':'loss'})">${o==='W'?'Gagné':'Perdu'} ${esc(m.r)}</span>`:'';
+  return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>${m.a.startsWith('ASLM')&&m.b.startsWith('ASLM')?'Derby du club':dom?'Domicile':'Extérieur'}</span><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
+  <div class="t"><span class="h">${esc(m.h)}</span>${esc(m.a)} – ${esc(m.b)}${sc}</div>${m.l?`<div class="k">📍 ${esc(m.l)}</div>`:''}${prRow(mid(m),up&&!m.r)}</div>`;
+};
+const tCard=(t,up)=>`<div class="it tr" style="--c:${t.q.length===1?col(t.q[0]):t.lo?'var(--lo)':'var(--mut)'}"><div class="k"><span>Entraînement · gymnase ${esc(t.g)}</span></div>
+  <div class="tags">${t.q.map(e=>`<span class="tag" style="--c:${col(e)}">Équipe ${e}</span>`).join('')}${t.lo?`<span class="tag" style="--c:var(--lo)">${esc(t.lo)}</span>`:''}</div>${t.n?`<div class="t">${esc(t.n)}</div>`:''}${t.f?'':prRow('t'+t.d+'-'+t.g,up,t.ch)}</div>`;
+const dayList=(ev,up)=>{
+  let html='',lastM='',i=0;
+  while(i<ev.length){const d=ev[i].d,dt=pd(d),mo=fMon.format(dt);
+    if(mo!==lastM){html+=`<h2 class="month">${mo}</h2>`;lastM=mo}
+    const its=[];while(i<ev.length&&ev[i].d===d){its.push(ev[i].k==='m'?mCard(ev[i].m,up):tCard(ev[i].t,up));i++}
+    html+=`<div class="day${d===TODAY?' today':''}"><div class="dn"><b>${dt.getDate()}</b><small>${fWd.format(dt).replace('.','')}</small></div><div class="items">${its.join('')}</div></div>`}
+  return html;
+};
+const renderNext=()=>{
+  const n=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&!m.r&&m.d>=TODAY).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))[0];
+  if(!n){$('#next').innerHTML='';return}
+  $('#next').innerHTML=`<div class="next"><p class="lab">Prochain match${team?'':' du club'} · ASLM ${n.e}</p><p class="when">${fLong.format(pd(n.d))} · ${esc(n.h)}</p>
+  <div class="vs"><b>${esc(n.a)}</b><em>VS</em><b>${esc(n.b)}</b></div><p class="where">${n.l?'📍 '+esc(n.l)+' · ':''}${home(n)?'À domicile':'À l’extérieur'}</p></div>`;
+};
+const renderAgenda=()=>{
+  const ev=events(),up=ev.filter(e=>e.d>=TODAY),past=ev.filter(e=>e.d<TODAY).reverse();
+  $('#agendaList').innerHTML=up.length?dayList(up,1):'<p class="empty">Rien de prévu pour l’instant.</p>';
+  $('#pastList').innerHTML=dayList(past);
+  renderNext();fillPres();
+};
+const renderRes=()=>{
+  const r=M.filter(m=>mine(m)&&!dup(m)&&m.r).sort((a,b)=>b.d.localeCompare(a.d));
+  $('#resList').innerHTML=r.length?r.map(m=>{const o=out(m);return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
+  <div class="it ${o}" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
+  <div class="res"><div class="t">${esc(m.a)} – ${esc(m.b)}<span class="badge">${o==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(m.r)}</div><div class="sets">${esc(m.s)}</div></div></div></div>`}).join(''):'<p class="empty">Aucun résultat.</p>';
+};
+const renderTables=()=>{
+  const ps=team?[team===1?1:2]:[1,2];
+  $('#tables').innerHTML=ps.map(p=>`<div class="tbl"><h2>${p===1?'Élite / Accession — poule A':'Honneur — poule B'}</h2><p>${p===1?'ASLM 1':'ASLM 2 et ASLM 3'} · 2026/2027</p>
+  <table><thead><tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th><th>Sets</th></tr></thead><tbody>
+  ${CL[p].map((r,i)=>{const me=/^ASLM (\d)$/.exec(r[0]);return `<tr class="${me?'me':''}" style="${me?'--c:'+col(me[1]):''}"><td>${i+1}</td><td>${esc(r[0])}</td><td class="pts">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`}).join('')}
+  </tbody></table></div>`).join('')+(ps.includes(2)?'<p class="src">OAJLP 3 : un forfait, d’où le total négatif.</p>':'');
+};
+const render=()=>{
+  for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',+b.dataset.t===team);
+  renderAgenda();renderRes();renderTables();
+};
+const route=()=>{
+  const v=['agenda','resultats','classements'].includes(location.hash.slice(1))?location.hash.slice(1):'agenda';
+  for(const s of ['agenda','resultats','classements'])$('#v-'+s).hidden=s!==v;
+  for(const a of document.querySelectorAll('nav a')){if(a.hash==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  window.scrollTo(0,0);
+};
+// ---- Présences : chaque joueur répond sous son pseudo ----
+// Le stockage passe par un "adaptateur" : ici la base de Claude ; sur GitHub Pages,
+// on branchera une autre base (Firebase, Supabase…) sans toucher au reste de l'appli.
+// Format d'un joueur : { n: "pseudo", r: { idEvenement: "P" | "A" } }
+const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
+const FirebaseStore={
+  id:null,col:null,
+  async start(onData,onState){
+    const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)return onState('off');
+    for(const f of['app','auth','firestore'])await loadJS(`https://www.gstatic.com/firebasejs/10.12.2/firebase-${f}-compat.js`);
+    firebase.initializeApp(cfg);
+    const cred=await firebase.auth().signInAnonymously();
+    this.id=cred.user.uid;this.col=firebase.firestore().collection('pres');
+    onState('on');
+    const tm=setTimeout(()=>onState('slow'),10000);
+    this.col.onSnapshot(sn=>{clearTimeout(tm);const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',r:b.r}});onData(o)},()=>{clearTimeout(tm);onState('err')});
+  },
+  save(body){return this.col.doc(this.id).set({n:body.n,r:body.r,t:firebase.firestore.FieldValue.serverTimestamp()})}
+};
+const STORE=FirebaseStore;
+let PRES={},state='off',writing=Promise.resolve();
+let PSEUDO='';try{PSEUDO=localStorage.getItem('aslm-pseudo')||''}catch(_){}
+const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
+const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
+const MSG={off:'Les réponses présent / absent ne sont pas encore activées.',ro:'Les réponses sont en lecture seule pour le moment.',slow:'Présences momentanément injoignables, réessayez dans un instant.',err:'Les présences ne sont pas disponibles pour le moment.'};
+const myRec=()=>PRES[STORE.id]||{n:PSEUDO,r:{}};
+function fillMe(){
+  const on=state==='on';$('#me').hidden=!on;if(!on)return;
+  const p=clean(myRec().n||PSEUDO);
+  $('#meShow').hidden=!p;$('#meForm').hidden=!!p;
+  $('#meName').textContent=p;
+  if(!p&&document.activeElement!==$('#meIn'))$('#meIn').value='';
+}
+function fillPres(){
+  const live=state==='on'||state==='ro'||state==='slow';
+  document.body.classList.toggle('dbon',live);
+  fillMe();
+  if(!live)return;
+  const nm=ids=>ids.map(i=>esc(clean(PRES[i].n)||'Sans pseudo')).sort((a,b)=>a.localeCompare(b,'fr')).join(', ');
+  const my=myRec().r;
+  for(const el of document.querySelectorAll('.pr')){
+    const ev=el.dataset.ev,P=[],A=[];
+    if(el.dataset.ch){
+      const G={1:[],2:[],3:[]};
+      for(const[u,x]of Object.entries(PRES)){const v=x.r[ev];if(/^P[123]$/.test(v))G[v[1]].push(u);else if(v==='A')A.push(u)}
+      el.innerHTML=`${state==='ro'?'':`<div class="prb ch">${[1,2,3].map(e=>`<button data-v="P${e}" style="--c:${col(e)}" aria-pressed="${my[ev]==='P'+e}">ASLM ${e}</button>`).join('')}<button data-v="A" aria-pressed="${my[ev]==='A'}">✗ Absent</button></div>`}
+      <div class="prw">${[1,2,3].map(e=>G[e].length?`<span style="color:${col(e)};font-weight:700">ASLM ${e} : ${G[e].length}</span> (${nm(G[e])})`:'').filter(Boolean).join('<br>')||(A.length?'Aucun présent pour l’instant':'Personne n’a encore répondu')}${A.length?`<br><span class="ko">${A.length} absent${A.length>1?'s':''}</span> : ${nm(A)}`:''}</div>`;
+      continue;
+    }
+    for(const[u,x]of Object.entries(PRES)){const v=x.r[ev];if(v==='P')P.push(u);else if(v==='A')A.push(u)}
+    el.innerHTML=`${state==='ro'?'':`<div class="prb"><button data-v="P" aria-pressed="${my[ev]==='P'}">✓ Présent</button><button data-v="A" aria-pressed="${my[ev]==='A'}">✗ Absent</button></div>`}
+    <div class="prw">${P.length?`<span class="ok">${P.length} présent${P.length>1?'s':''}</span> : ${nm(P)}`:(A.length?'Aucun présent pour l’instant':'Personne n’a encore répondu')}${A.length?`<br><span class="ko">${A.length} absent${A.length>1?'s':''}</span> : ${nm(A)}`:''}</div>`;
+  }
+}
+const push=()=>{
+  const body={n:clean(myRec().n||PSEUDO),r:{...myRec().r}};PRES[STORE.id]=body;fillPres();
+  writing=writing.then(()=>STORE.save(body)).catch(err=>{
+    if(err&&err.code==='permission-denied')note('Réponse refusée par la base : pseudo trop long ou trop de réponses.');
+    else note('Réponse non enregistrée, vérifiez votre connexion puis réessayez.');
+    fillPres()});
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.pr button');if(!b||state!=='on')return;
+  if(!clean(myRec().n||PSEUDO)){$('#meHint').hidden=false;$('#me').scrollIntoView({behavior:'smooth',block:'center'});$('#meIn').focus();return}
+  const ev=b.closest('.pr').dataset.ev,v=b.dataset.v,cur=myRec(),r={...cur.r};
+  if(r[ev]===v)delete r[ev];else r[ev]=v;
+  PRES[STORE.id]={n:cur.n||PSEUDO,r};push();
+});
+$('#meForm').addEventListener('submit',e=>{
+  e.preventDefault();const p=clean($('#meIn').value);if(!p){$('#meIn').focus();return}
+  PSEUDO=p;try{localStorage.setItem('aslm-pseudo',p)}catch(_){}
+  $('#meHint').hidden=true;PRES[STORE.id]={n:p,r:{...myRec().r}};push();
+});
+$('#meEdit').addEventListener('click',()=>{$('#meShow').hidden=true;$('#meForm').hidden=false;$('#meIn').value=clean(myRec().n||PSEUDO);$('#meIn').focus()});
+STORE.start(o=>{PRES=o;if(state==='slow'){state='on';note('')}fillPres()},s=>{state=s;note(MSG[s]||'');fillPres()}).catch(()=>{state='err';note(MSG.err);fillPres()});
+// Installation sur l'écran d'accueil
+{
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  let vu=false;try{vu=localStorage.getItem('aslm-inst')==='non'}catch(_){}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  let ev=null;
+  const show=t=>{if(standalone||vu)return;$('#instTxt').textContent=t;$('#inst').hidden=false};
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('#instBtn').hidden=false;show('Installez l’appli sur votre téléphone, avec le logo ASLM.')});
+  if(ios)show('Pour l’avoir sur votre iPhone : touchez Partager, puis « Sur l’écran d’accueil ».');
+  $('#instBtn').addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(_){}ev=null;$('#inst').hidden=true});
+  $('#instX').addEventListener('click',()=>{$('#inst').hidden=true;try{localStorage.setItem('aslm-inst','non')}catch(_){}});
+}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;team=+b.dataset.t;try{localStorage.setItem('aslm-team',team)}catch(_){}render()});
+$('#pastBtn').addEventListener('click',()=>{const p=$('#pastList'),o=p.hidden;p.hidden=!o;$('#pastBtn').setAttribute('aria-expanded',o);$('#pastBtn').textContent=o?'Masquer les jours passés':'Afficher les jours passés'});
+window.addEventListener('hashchange',route);
+render();route();
+})();
+</script>
+</body>
+</html>
