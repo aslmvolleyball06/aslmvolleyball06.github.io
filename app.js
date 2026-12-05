@@ -197,7 +197,7 @@ function fillMe(){
 function fillPres(){
   document.body.classList.toggle('dbon',live());
   fillMe();fillPush();
-  if(!live())return;
+  if(!live()){if(!$('#v-responsable').hidden)renderAdmin();return}
   const my=myRec();
   for(const el of document.querySelectorAll('.pr')){
     const ev=el.dataset.ev,P=[],A=[];
@@ -235,6 +235,7 @@ function fillPres(){
     el.innerHTML=`<p class="cl">🚗 Covoiturage</p>${top}${cars?`<ul class="cars">${cars}</ul>`:(drv?'':'<p class="prw">Pas encore d’autre conducteur.</p>')}${Ch.length?`<p class="prw"><b>Cherchent une place</b> : ${nm(Ch)}</p>`:''}`;
   }
   if(!$('#v-presences').hidden)renderStats();
+  if(!$('#v-responsable').hidden)renderAdmin();
 }
 const push=()=>{
   const cur=myRec(),body={n:clean(cur.n||PSEUDO),q:+(cur.q||PQ)||0,r:{...cur.r},c:{...(cur.c||{})},e:team};
@@ -284,9 +285,11 @@ function renderAnnonce(){
 // ---------- Espace responsable ----------
 function renderAdmin(){
   $('#adForm').hidden=ADMIN;$('#adPanel').hidden=!ADMIN;
-  if(!live()){$('#adMsg').textContent='Connexion à la base en cours… réessayez dans un instant.';return}
+  const CX='Connexion à la base en cours…';
+  if(!live()){$('#adMsg').textContent=CX;return}
+  if($('#adMsg').textContent===CX)$('#adMsg').textContent='';
   if(!ADMIN)return;
-  $('#anTxt').value=ANN&&ANN.txt||'';$('#anFin').value=ANN&&ISO.test(ANN.fin)?ANN.fin:'';
+  if(!$('#anForm').contains(document.activeElement)&&$('#anForm').dataset.v!==JSON.stringify(ANN||{})){$('#anForm').dataset.v=JSON.stringify(ANN||{});$('#anTxt').value=ANN&&ANN.txt||'';$('#anFin').value=ANN&&ISO.test(ANN.fin)?ANN.fin:''}
   const aj=(EXTRA.ajouts||[]).filter(a=>a&&a.date>=TODAY);
   $('#ajList').innerHTML=aj.length?aj.map(a=>`<li>${esc(fLong.format(pd(a.date)))}${a.heure?' · '+esc(a.heure):''} · ${esc(a.gymnase)} ${(a.equipes||[]).map(e=>'· Équipe '+(+e)).join(' ')}${a.loisir?' · Loisir':''}</li>`).join(''):'<li>Aucun pour l’instant.</li>';
   const sp=(EXTRA.suppr||[]).filter(s=>s.slice(1,11)>=TODAY);
@@ -395,6 +398,7 @@ $('#pushBtn').addEventListener('click',async()=>{
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;team=+b.dataset.t;ls.set('aslm-team',team);render();
   if(PUSH&&UID&&FS)FS.collection('tokens').doc(UID).update({e:team}).catch(()=>{})});
 $('#refresh').addEventListener('click',async()=>{$('#refresh').classList.add('spin');try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()});
+document.querySelector('.admin-l').addEventListener('click',e=>{if(location.hash==='#responsable'){e.preventDefault();location.hash='#agenda'}});
 $('#pastBtn').addEventListener('click',()=>{const p=$('#pastList'),o=p.hidden;p.hidden=!o;$('#pastBtn').setAttribute('aria-expanded',o);$('#pastBtn').textContent=o?'Masquer les jours passés':'Afficher les jours passés'});
 window.addEventListener('hashchange',route);
 render();route();
