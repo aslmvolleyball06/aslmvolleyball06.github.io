@@ -14,7 +14,7 @@ service cloud.firestore {
         && request.resource.data.r is map && request.resource.data.r.size() <= 400
         && (!('q' in request.resource.data) || (request.resource.data.q is int && request.resource.data.q >= 0 && request.resource.data.q <= 4))
         && (!('c' in request.resource.data) || (request.resource.data.c is map && request.resource.data.c.size() <= 200));
-      allow delete: if signedIn() && request.auth.uid == uid;
+      allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
     }
 
     // Jeton de notification de chaque téléphone : lisible seulement par lui-même (et par le script de rappels).
@@ -37,7 +37,7 @@ service cloud.firestore {
     // Annonce du club et créneaux ajoutés / supprimés : tout le monde lit, les responsables écrivent.
     match /config/{doc} {
       allow read: if true;
-      allow write: if isAdmin() && doc in ['annonce', 'creneaux'];
+      allow write: if isAdmin() && doc in ['annonce', 'creneaux', 'reset'];
     }
   }
 }

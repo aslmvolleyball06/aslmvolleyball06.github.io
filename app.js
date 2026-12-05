@@ -178,7 +178,7 @@ const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 let FS=null,UID=null,ADMIN=false;
 let PRES={},state='off',writing=Promise.resolve(),ANN=null;
-let VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false;
+let VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
 const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
 const live=()=>state==='on'||state==='slow';
@@ -291,7 +291,7 @@ $('#meForm').addEventListener('submit',e=>{
   const h=$('#meHint');
   if(!p){h.textContent='Indiquez votre prénom ou pseudo.';h.hidden=false;$('#meIn').focus();return}
   if(!q){h.textContent='Choisissez votre équipe.';h.hidden=false;return}
-  PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');
+  PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
   team=q;ls.set('aslm-team',team);
   closeWelcome();render();
   if(UID){PRES[UID]={...myRec(),n:p,q};push()}
@@ -361,6 +361,20 @@ document.addEventListener('click',async e=>{
   try{await saveCfg('creneaux',{ajouts,suppr});$('#adMsg').textContent=b.dataset.del?'Entraînement supprimé.':'Entraînement rétabli.';if(!b.dataset.del){const t=$('#toast');if(t)t.className=''}
     if(b.dataset.del&&suppr.includes(b.dataset.del))toast('Entraînement supprimé.',b.dataset.del)}catch(er){adErr(er)}
 });
+$('#razBtn').addEventListener('click',async()=>{
+  if(!ADMIN||!FS)return;
+  if(!confirm('Effacer TOUS les comptes ?\n\nPseudos, équipes, réponses et covoiturages de tous les joueurs seront supprimés définitivement. Chacun devra retaper son pseudo et son équipe.'))return;
+  if(!confirm('Dernière confirmation : tout effacer ? Cette action ne peut pas être annulée.'))return;
+  $('#adMsg').textContent='Effacement en cours…';
+  try{
+    syncDone=true;
+    const r=await FS.collection('config').doc('reset').get();
+    await saveCfg('reset',{v:(r.exists?(+r.data().v||0):0)+1});
+    const sn=await FS.collection('pres').get();
+    for(const d of sn.docs)await d.ref.delete();
+    $('#adMsg').textContent=`${sn.size} compte${sn.size>1?'s':''} effacé${sn.size>1?'s':''}. Tout le monde repart de zéro.`;
+  }catch(er){adErr(er)}
+});
 $('#adOut').addEventListener('click',()=>{ADMIN=false;ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
 
 // ---------- Rappels (notifications) ----------
@@ -408,13 +422,19 @@ $('#pushBtn').addEventListener('click',async()=>{
     FS=firebase.firestore();
     try{await FS.enablePersistence({synchronizeTabs:true})}catch(_){}
     const cred=await firebase.auth().signInAnonymously();UID=cred.user.uid;
+    // Réinitialisation des comptes par un admin : on oublie le profil enregistré sur ce téléphone
+    const raz=v=>{EPOCH=v;if((+ls.get('aslm-epoch')||0)>=v)return;PSEUDO='';PQ=0;VIS=false;for(const k of['aslm-pseudo','aslm-q','aslm-visiteur'])ls.set(k,'');ls.set('aslm-epoch',v);syncDone=true};
+    try{const d=await FS.collection('config').doc('reset').get();raz(d.exists?(+d.data().v||0):0)}catch(_){}
+    syncDone=false;
+    FS.collection('config').doc('reset').onSnapshot(d=>{const v=d.exists?(+d.data().v||0):0;if(v>(+ls.get('aslm-epoch')||0)){raz(v);fillPres()}},()=>{});
     state='on';note('');fillPres();
     const tm=setTimeout(()=>{if(state==='on'){state='slow';note(MSG.slow);fillPres()}},10000);
     FS.collection('pres').onSnapshot(sn=>{clearTimeout(tm);if(state==='slow'){state='on';note('')}
       const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',q:[1,2,3,4].includes(b.q)?b.q:0,r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
       PRES=o;
       const mine0=PRES[UID];
-      if(mine0&&mine0.n&&mine0.q&&!(PSEUDO&&PQ)){PSEUDO=clean(mine0.n);PQ=mine0.q;ls.set('aslm-pseudo',PSEUDO);ls.set('aslm-q',PQ);closeWelcome()}
+      if(mine0)seenMine=true;else if(seenMine)syncDone=true; // fiche effacée par un admin : on ne la recrée pas
+      if(mine0&&mine0.n&&mine0.q&&!(PSEUDO&&PQ)&&!syncDone){PSEUDO=clean(mine0.n);PQ=mine0.q;ls.set('aslm-pseudo',PSEUDO);ls.set('aslm-q',PQ);closeWelcome()}
       else if(PSEUDO&&PQ&&state==='on'&&!sn.metadata.fromCache&&(!mine0||mine0.n!==PSEUDO||mine0.q!==PQ)&&!syncDone){syncDone=true;PRES[UID]={...(mine0||{r:{},c:{}}),n:PSEUDO,q:PQ};push()}
       fillPres()},()=>{clearTimeout(tm);state='err';note(MSG.err);fillPres()});
     FS.collection('config').doc('annonce').onSnapshot(d=>{ANN=d.exists?d.data():null;renderAnnonce();if(ADMIN&&!$('#v-responsable').hidden&&document.activeElement!==$('#anTxt'))renderAdmin()},()=>{});
