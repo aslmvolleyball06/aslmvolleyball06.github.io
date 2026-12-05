@@ -10,4 +10,4 @@ self.FIREBASE_CONFIG = {
   appId: "1:1076303699917:web:7d15a663ab25f18f726e84"
 };
 // Clé publique des notifications (Firebase > Cloud Messaging > Certificats push Web).
-self.FIREBASE_VAPID = "BPRi1-WaE87fUaI7XvTJdQiOPnSISUEy3tTXyG3hfQhBP-qjhTGpZQ4D_3eT1ysB6p1Soy-gdAu9cKRATaoOfc8";
+self.FIREBASE_VAPID = null; // rappels désactivés
