@@ -2,22 +2,28 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
-
-    // Une fiche par joueur (un téléphone = un compte anonyme) :
-    // { n: pseudo, q: équipe 1-3 ou 4 = Loisir, r: { idEvenement: "P" | "A" | "P1".."P3" }, c: { idMatch: "D1".."D4" | "C" | "V"+uidConducteur }, e: équipe 0-3, t: date }
-    match /pres/{uid} {
-      allow read: if true;
-      allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['n', 'q', 'r', 'c', 'e', 't'])
-        && request.resource.data.n is string && request.resource.data.n.size() <= 24
-        && request.resource.data.r is map && request.resource.data.r.size() <= 400
-        && (!('q' in request.resource.data) || (request.resource.data.q is int && request.resource.data.q >= 0 && request.resource.data.q <= 4))
-        && (!('c' in request.resource.data) || (request.resource.data.c is map && request.resource.data.c.size() <= 200));
-      allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
+    function isSuper() { return signedIn() && exists(/databases/$(database)/documents/supers/$(request.auth.uid)); }
+    function isAdmin() { return signedIn() && (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) || isSuper()); }
+    function validPres() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['n', 'q', 'r', 'c', 'e', 't'])
+        && d.n is string && d.n.size() <= 24
+        && d.r is map && d.r.size() <= 400
+        && (!('q' in d) || (d.q is int && d.q >= 0 && d.q <= 4))
+        && (!('c' in d) || (d.c is map && d.c.size() <= 200));
     }
 
-    // Jeton de notification de chaque téléphone : lisible seulement par lui-même (et par le script de rappels).
+    // Une fiche par joueur (un téléphone = un compte anonyme) :
+    // { n: pseudo, q: équipe 1-3 ou 4 = Loisir, r: { idEvenement: "P" | "A" | "P1".."P3" }, c: { idMatch: "D1".."D4" | "C" | "V"+uidConducteur }, e: filtre, t: date }
+    // Chacun écrit sa fiche ; le super admin peut corriger ou effacer toutes les fiches.
+    match /pres/{uid} {
+      allow read: if true;
+      allow create: if signedIn() && request.auth.uid == uid && validPres();
+      allow update: if (signedIn() && request.auth.uid == uid || isSuper()) && validPres();
+      allow delete: if (signedIn() && request.auth.uid == uid) || isSuper();
+    }
+
+    // Jeton de notification (rappels désactivés pour l'instant).
     match /tokens/{uid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
@@ -25,8 +31,8 @@ service cloud.firestore {
         && request.resource.data.tok is string && request.resource.data.tok.size() < 4096;
     }
 
-    // Admins : on devient admin en écrivant le bon mot de passe.
-    // Le vrai mot de passe n'est écrit que dans la console Firebase, jamais dans ce dépôt public.
+    // Admins (annonce, entraînements) : on le devient en écrivant le bon mot de passe.
+    // Les vrais mots de passe ne sont écrits que dans la console Firebase, jamais dans ce dépôt public.
     match /admins/{uid} {
       allow get, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
@@ -34,10 +40,19 @@ service cloud.firestore {
         && request.resource.data.k == 'MOT_DE_PASSE_ADMIN';
     }
 
-    // Annonce du club et créneaux ajoutés / supprimés : tout le monde lit, les responsables écrivent.
+    // Super admin : identifiant + mot de passe.
+    match /supers/{uid} {
+      allow get, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['u', 'k'])
+        && request.resource.data.u == 'IDENTIFIANT_SUPER'
+        && request.resource.data.k == 'MOT_DE_PASSE_SUPER';
+    }
+
+    // Annonce et créneaux : admins ; remise à zéro des comptes : super admin.
     match /config/{doc} {
       allow read: if true;
-      allow write: if isAdmin() && doc in ['annonce', 'creneaux', 'reset'];
+      allow write: if (isAdmin() && doc in ['annonce', 'creneaux']) || (isSuper() && doc == 'reset');
     }
   }
 }

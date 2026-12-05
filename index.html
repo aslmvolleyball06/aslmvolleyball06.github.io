@@ -231,6 +231,8 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
 .btn.sec{background:transparent;color:var(--loss);border:1.5px solid var(--line)}
 .adm ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 #adMsg{font-weight:600;color:var(--e1);min-height:1.5em}
+.su h2{color:var(--loss)}form.su{margin-top:30px}
+.sul{list-style:none;padding:0!important;margin:0 0 12px!important;display:grid;gap:6px}.sul li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.sul li>button{margin-left:auto;border:1.5px solid var(--line);background:none;color:var(--loss);font-weight:700;border-radius:10px;min-height:38px;padding:0 12px}.sul small{color:var(--mut)}
 </style>
   <section id="v-presences" hidden>
     <div id="statsList"></div>
@@ -263,14 +265,31 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
       <div class="box"><b>Entraînements ajoutés à venir</b><ul id="ajList"></ul></div>
       <div class="box"><b>Entraînements supprimés à venir</b><ul id="spList"></ul>
         <p class="src">Pour supprimer un entraînement, utilisez le bouton « Supprimer » sur sa carte dans l’agenda. Pour le remettre, touchez « Rétablir » ci-dessus.</p></div>
-      <h2>Réinitialiser</h2>
-      <div class="box"><p class="src" style="margin-top:0">Efface tous les comptes : pseudos, équipes, réponses et covoiturages. À utiliser pour repartir de zéro, par exemple en début de saison.</p>
-        <button class="btn sec" type="button" id="razBtn">Effacer tous les comptes</button></div>
       <button class="btn sec" type="button" id="adOut">Verrouiller sur cet appareil</button>
+    </div>
+    <form id="suForm" class="box su" autocomplete="off">
+      <h2>Super admin</h2>
+      <div class="fld"><span>Identifiant</span><input type="text" id="suId" autocomplete="username" autocapitalize="off"></div>
+      <div class="fld"><span>Mot de passe</span><input type="password" id="suPw" autocomplete="current-password"></div>
+      <button class="btn" type="submit">Se connecter</button>
+    </form>
+    <div id="suPanel" class="su" hidden>
+      <h2>Super admin · Joueurs</h2>
+      <div class="box"><p class="src" style="margin-top:0">Supprimer un joueur efface son pseudo, son équipe, toutes ses réponses et ses covoiturages.</p><ul id="suPlayers" class="sul"></ul></div>
+      <h2>Super admin · Sondages</h2>
+      <div class="box">
+        <div class="fld"><span>Match ou entraînement</span><select id="suEv"></select></div>
+        <ul id="suAns" class="sul"></ul>
+        <button class="btn sec" type="button" id="suClear">Vider ce sondage</button>
+      </div>
+      <h2>Super admin · Tout effacer</h2>
+      <div class="box"><p class="src" style="margin-top:0">Efface tous les comptes : pseudos, équipes, réponses et covoiturages. Chaque téléphone redemandera pseudo et équipe.</p>
+        <button class="btn sec" type="button" id="razBtn">Effacer tous les comptes</button></div>
+      <button class="btn sec" type="button" id="suOut">Déconnecter le super admin</button>
     </div>
   </section>
 </main>
 
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>

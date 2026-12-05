@@ -176,7 +176,7 @@ document.addEventListener('click',e=>{
 // ---------- Firebase ----------
 const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
-let FS=null,UID=null,ADMIN=false;
+let FS=null,UID=null,ADMIN=false,SUPER=false;
 let PRES={},state='off',writing=Promise.resolve(),ANN=null;
 let VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
@@ -316,7 +316,7 @@ function toast(txt,undel){
 }
 // ---------- Espace responsable ----------
 function renderAdmin(){
-  $('#adForm').hidden=ADMIN;$('#adPanel').hidden=!ADMIN;
+  $('#adForm').hidden=ADMIN;$('#adPanel').hidden=!ADMIN;$('#suForm').hidden=SUPER;$('#suPanel').hidden=!SUPER;if(SUPER)renderSuper();
   const CX='Connexion à la base en cours…';
   if(!live()){$('#adMsg').textContent=CX;return}
   if($('#adMsg').textContent===CX)$('#adMsg').textContent='';
@@ -361,8 +361,63 @@ document.addEventListener('click',async e=>{
   try{await saveCfg('creneaux',{ajouts,suppr});$('#adMsg').textContent=b.dataset.del?'Entraînement supprimé.':'Entraînement rétabli.';if(!b.dataset.del){const t=$('#toast');if(t)t.className=''}
     if(b.dataset.del&&suppr.includes(b.dataset.del))toast('Entraînement supprimé.',b.dataset.del)}catch(er){adErr(er)}
 });
+// ---------- Super admin ----------
+const VAL={P:'Présent',A:'Absent',P1:'Présent avec ASLM 1',P2:'Présent avec ASLM 2',P3:'Présent avec ASLM 3'};
+const covTxt=(v,ev)=>!v?'':/^D[1-4]$/.test(v)?`🚗 conduit (${v[1]} pl.)`:v==='C'?'🚗 cherche une place':v[0]==='V'?`🚗 passager de ${esc(clean((PRES[v.slice(1)]||{}).n)||'?')}`:'';
+function evLabels(){
+  const o={};
+  for(const m of M)if(!m.x)o[mid(m)]={d:m.d,t:`${fWd.format(pd(m.d))} ${pd(m.d).getDate()}/${pd(m.d).getMonth()+1} · ${derby(m)?'Derby ':''}${m.a} – ${m.b}`};
+  for(const t of T)if(!t.f)o[tid(t)]={d:t.d,t:`${fWd.format(pd(t.d))} ${pd(t.d).getDate()}/${pd(t.d).getMonth()+1} · Entraînement ${t.g}`};
+  return o;
+}
+function renderSuper(){
+  if(!SUPER)return;
+  const ids=Object.keys(PRES).sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[b].n),'fr'));
+  $('#suPlayers').innerHTML=ids.length?ids.map(u=>{const x=PRES[u];const n=Object.keys(x.r||{}).length+Object.keys(x.c||{}).length;
+    return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''}</small></span><button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
+  const L=evLabels(),used=new Set();
+  for(const x of Object.values(PRES)){for(const k of Object.keys(x.r||{}))used.add(k);for(const k of Object.keys(x.c||{}))used.add(k)}
+  const evs=[...used].filter(k=>L[k]).sort((a,b)=>L[a].d.localeCompare(L[b].d));
+  const sel=$('#suEv'),cur=sel.value;
+  sel.innerHTML=evs.length?evs.map(k=>`<option value="${esc(k)}">${esc(L[k].t)}</option>`).join(''):'<option value="">Aucun sondage avec des réponses</option>';
+  if(evs.includes(cur))sel.value=cur;
+  const ev=sel.value;
+  const rs=ev?ids.filter(u=>(PRES[u].r||{})[ev]||(PRES[u].c||{})[ev]):[];
+  $('#suAns').innerHTML=rs.length?rs.map(u=>{const x=PRES[u];return `<li><span>${who(u)} <small>· ${esc(VAL[(x.r||{})[ev]]||'')} ${covTxt((x.c||{})[ev],ev)}</small></span><button type="button" data-suans="${esc(u)}">Retirer</button></li>`}).join(''):'';
+  $('#suClear').hidden=!rs.length;
+}
+const savePres=(u,x)=>FS.collection('pres').doc(u).set({n:clean(x.n),q:+x.q||0,r:x.r||{},c:x.c||{},e:+x.e||0,t:firebase.firestore.FieldValue.serverTimestamp()});
+const retirer=(u,ev)=>{const x=PRES[u];if(!x)return Promise.resolve();const r={...(x.r||{})},c={...(x.c||{})};delete r[ev];delete c[ev];return savePres(u,{...x,r,c})};
+$('#suEv').addEventListener('change',renderSuper);
+$('#suForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!live())return;
+  const u=$('#suId').value.trim(),k=$('#suPw').value;
+  $('#adMsg').textContent='Vérification…';
+  try{await FS.collection('supers').doc(UID).set({u,k});SUPER=true;ADMIN=true;ls.set('aslm-super','1');ls.set('aslm-admin','1');$('#suPw').value='';$('#adMsg').textContent='Super admin connecté.';renderAdmin();renderAgenda()}
+  catch(_){$('#adMsg').textContent='Identifiant ou mot de passe incorrect.'}
+});
+$('#suOut').addEventListener('click',()=>{SUPER=false;ls.set('aslm-super','');FS&&FS.collection('supers').doc(UID).delete().catch(()=>{});if(ls.get('aslm-admin')==='1'){FS.collection('admins').doc(UID).get().then(a=>{ADMIN=a.exists;if(!ADMIN)ls.set('aslm-admin','');renderAdmin();renderAgenda()}).catch(()=>{})}renderAdmin()});
+document.addEventListener('click',async e=>{
+  if(!SUPER)return;
+  const d=e.target.closest('[data-sudel]'),a=e.target.closest('[data-suans]');
+  try{
+    if(d){const u=d.dataset.sudel,n=clean((PRES[u]||{}).n)||'ce joueur';
+      if(!confirm(`Supprimer ${n} ?\n\nSon pseudo, son équipe, toutes ses réponses et ses covoiturages seront effacés définitivement.`))return;
+      if(u===UID)syncDone=true;
+      await FS.collection('pres').doc(u).delete();$('#adMsg').textContent=`${n} a été supprimé.`}
+    if(a){const u=a.dataset.suans,ev=$('#suEv').value,n=clean((PRES[u]||{}).n)||'ce joueur';
+      if(!confirm(`Retirer la réponse de ${n} pour ce sondage ?`))return;
+      await retirer(u,ev);$('#adMsg').textContent=`Réponse de ${n} retirée.`}
+  }catch(er){adErr(er)}
+});
+$('#suClear').addEventListener('click',async()=>{
+  if(!SUPER)return;const ev=$('#suEv').value;if(!ev)return;
+  const us=Object.keys(PRES).filter(u=>(PRES[u].r||{})[ev]||(PRES[u].c||{})[ev]);
+  if(!confirm(`Vider ce sondage ?\n\n${us.length} réponse${us.length>1?'s':''} (présences et covoiturage) seront effacées définitivement.`))return;
+  try{for(const u of us)await retirer(u,ev);$('#adMsg').textContent='Sondage vidé.'}catch(er){adErr(er)}
+});
 $('#razBtn').addEventListener('click',async()=>{
-  if(!ADMIN||!FS)return;
+  if(!SUPER||!FS)return;
   if(!confirm('Effacer TOUS les comptes ?\n\nPseudos, équipes, réponses et covoiturages de tous les joueurs seront supprimés définitivement. Chacun devra retaper son pseudo et son équipe.'))return;
   if(!confirm('Dernière confirmation : tout effacer ? Cette action ne peut pas être annulée.'))return;
   $('#adMsg').textContent='Effacement en cours…';
@@ -439,7 +494,8 @@ $('#pushBtn').addEventListener('click',async()=>{
       fillPres()},()=>{clearTimeout(tm);state='err';note(MSG.err);fillPres()});
     FS.collection('config').doc('annonce').onSnapshot(d=>{ANN=d.exists?d.data():null;renderAnnonce();if(ADMIN&&!$('#v-responsable').hidden&&document.activeElement!==$('#anTxt'))renderAdmin()},()=>{});
     FS.collection('config').doc('creneaux').onSnapshot(d=>{const x=d.exists?d.data():{};EXTRA={ajouts:Array.isArray(x.ajouts)?x.ajouts:[],suppr:Array.isArray(x.suppr)?x.suppr.filter(s=>typeof s==='string'):[]};buildT();renderAgenda();if(ADMIN)renderAdmin()},()=>{});
-    if(ls.get('aslm-admin')==='1'){try{const a=await FS.collection('admins').doc(UID).get();ADMIN=a.exists}catch(_){ADMIN=false}if(!ADMIN)ls.set('aslm-admin','');renderAgenda();renderAdmin()}
+    if(ls.get('aslm-super')==='1'){try{const a=await FS.collection('supers').doc(UID).get();SUPER=a.exists}catch(_){SUPER=false}if(!SUPER)ls.set('aslm-super','');else{ADMIN=true;renderAgenda();renderAdmin()}}
+    if(!SUPER&&ls.get('aslm-admin')==='1'){try{const a=await FS.collection('admins').doc(UID).get();ADMIN=a.exists}catch(_){ADMIN=false}if(!ADMIN)ls.set('aslm-admin','');renderAgenda();renderAdmin()}
     if(PUSH)registerPush(false).catch(()=>{});
   }catch(_){state='err';note(MSG.err);fillPres()}
 })();
