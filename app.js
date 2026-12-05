@@ -522,7 +522,7 @@ $('#pushBtn').addEventListener('click',async()=>{
   $('#instBtn').addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(_){}ev=null;$('#inst').hidden=true});
   $('#instX').addEventListener('click',()=>{$('#inst').hidden=true;ls.set('aslm-inst','non')});
 }
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;team=+b.dataset.t;ls.set('aslm-team',team);render();
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;team=+b.dataset.t;ls.set('aslm-team',team);render();if(location.hash==='#responsable')location.hash='#agenda';
   if(PUSH&&UID&&FS)FS.collection('tokens').doc(UID).update({e:team}).catch(()=>{})});
 $('#refresh').addEventListener('click',async()=>{$('#refresh').classList.add('spin');try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()});
 document.querySelector('.admin-l').addEventListener('click',e=>{if(location.hash==='#responsable'){e.preventDefault();location.hash='#agenda'}});
