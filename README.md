@@ -25,3 +25,5 @@ Application web du club (ASLM 1, 2 et 3) : matchs et classements FFVB, entraîne
 ## Ajouter des entraînements
 
 Ouvrez `creneaux.json` sur GitHub, cliquez sur le crayon, ajoutez une ligne sur le modèle des autres, puis **Commit changes**.
+
+© 2026 MGI — Tous droits réservés.
