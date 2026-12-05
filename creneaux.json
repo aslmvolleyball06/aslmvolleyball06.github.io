@@ -114,5 +114,15 @@
  "covoiturage": {
   "lieu": "Quick, en haut du Campon",
   "carte": "Quick Campon Le Cannet"
- }
+ },
+ "matchs_test": [
+  {
+   "equipe": 1,
+   "date": "2026-12-05",
+   "heure": "18:00",
+   "domicile": "ASLM 1",
+   "exterieur": "Équipe TEST",
+   "lieu": "Capron"
+  }
+ ]
 }

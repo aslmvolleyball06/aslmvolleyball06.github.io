@@ -29,6 +29,9 @@ for(const[p,P]of Object.entries(D.poules||{})){
       const autre=side===m.a?m.b:m.a,j=+m.j||0;
       if(autre==='xxxxx')M.push({e,j,d:m.d,x:1});
       else M.push({e,j,d:m.d,h:/^\d\d:\d\d$/.test(m.h)?m.h:'',a:String(m.a),b:String(m.b),r:/^\d-\d$/.test(m.r)?m.r:undefined,s:m.s?String(m.s):'',l:m.l?String(m.l):''})}}}
+// Matchs de test (creneaux.json > matchs_test), pour essayer l'appli
+for(const[i,t]of(C.matchs_test||[]).entries()){if(!t||!ISO.test(t.date))continue;const e=[1,2,3].includes(+t.equipe)?+t.equipe:1;
+  M.push({e,j:'T'+(i+1),d:t.date,h:/^\d\d:\d\d$/.test(t.heure)?t.heure:'',a:String(t.domicile||'ASLM '+e),b:String(t.exterieur||'Équipe TEST'),l:t.lieu?String(t.lieu):'',test:1})}
 for(const k of[1,2])CL[k]=CL[k].map(r=>[String(r[0]),+r[1]||0,+r[2]||0,+r[3]||0,+r[4]||0,String(r[5]||'')]);
 const derby=m=>m.a.startsWith('ASLM')&&m.b.startsWith('ASLM');
 const mid=m=>derby(m)?'mD'+m.d:'m'+m.e+'-'+m.j;
@@ -96,7 +99,7 @@ const mCard=(m,up)=>{
   const sc=m.r?`<span class="badge ${o}" style="--rc:var(--${o==='W'?'win':'loss'})">${o==='W'?'Gagné':'Perdu'} ${esc(m.r)}</span>`:'';
   const acts=up&&!m.r?`<div class="acts">${m.l?`<a href="${esc(mapsUrl(m.l,ville(m)))}" target="_blank" rel="noopener">🧭 Y aller</a>`:''}<button type="button" data-ics="${esc(id)}">📅 Ajouter à mon agenda</button></div>`:'';
   const away=!dom&&!derby(m);
-  return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>${derby(m)?'Derby du club':dom?'Domicile':'Extérieur'}</span><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
+  return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>${derby(m)?'Derby du club':dom?'Domicile':'Extérieur'}</span><span>${m.test?'<b class="ko">MATCH DE TEST</b>':`J${m.j} · ${esc(POULE[m.e]||'')}`}</span></div>
   <div class="t"><span class="h">${esc(m.h)}</span>${esc(m.a)} – ${esc(m.b)}${sc}</div>${m.l?`<div class="k">📍 ${esc(m.l)}</div>`:''}${acts}${clubBlock(m)}
   ${up&&!m.r?`<div class="eff" data-eff="${esc(id)}"${derby(m)?' data-derby="1"':''}></div>`:''}${prRow(id,up&&!m.r)}${up&&!m.r&&away?`<div class="cov" data-cov="${esc(id)}"></div>`:''}</div>`;
 };
