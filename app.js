@@ -278,13 +278,13 @@ function renderAdmin(){
   $('#spList').innerHTML=sp.length?sp.map(s=>`<li>${esc(fLong.format(pd(s.slice(1,11))))} · ${esc(s.slice(12))} <button type="button" class="lnk" data-undel="${esc(s)}">Rétablir</button></li>`).join(''):'<li>Aucun.</li>';
 }
 const saveCfg=(doc,data)=>FS.collection('config').doc(doc).set({...data,t:firebase.firestore.FieldValue.serverTimestamp()});
-const adErr=e=>{$('#adMsg').textContent=e&&e.code==='permission-denied'?'Refusé : vérifiez que l’espace responsable est bien déverrouillé.':'Non enregistré, vérifiez votre connexion.'};
+const adErr=e=>{$('#adMsg').textContent=e&&e.code==='permission-denied'?'Refusé : vérifiez que l’espace admin est bien déverrouillé.':'Non enregistré, vérifiez votre connexion.'};
 $('#adForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!live())return;
   const k=$('#adCode').value.trim();if(!k)return;
   $('#adMsg').textContent='Vérification…';
   try{await FS.collection('admins').doc(UID).set({k});ADMIN=true;ls.set('aslm-admin','1');$('#adMsg').textContent='';$('#adCode').value='';renderAdmin();renderAgenda()}
-  catch(_){$('#adMsg').textContent='Code incorrect.'}
+  catch(_){$('#adMsg').textContent='Mot de passe incorrect.'}
 });
 $('#anForm').addEventListener('submit',async e=>{
   e.preventDefault();const txt=$('#anTxt').value.trim().slice(0,400),fin=$('#anFin').value;

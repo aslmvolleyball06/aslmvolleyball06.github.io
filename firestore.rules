@@ -24,13 +24,13 @@ service cloud.firestore {
         && request.resource.data.tok is string && request.resource.data.tok.size() < 4096;
     }
 
-    // Responsables : on devient responsable en écrivant le bon code.
-    // Le vrai code n'est écrit que dans la console Firebase, jamais dans ce dépôt public.
+    // Admins : on devient admin en écrivant le bon mot de passe.
+    // Le vrai mot de passe n'est écrit que dans la console Firebase, jamais dans ce dépôt public.
     match /admins/{uid} {
       allow get, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['k'])
-        && request.resource.data.k == 'CODE_RESPONSABLE';
+        && request.resource.data.k == 'MOT_DE_PASSE_ADMIN';
     }
 
     // Annonce du club et créneaux ajoutés / supprimés : tout le monde lit, les responsables écrivent.

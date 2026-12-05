@@ -38,6 +38,7 @@ header{background:var(--blue);color:#fff;padding:20px 0 0;position:sticky;top:0;
 h1{margin:0;font:800 32px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.01em}
 h1 span{color:var(--yel)}
 .sub{font-size:14px;opacity:.8;margin:2px 0 0}.brand{margin-bottom:14px}
+.admin-l{margin-left:auto;align-self:flex-start;color:#fff;text-decoration:none;font-weight:600;font-size:14px;border:1.5px solid #ffffff55;border-radius:18px;padding:8px 12px;white-space:nowrap}.admin-l:hover{background:#ffffff1a}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
 .chip{flex:1 1 0;justify-content:center;white-space:nowrap;min-height:40px;padding:0 6px;border-radius:20px;border:1.5px solid #ffffff55;background:transparent;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
 .chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c,#fff)}
@@ -50,7 +51,7 @@ nav a[aria-current=page]{color:#fff;border-color:var(--yel)}
   <div class="wrap">
     <div class="brand"><div class="logo"><img src="icons/logo.png" alt="Logo ASLM Volley-ball"></div><div>
     <h1>ASLM <span>Volley</span></h1>
-    <p class="sub" id="maj">Matchs et entraînements des équipes 1, 2 et 3</p></div></div>
+    <p class="sub" id="maj">Matchs et entraînements des équipes 1, 2 et 3</p></div><a href="#responsable" class="admin-l" aria-label="Espace admin">🔒 Admin</a></div>
     <div class="chips" id="chips" role="group" aria-label="Choisir une équipe">
       <button class="chip" data-t="0" aria-pressed="true">Tous</button>
       <button class="chip" data-t="1" style="--c:var(--e1)"><i></i>ASLM 1</button>
@@ -136,7 +137,6 @@ main{padding:18px 0 48px}
     <button class="more" id="pastBtn" aria-expanded="false">Afficher les jours passés</button>
     <div id="pastList" hidden></div>
     <p class="src live">Horaires officiels en direct sur le site FFVB : <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=APA">ASLM 1</a> · <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=HPB">ASLM 2 et 3</a></p>
-    <p class="foot"><a href="#responsable">Espace responsable</a></p>
   </section>
 
 <style>
@@ -189,7 +189,7 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
     <p><a href="#agenda" class="lnk">← Retour à l’agenda</a></p>
     <p id="adMsg" role="status"></p>
     <form id="adForm" class="box" autocomplete="off"><div id="adLock">
-      <div class="fld"><span>Code responsable</span><input type="password" id="adCode" autocomplete="off"></div>
+      <h2>Espace admin</h2><div class="fld"><span>Mot de passe admin</span><input type="password" id="adCode" autocomplete="off"></div>
       <button class="btn" type="submit">Déverrouiller</button></div></form>
     <div id="adPanel" hidden>
       <h2>Annonce du club</h2>
@@ -216,6 +216,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   </section>
 </main>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
