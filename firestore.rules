@@ -50,10 +50,10 @@ service cloud.firestore {
         && request.resource.data.k == 'MOT_DE_PASSE_SUPER';
     }
 
-    // Annonce et créneaux : admins ; remise à zéro des comptes : super admin.
+    // Annonce, créneaux et scores saisis par le club : admins ; remise à zéro des comptes : super admin.
     match /config/{doc} {
       allow read: if true;
-      allow write: if (isAdmin() && doc in ['annonce', 'creneaux']) || (isSuper() && doc == 'reset');
+      allow write: if (isAdmin() && doc in ['annonce', 'creneaux', 'scores']) || (isSuper() && doc == 'reset');
     }
   }
 }
