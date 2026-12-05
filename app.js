@@ -1,0 +1,385 @@
+// Planning ASLM Volley — https://aslmvolleyball06.github.io
+// Données : data.json (FFVB, mis à jour par GitHub Actions), creneaux.json (entraînements),
+// Firebase (présences, covoiturage, annonce, créneaux ajoutés par les responsables, rappels).
+(async()=>{
+const ISO=/^\d{4}-\d\d-\d\d$/;
+const MIN_JOUEURS=6;
+const VILLES={'ASLM':'Cannes','AS Cannes':'Cannes','Biot':'Biot','OAJLP':'Antibes','US Cagnes':'Cagnes-sur-Mer','ES Villeneuve':'Villeneuve-Loubet','Mandelieu':'Mandelieu-la-Napoule','PGVB':'Grasse','COV':'Valbonne'};
+const GYMS=['Capron','Vallergues','Broussailles'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(_){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}}};
+
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+let D,C;
+try{[D,C]=await Promise.all(['data.json','creneaux.json'].map(f=>fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(f);return r.json()})))}
+catch(_){document.querySelector('main').innerHTML='<p class="empty">Impossible de charger le planning. Vérifiez votre connexion puis rechargez la page.</p>';return}
+
+// ---------- Matchs FFVB ----------
+const MAJ=String(D.verifie||'').slice(0,10);
+const COURT={APA:'Élite / Accession A',HPB:'Honneur B'},POULE={},M=[],CL={1:[],2:[]};
+for(const[p,P]of Object.entries(D.poules||{})){
+  if(p==='APA')CL[1]=P.classement||[];if(p==='HPB')CL[2]=P.classement||[];
+  for(const m of P.matchs||[]){
+    if(!ISO.test(m.d))continue;
+    for(const side of[m.a,m.b]){const k=/^ASLM ([123])$/.exec(side);if(!k)continue;const e=+k[1];POULE[e]=COURT[p]||String(P.nom||'');
+      const autre=side===m.a?m.b:m.a,j=+m.j||0;
+      if(autre==='xxxxx')M.push({e,j,d:m.d,x:1});
+      else M.push({e,j,d:m.d,h:/^\d\d:\d\d$/.test(m.h)?m.h:'',a:String(m.a),b:String(m.b),r:/^\d-\d$/.test(m.r)?m.r:undefined,s:m.s?String(m.s):'',l:m.l?String(m.l):''})}}}
+for(const k of[1,2])CL[k]=CL[k].map(r=>[String(r[0]),+r[1]||0,+r[2]||0,+r[3]||0,+r[4]||0,String(r[5]||'')]);
+const derby=m=>m.a.startsWith('ASLM')&&m.b.startsWith('ASLM');
+const mid=m=>derby(m)?'mD'+m.d:'m'+m.e+'-'+m.j;
+const home=m=>m.a===`ASLM ${m.e}`;
+const out=m=>{if(!m.r)return null;const[x,y]=m.r.split('-').map(Number);return (home(m)?x>y:y>x)?'W':'L'};
+
+// ---------- Entraînements ----------
+let EXTRA={ajouts:[],suppr:[]};   // modifié par les responsables (Firebase config/creneaux)
+let T=[];
+const tid=t=>'t'+t.d+'-'+t.g;
+function buildT(){
+  const L=[];
+  for(const c of C.rotation||[]){if(!ISO.test(c.date))continue;L.push({d:c.date,g:String(c.gymnase||''),q:(c.equipes||[]).map(Number).filter(n=>n>=1&&n<=3),n:c.note?String(c.note):'',f:c.libre?1:0,tag:c.tag?String(c.tag).slice(0,40):''})}
+  const J=C.jeudis||{};
+  if(ISO.test(J.du)&&ISO.test(J.au)){
+    const sauf=new Set(J.sauf||[]),homeThu=new Set(M.filter(m=>!m.x&&m.a.startsWith('ASLM')&&pd(m.d).getDay()===4).map(m=>m.d));
+    for(let dt=pd(J.du);dt<=pd(J.au);dt.setDate(dt.getDate()+7)){const d=iso(dt);if(dt.getDay()!==4||sauf.has(d))continue;
+      if(J.capron)L.push({d,g:'Capron',q:[],lo:String(J.capron)});
+      if(J.broussailles&&!homeThu.has(d))L.push({d,g:'Broussailles',q:[1,2,3],ch:1,n:String(J.broussailles)})}}
+  for(const a of EXTRA.ajouts||[]){if(!a||!ISO.test(a.date))continue;
+    L.push({d:a.date,g:String(a.gymnase||'').slice(0,40),q:(a.equipes||[]).map(Number).filter(n=>n>=1&&n<=3),n:a.note?String(a.note).slice(0,140):'',lo:a.loisir?'Avec l’équipe Loisir':'',h:/^\d\d:\d\d$/.test(a.heure)?a.heure:'',aj:1})}
+  const del=new Set(EXTRA.suppr||[]);
+  T=L.filter(t=>!del.has(tid(t)));
+}
+buildT();
+
+// ---------- Affichage ----------
+const now=new Date(),TODAY=iso(now);
+const fWd=new Intl.DateTimeFormat('fr-FR',{weekday:'short'}),fLong=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}),fMon=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'});
+const col=e=>`var(--e${e})`;
+let team=+ls.get('aslm-team')||0;
+if(ISO.test(MAJ))$('#maj').textContent='Données FFVB du '+fLong.format(pd(MAJ)).replace(/^\w+ /,'');
+const mine=m=>!team||m.e===team;
+const dup=m=>!team&&m.e===2&&m.a==='ASLM 3';
+const events=()=>{
+  const ev=[];
+  for(const m of M){if(!mine(m)||dup(m))continue;ev.push({d:m.d,k:'m',m})}
+  for(const t of T){if(team&&t.q.length&&!t.q.includes(team))continue;ev.push({d:t.d,k:'t',t})}
+  return ev.sort((a,b)=>a.d.localeCompare(b.d)||(a.k===b.k?0:a.k==='t'?-1:1));
+};
+const ville=m=>{for(const[k,v]of Object.entries(VILLES))if(m.a.startsWith(k))return v;return 'Alpes-Maritimes'};
+const mapsUrl=(lieu,v)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((/gymnase|salle|complexe|omnisport|palais/i.test(lieu)?lieu:'Gymnase '+lieu)+', '+v);
+const prRow=(id,up,ch)=>up?`<div class="pr" data-ev="${esc(id)}"${ch?' data-ch="1"':''}></div>`:'';
+const mCard=(m,up)=>{
+  const c=col(m.e);
+  if(m.x)return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>Journée ${m.j}</span></div><div class="t">Exempt — pas de match cette journée</div></div>`;
+  const o=out(m),dom=home(m),id=mid(m);
+  const sc=m.r?`<span class="badge ${o}" style="--rc:var(--${o==='W'?'win':'loss'})">${o==='W'?'Gagné':'Perdu'} ${esc(m.r)}</span>`:'';
+  const acts=up&&!m.r?`<div class="acts">${m.l?`<a href="${esc(mapsUrl(m.l,ville(m)))}" target="_blank" rel="noopener">🧭 Y aller</a>`:''}<button type="button" data-ics="${esc(id)}">📅 Ajouter à mon agenda</button></div>`:'';
+  const away=!dom&&!derby(m);
+  return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>${derby(m)?'Derby du club':dom?'Domicile':'Extérieur'}</span><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
+  <div class="t"><span class="h">${esc(m.h)}</span>${esc(m.a)} – ${esc(m.b)}${sc}</div>${m.l?`<div class="k">📍 ${esc(m.l)}</div>`:''}${acts}
+  ${up&&!m.r?`<div class="eff" data-eff="${esc(id)}"${derby(m)?' data-derby="1"':''}></div>`:''}${prRow(id,up&&!m.r)}${up&&!m.r&&away?`<div class="cov" data-cov="${esc(id)}"></div>`:''}</div>`;
+};
+const tCard=(t,up)=>`<div class="it tr" style="--c:${t.tag?'var(--loss)':t.q.length===1?col(t.q[0]):t.lo?'var(--lo)':'var(--mut)'}"><div class="k"><span>Entraînement${t.h?' · '+esc(t.h):''} · gymnase ${esc(t.g)}</span>${ADMIN&&up?`<button type="button" class="del" data-del="${esc(tid(t))}">Supprimer</button>`:''}</div>
+  <div class="tags">${t.q.map(e=>`<span class="tag" style="--c:${col(e)}">Équipe ${e}</span>`).join('')}${t.lo?`<span class="tag" style="--c:var(--lo)">${esc(t.lo)}</span>`:''}${t.tag?`<span class="tag" style="--c:var(--loss)">${esc(t.tag)}</span>`:''}</div>${t.n?`<div class="t">${esc(t.n)}</div>`:''}
+  ${up&&!t.f?`<div class="acts"><a href="${esc(mapsUrl(t.g,'Cannes'))}" target="_blank" rel="noopener">🧭 Y aller</a></div>`:''}${t.f?'':prRow(tid(t),up,t.ch)}</div>`;
+const dayList=(ev,up)=>{
+  let html='',lastM='',i=0;
+  while(i<ev.length){const d=ev[i].d,dt=pd(d),mo=fMon.format(dt);
+    if(mo!==lastM){html+=`<h2 class="month">${mo}</h2>`;lastM=mo}
+    const its=[];while(i<ev.length&&ev[i].d===d){its.push(ev[i].k==='m'?mCard(ev[i].m,up):tCard(ev[i].t,up));i++}
+    html+=`<div class="day${d===TODAY?' today':''}"><div class="dn"><b>${dt.getDate()}</b><small>${fWd.format(dt).replace('.','')}</small></div><div class="items">${its.join('')}</div></div>`}
+  return html;
+};
+const renderNext=()=>{
+  const n=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&!m.r&&m.d>=TODAY).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))[0];
+  if(!n){$('#next').innerHTML='';return}
+  $('#next').innerHTML=`<div class="next"><p class="lab">Prochain match${team?'':' du club'} · ASLM ${n.e}</p><p class="when">${fLong.format(pd(n.d))} · ${esc(n.h)}</p>
+  <div class="vs"><b>${esc(n.a)}</b><em>VS</em><b>${esc(n.b)}</b></div><p class="where">${n.l?'📍 '+esc(n.l)+' · ':''}${home(n)?'À domicile':'À l’extérieur'}</p></div>`;
+};
+const renderAgenda=()=>{
+  const ev=events(),up=ev.filter(e=>e.d>=TODAY),past=ev.filter(e=>e.d<TODAY).reverse();
+  $('#agendaList').innerHTML=up.length?dayList(up,1):'<p class="empty">Rien de prévu pour l’instant.</p>';
+  $('#pastList').innerHTML=dayList(past);
+  renderNext();fillPres();
+};
+const renderRes=()=>{
+  const r=M.filter(m=>mine(m)&&!dup(m)&&m.r).sort((a,b)=>b.d.localeCompare(a.d));
+  $('#resList').innerHTML=r.length?r.map(m=>{const o=out(m);return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
+  <div class="it ${o}" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
+  <div class="res"><div class="t">${esc(m.a)} – ${esc(m.b)}<span class="badge">${o==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(m.r)}</div><div class="sets">${esc(m.s)}</div></div></div></div>`}).join(''):'<p class="empty">Aucun résultat.</p>';
+};
+const renderTables=()=>{
+  const ps=team?[team===1?1:2]:[1,2];
+  $('#tables').innerHTML=ps.map(p=>`<div class="tbl"><h2>${p===1?'Élite / Accession — poule A':'Honneur — poule B'}</h2><p>${p===1?'ASLM 1':'ASLM 2 et ASLM 3'} · 2026/2027</p>
+  <table><thead><tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th><th>Sets</th></tr></thead><tbody>
+  ${CL[p].map((r,i)=>{const me=/^ASLM (\d)$/.exec(r[0]);return `<tr class="${me?'me':''}" style="${me?'--c:'+col(me[1]):''}"><td>${i+1}</td><td>${esc(r[0])}</td><td class="pts">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${esc(r[5])}</td></tr>`}).join('')}
+  </tbody></table></div>`).join('')+(ps.includes(2)?'<p class="src">OAJLP 3 : un forfait, d’où le total négatif.</p>':'');
+};
+// Assiduité : présences de la saison (événements passés)
+function renderStats(){
+  const el=$('#statsList');
+  if(!live()){el.innerHTML=`<p class="empty">${state==='off'&&self.FIREBASE_CONFIG?'Chargement des présences…':'Les présences ne sont pas disponibles pour le moment.'}</p>`;return}
+  const kind={};
+  for(const m of M)if(!m.x&&m.d<TODAY&&mine(m))kind[mid(m)]='m';
+  for(const t of T)if(t.d<TODAY&&!t.f&&(!team||!t.q.length||t.q.includes(team)))kind[tid(t)]='t';
+  const rows=[];
+  for(const x of Object.values(PRES)){
+    let pm=0,pt=0,ab=0;
+    for(const[ev,v]of Object.entries(x.r||{})){const k=kind[ev];if(!k)continue;
+      if(v==='A')ab++;else if(v==='P'||/^P[123]$/.test(v)){if(k==='m')pm++;else pt++}}
+    if(pm+pt+ab)rows.push({n:clean(x.n)||'Sans pseudo',pm,pt,ab});
+  }
+  rows.sort((a,b)=>(b.pm+b.pt)-(a.pm+a.pt)||a.n.localeCompare(b.n,'fr'));
+  const nm=Object.values(kind).filter(k=>k==='m').length,nt=Object.values(kind).filter(k=>k==='t').length;
+  el.innerHTML=rows.length?`<p class="src">Saison 2026/2027${team?' · ASLM '+team:''} : ${nm} match${nm>1?'s':''} et ${nt} entraînement${nt>1?'s':''} déjà passés.</p>
+  <table class="stats"><thead><tr><th>#</th><th>Joueur</th><th>Matchs</th><th>Entr.</th><th>Abs.</th></tr></thead><tbody>
+  ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="pts">${r.pm}</td><td class="pts">${r.pt}</td><td>${r.ab}</td></tr>`).join('')}</tbody></table>`
+  :'<p class="empty">Pas encore de présences enregistrées sur des dates passées.</p>';
+}
+const VIEWS=['agenda','resultats','classements','presences','responsable'];
+const render=()=>{
+  for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',+b.dataset.t===team);
+  renderAgenda();renderRes();renderTables();renderStats();renderAnnonce();
+};
+const route=()=>{
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'agenda';
+  for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
+  for(const a of document.querySelectorAll('nav a')){if(a.hash==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  if(v==='responsable')renderAdmin();
+  window.scrollTo(0,0);
+};
+
+// ---------- Ajouter à l'agenda (.ics) ----------
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-ics]');if(!b)return;
+  const m=M.find(x=>!x.x&&mid(x)===b.dataset.ics);if(!m)return;
+  const[y,mo,d]=m.d.split('-').map(Number),[H,Mi]=(m.h||'20:00').split(':').map(Number);
+  const st=new Date(y,mo-1,d,H,Mi),en=new Date(st.getTime()+2*3600e3);
+  const z=dt=>dt.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const tx=s=>String(s).replace(/[\\;,]/g,c=>'\\'+c).replace(/\n/g,'\\n');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//ASLM Volley//Planning//FR','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+    `UID:${mid(m)}@aslmvolleyball06.github.io`,`DTSTAMP:${z(new Date())}`,`DTSTART:${z(st)}`,`DTEND:${z(en)}`,
+    `SUMMARY:${tx(`🏐 ${m.a} – ${m.b}`)}`,m.l?`LOCATION:${tx(m.l+', '+ville(m))}`:'',
+    `DESCRIPTION:${tx(`ASLM ${m.e} · J${m.j} ${POULE[m.e]||''}\nhttps://aslmvolleyball06.github.io`)}`,
+    'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:Match ASLM','END:VALARM','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
+  const url=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download=`ASLM-${m.d}.ics`;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+});
+
+// ---------- Firebase ----------
+const FBV='10.12.2';
+const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
+let FS=null,UID=null,ADMIN=false;
+let PRES={},state='off',writing=Promise.resolve(),ANN=null;
+let PSEUDO=ls.get('aslm-pseudo')||'';
+const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
+const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
+const live=()=>state==='on'||state==='slow';
+const MSG={off:'Les réponses présent / absent ne sont pas encore activées.',slow:'Présences momentanément injoignables, réessayez dans un instant.',err:'Les présences ne sont pas disponibles pour le moment.'};
+const myRec=()=>PRES[UID]||{n:PSEUDO,r:{},c:{}};
+const nm=ids=>ids.map(i=>esc(clean(PRES[i].n)||'Sans pseudo')).sort((a,b)=>a.localeCompare(b,'fr')).join(', ');
+
+function fillMe(){
+  const on=state==='on';$('#me').hidden=!on;if(!on)return;
+  const p=clean(myRec().n||PSEUDO);
+  $('#meShow').hidden=!p;$('#meForm').hidden=!!p;
+  $('#meName').textContent=p;
+  if(!p&&document.activeElement!==$('#meIn'))$('#meIn').value='';
+}
+function fillPres(){
+  document.body.classList.toggle('dbon',live());
+  fillMe();fillPush();
+  if(!live())return;
+  const my=myRec();
+  for(const el of document.querySelectorAll('.pr')){
+    const ev=el.dataset.ev,P=[],A=[];
+    if(el.dataset.ch){
+      const G={1:[],2:[],3:[]};
+      for(const[u,x]of Object.entries(PRES)){const v=x.r[ev];if(/^P[123]$/.test(v))G[v[1]].push(u);else if(v==='A')A.push(u)}
+      el.innerHTML=`<div class="prb ch">${[1,2,3].map(e=>`<button data-v="P${e}" style="--c:${col(e)}" aria-pressed="${my.r[ev]==='P'+e}">ASLM ${e}</button>`).join('')}<button data-v="A" aria-pressed="${my.r[ev]==='A'}">✗ Absent</button></div>
+      <div class="prw">${[1,2,3].map(e=>G[e].length?`<span style="color:${col(e)};font-weight:700">ASLM ${e} : ${G[e].length}</span> (${nm(G[e])})`:'').filter(Boolean).join('<br>')||(A.length?'Aucun présent pour l’instant':'Personne n’a encore répondu')}${A.length?`<br><span class="ko">${A.length} absent${A.length>1?'s':''}</span> : ${nm(A)}`:''}</div>`;
+      continue;
+    }
+    for(const[u,x]of Object.entries(PRES)){const v=x.r[ev];if(v==='P')P.push(u);else if(v==='A')A.push(u)}
+    el.innerHTML=`<div class="prb"><button data-v="P" aria-pressed="${my.r[ev]==='P'}">✓ Présent</button><button data-v="A" aria-pressed="${my.r[ev]==='A'}">✗ Absent</button></div>
+    <div class="prw">${P.length?`<span class="ok">${P.length} présent${P.length>1?'s':''}</span> : ${nm(P)}`:(A.length?'Aucun présent pour l’instant':'Personne n’a encore répondu')}${A.length?`<br><span class="ko">${A.length} absent${A.length>1?'s':''}</span> : ${nm(A)}`:''}</div>`;
+  }
+  // Alerte effectif (matchs)
+  for(const el of document.querySelectorAll('.eff')){
+    if(el.dataset.derby){el.hidden=true;continue}
+    const ev=el.dataset.eff,n=Object.values(PRES).filter(x=>x.r[ev]==='P').length;
+    el.hidden=false;el.className='eff '+(n>=MIN_JOUEURS?'good':'bad');
+    el.textContent=n>=MIN_JOUEURS?`✅ Équipe complète : ${n} joueurs`:`⚠️ Effectif incomplet : ${n}/${MIN_JOUEURS}`;
+  }
+  // Covoiturage (matchs à l'extérieur)
+  for(const el of document.querySelectorAll('.cov')){
+    const ev=el.dataset.cov,Dr=[],Ch=[];let places=0;
+    for(const[u,x]of Object.entries(PRES)){const v=(x.c||{})[ev];if(/^D[1-4]$/.test(v)){Dr.push(u);places+=+v[1]}else if(v==='C')Ch.push(u)}
+    const mv=(my.c||{})[ev]||'',drv=/^D[1-4]$/.test(mv),np=drv?+mv[1]:3;
+    el.innerHTML=`<p class="cl">🚗 Covoiturage</p>
+    <div class="prb"><button data-cv="D" aria-pressed="${drv}">Je conduis</button><button data-cv="C" aria-pressed="${mv==='C'}">Je cherche une place</button></div>
+    ${drv?`<div class="pl">Places libres dans ma voiture : <button data-pl="-1" aria-label="Une place de moins">−</button><b>${np}</b><button data-pl="1" aria-label="Une place de plus">+</button></div>`:''}
+    <div class="prw">${Dr.length?`<b>Conducteurs</b> : ${Dr.map(u=>esc(clean(PRES[u].n)||'Sans pseudo')+` (${PRES[u].c[ev][1]} pl.)`).join(', ')} · <b>${places} place${places>1?'s':''}</b>`:'Pas encore de conducteur'}${Ch.length?`<br><b>Cherchent une place</b> : ${nm(Ch)}`:''}</div>`;
+  }
+  if(!$('#v-presences').hidden)renderStats();
+}
+const push=()=>{
+  const cur=myRec(),body={n:clean(cur.n||PSEUDO),r:{...cur.r},c:{...(cur.c||{})},e:team};
+  PRES[UID]=body;fillPres();
+  writing=writing.then(()=>FS.collection('pres').doc(UID).set({...body,t:firebase.firestore.FieldValue.serverTimestamp()})).catch(err=>{
+    note(err&&err.code==='permission-denied'?'Réponse refusée par la base : pseudo trop long ou trop de réponses.':'Réponse non enregistrée, vérifiez votre connexion puis réessayez.');
+    fillPres()});
+};
+const needPseudo=()=>{if(clean(myRec().n||PSEUDO))return false;$('#meHint').hidden=false;$('#me').scrollIntoView({behavior:'smooth',block:'center'});$('#meIn').focus();return true};
+document.addEventListener('click',e=>{
+  if(state!=='on')return;
+  const b=e.target.closest('.pr button');
+  if(b){if(needPseudo())return;
+    const ev=b.closest('.pr').dataset.ev,v=b.dataset.v,cur=myRec(),r={...cur.r};
+    if(r[ev]===v)delete r[ev];else r[ev]=v;
+    PRES[UID]={...cur,n:cur.n||PSEUDO,r};push();return}
+  const cb=e.target.closest('.cov [data-cv],.cov [data-pl]');
+  if(cb){if(needPseudo())return;
+    const ev=cb.closest('.cov').dataset.cov,cur=myRec(),c={...(cur.c||{})},v=c[ev]||'';
+    if(cb.dataset.cv==='D')c[ev]=/^D/.test(v)?undefined:'D3';
+    else if(cb.dataset.cv==='C')c[ev]=v==='C'?undefined:'C';
+    else{const n=Math.min(4,Math.max(1,(+(v[1])||3)+ +cb.dataset.pl));c[ev]='D'+n}
+    if(!c[ev])delete c[ev];
+    PRES[UID]={...cur,n:cur.n||PSEUDO,c};push()}
+});
+$('#meForm').addEventListener('submit',e=>{
+  e.preventDefault();const p=clean($('#meIn').value);if(!p){$('#meIn').focus();return}
+  PSEUDO=p;ls.set('aslm-pseudo',p);
+  $('#meHint').hidden=true;PRES[UID]={...myRec(),n:p};push();
+});
+$('#meEdit').addEventListener('click',()=>{$('#meShow').hidden=true;$('#meForm').hidden=false;$('#meIn').value=clean(myRec().n||PSEUDO);$('#meIn').focus()});
+
+// ---------- Annonce du club ----------
+function renderAnnonce(){
+  const el=$('#annonce'),a=ANN;
+  const ok=a&&typeof a.txt==='string'&&a.txt.trim()&&(!ISO.test(a.fin)||a.fin>=TODAY);
+  el.hidden=!ok;if(ok)el.textContent='📢 '+a.txt.trim().slice(0,400);
+}
+
+// ---------- Espace responsable ----------
+function renderAdmin(){
+  $('#adForm').hidden=ADMIN;$('#adPanel').hidden=!ADMIN;
+  if(!live()){$('#adMsg').textContent='Connexion à la base en cours… réessayez dans un instant.';return}
+  if(!ADMIN)return;
+  $('#anTxt').value=ANN&&ANN.txt||'';$('#anFin').value=ANN&&ISO.test(ANN.fin)?ANN.fin:'';
+  const aj=(EXTRA.ajouts||[]).filter(a=>a&&a.date>=TODAY);
+  $('#ajList').innerHTML=aj.length?aj.map(a=>`<li>${esc(fLong.format(pd(a.date)))}${a.heure?' · '+esc(a.heure):''} · ${esc(a.gymnase)} ${(a.equipes||[]).map(e=>'· Équipe '+(+e)).join(' ')}${a.loisir?' · Loisir':''}</li>`).join(''):'<li>Aucun pour l’instant.</li>';
+  const sp=(EXTRA.suppr||[]).filter(s=>s.slice(1,11)>=TODAY);
+  $('#spList').innerHTML=sp.length?sp.map(s=>`<li>${esc(fLong.format(pd(s.slice(1,11))))} · ${esc(s.slice(12))} <button type="button" class="lnk" data-undel="${esc(s)}">Rétablir</button></li>`).join(''):'<li>Aucun.</li>';
+}
+const saveCfg=(doc,data)=>FS.collection('config').doc(doc).set({...data,t:firebase.firestore.FieldValue.serverTimestamp()});
+const adErr=e=>{$('#adMsg').textContent=e&&e.code==='permission-denied'?'Refusé : vérifiez que l’espace responsable est bien déverrouillé.':'Non enregistré, vérifiez votre connexion.'};
+$('#adForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!live())return;
+  const k=$('#adCode').value.trim();if(!k)return;
+  $('#adMsg').textContent='Vérification…';
+  try{await FS.collection('admins').doc(UID).set({k});ADMIN=true;ls.set('aslm-admin','1');$('#adMsg').textContent='';$('#adCode').value='';renderAdmin();renderAgenda()}
+  catch(_){$('#adMsg').textContent='Code incorrect.'}
+});
+$('#anForm').addEventListener('submit',async e=>{
+  e.preventDefault();const txt=$('#anTxt').value.trim().slice(0,400),fin=$('#anFin').value;
+  try{await saveCfg('annonce',{txt,fin:ISO.test(fin)?fin:''});$('#adMsg').textContent=txt?'Annonce publiée.':'Annonce effacée.'}catch(er){adErr(er)}
+});
+$('#anDel').addEventListener('click',async()=>{try{await saveCfg('annonce',{txt:'',fin:''});$('#anTxt').value='';$('#adMsg').textContent='Annonce effacée.'}catch(er){adErr(er)}});
+$('#ajGym').addEventListener('change',()=>{$('#ajAutre').hidden=$('#ajGym').value!=='autre'});
+$('#ajForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const date=$('#ajDate').value,g=$('#ajGym').value==='autre'?$('#ajAutre').value.trim().slice(0,40):$('#ajGym').value;
+  if(!ISO.test(date)||!g){$('#adMsg').textContent='Indiquez au moins la date et le gymnase.';return}
+  const a={date,gymnase:g,equipes:[1,2,3].filter(n=>$('#ajE'+n).checked),loisir:$('#ajLo').checked,heure:$('#ajH').value||'',note:$('#ajNote').value.trim().slice(0,140)};
+  const ajouts=[...(EXTRA.ajouts||[]).filter(x=>x&&x.date>=TODAY),a].slice(-150);
+  try{await saveCfg('creneaux',{ajouts,suppr:EXTRA.suppr||[]});$('#adMsg').textContent='Entraînement ajouté.';$('#ajForm').reset();$('#ajAutre').hidden=true}catch(er){adErr(er)}
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-del],[data-undel]');if(!b||!ADMIN)return;
+  let suppr=[...(EXTRA.suppr||[])].filter(s=>s.slice(1,11)>=TODAY);
+  let ajouts=[...(EXTRA.ajouts||[])];
+  if(b.dataset.del){const id=b.dataset.del,t=T.find(x=>tid(x)===id);
+    if(t&&t.aj)ajouts=ajouts.filter(a=>!(a&&'t'+a.date+'-'+a.gymnase===id));else suppr=[...new Set([...suppr,id])].slice(-200)}
+  else suppr=suppr.filter(s=>s!==b.dataset.undel);
+  try{await saveCfg('creneaux',{ajouts,suppr});$('#adMsg').textContent=b.dataset.del?'Entraînement supprimé.':'Entraînement rétabli.'}catch(er){adErr(er)}
+});
+$('#adOut').addEventListener('click',()=>{ADMIN=false;ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
+
+// ---------- Rappels (notifications) ----------
+const pushOK='Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+let PUSH=ls.get('aslm-push')==='1';
+function fillPush(){
+  const el=$('#push');const vapid=self.FIREBASE_VAPID;
+  if(state!=='on'||!vapid){el.hidden=true;return}
+  el.hidden=false;
+  const eq=team?'ASLM '+team:'toutes les équipes';
+  if(ios&&!standalone){$('#pushTxt').textContent='🔔 Rappels la veille des matchs et entraînements : sur iPhone, installez d’abord l’appli sur l’écran d’accueil, puis ouvrez-la depuis son icône.';$('#pushBtn').hidden=true;return}
+  if(!pushOK){$('#pushTxt').textContent='🔔 Ce navigateur ne permet pas les rappels.';$('#pushBtn').hidden=true;return}
+  if(PUSH&&Notification.permission==='granted'){$('#pushTxt').textContent=`🔔 Rappels activés pour ${eq}, la veille vers 18 h. Changez d’équipe en haut pour changer les rappels.`;$('#pushBtn').hidden=false;$('#pushBtn').textContent='Désactiver';return}
+  if(Notification.permission==='denied'){$('#pushTxt').textContent='🔔 Les notifications sont bloquées pour ce site dans les réglages du téléphone.';$('#pushBtn').hidden=true;return}
+  $('#pushTxt').textContent=`🔔 Recevez un rappel la veille de chaque match et entraînement (${eq}).`;$('#pushBtn').hidden=false;$('#pushBtn').textContent='Activer les rappels';
+}
+async function registerPush(ask){
+  if(!pushOK||!self.FIREBASE_VAPID||!UID)return false;
+  if(ask){const p=await Notification.requestPermission();if(p!=='granted'){fillPush();return false}}
+  else if(Notification.permission!=='granted')return false;
+  if(!firebase.messaging)await loadJS(`https://www.gstatic.com/firebasejs/${FBV}/firebase-messaging-compat.js`);
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  const tok=await firebase.messaging().getToken({vapidKey:self.FIREBASE_VAPID,serviceWorkerRegistration:reg});
+  if(!tok)return false;
+  await FS.collection('tokens').doc(UID).set({tok,e:team,t:firebase.firestore.FieldValue.serverTimestamp()});
+  return true;
+}
+$('#pushBtn').addEventListener('click',async()=>{
+  const b=$('#pushBtn');b.disabled=true;
+  try{
+    if(PUSH&&Notification.permission==='granted'){await FS.collection('tokens').doc(UID).delete();PUSH=false;ls.set('aslm-push','')}
+    else if(await registerPush(true)){PUSH=true;ls.set('aslm-push','1')}
+  }catch(_){note('Impossible d’activer les rappels sur cet appareil pour le moment.')}
+  b.disabled=false;fillPush();
+});
+
+// ---------- Démarrage Firebase ----------
+(async()=>{
+  const cfg=self.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey){state='off';note(MSG.off);fillPres();return}
+  try{
+    for(const f of['app','auth','firestore'])await loadJS(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${f}-compat.js`);
+    firebase.initializeApp(cfg);
+    FS=firebase.firestore();
+    try{await FS.enablePersistence({synchronizeTabs:true})}catch(_){}
+    const cred=await firebase.auth().signInAnonymously();UID=cred.user.uid;
+    state='on';note('');fillPres();
+    const tm=setTimeout(()=>{if(state==='on'){state='slow';note(MSG.slow);fillPres()}},10000);
+    FS.collection('pres').onSnapshot(sn=>{clearTimeout(tm);if(state==='slow'){state='on';note('')}
+      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
+      PRES=o;fillPres()},()=>{clearTimeout(tm);state='err';note(MSG.err);fillPres()});
+    FS.collection('config').doc('annonce').onSnapshot(d=>{ANN=d.exists?d.data():null;renderAnnonce();if(ADMIN&&!$('#v-responsable').hidden&&document.activeElement!==$('#anTxt'))renderAdmin()},()=>{});
+    FS.collection('config').doc('creneaux').onSnapshot(d=>{const x=d.exists?d.data():{};EXTRA={ajouts:Array.isArray(x.ajouts)?x.ajouts:[],suppr:Array.isArray(x.suppr)?x.suppr.filter(s=>typeof s==='string'):[]};buildT();renderAgenda();if(ADMIN)renderAdmin()},()=>{});
+    if(ls.get('aslm-admin')==='1'){try{const a=await FS.collection('admins').doc(UID).get();ADMIN=a.exists}catch(_){ADMIN=false}if(!ADMIN)ls.set('aslm-admin','');renderAgenda();renderAdmin()}
+    if(PUSH)registerPush(false).catch(()=>{});
+  }catch(_){state='err';note(MSG.err);fillPres()}
+})();
+
+// ---------- Installation sur l'écran d'accueil ----------
+{
+  const vu=ls.get('aslm-inst')==='non';let ev=null;
+  const show=t=>{if(standalone||vu)return;$('#instTxt').textContent=t;$('#inst').hidden=false};
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('#instBtn').hidden=false;show('Installez l’appli sur votre téléphone, avec le logo ASLM.')});
+  if(ios)show('Pour l’avoir sur votre iPhone : touchez Partager, puis « Sur l’écran d’accueil ».');
+  $('#instBtn').addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(_){}ev=null;$('#inst').hidden=true});
+  $('#instX').addEventListener('click',()=>{$('#inst').hidden=true;ls.set('aslm-inst','non')});
+}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;team=+b.dataset.t;ls.set('aslm-team',team);render();
+  if(PUSH&&UID&&FS)FS.collection('tokens').doc(UID).update({e:team}).catch(()=>{})});
+$('#pastBtn').addEventListener('click',()=>{const p=$('#pastList'),o=p.hidden;p.hidden=!o;$('#pastBtn').setAttribute('aria-expanded',o);$('#pastBtn').textContent=o?'Masquer les jours passés':'Afficher les jours passés'});
+window.addEventListener('hashchange',route);
+render();route();
+})();

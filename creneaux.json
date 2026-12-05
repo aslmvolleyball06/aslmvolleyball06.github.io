@@ -1,23 +1,113 @@
 {
- "aide": "Entraînements. rotation = lundis (Capron) et mardis (Vallergues) : date AAAA-MM-JJ, gymnase, équipes (1, 2, 3). Ajoutez des lignes en gardant le même format. jeudis = Capron chaque jeudi avec l'équipe Loisir, et Broussailles quand ASLM n'a pas de match à domicile ce jeudi-là ; sauf = jeudis sans entraînement.",
+ "aide": "Entraînements. rotation = lundis (Capron) et mardis (Vallergues) : date AAAA-MM-JJ, gymnase, équipes (1, 2, 3). Ajoutez des lignes en gardant le même format. jeudis = Capron chaque jeudi avec l'équipe Loisir, et Broussailles quand ASLM n'a pas de match à domicile ce jeudi-là ; sauf = jeudis sans entraînement. Une ligne peut avoir un \"tag\" (ex. \"🎄 Noël du club\") affiché en rouge.",
  "rotation": [
-  {"date": "2026-11-09", "gymnase": "Capron", "equipes": [3]},
-  {"date": "2026-11-10", "gymnase": "Vallergues", "equipes": [1, 2]},
-  {"date": "2026-11-16", "gymnase": "Capron", "equipes": [2]},
-  {"date": "2026-11-17", "gymnase": "Vallergues", "equipes": [1, 3]},
-  {"date": "2026-11-23", "gymnase": "Capron", "equipes": [], "libre": true, "note": "Libre (ASLM 1 joue à l’extérieur)"},
-  {"date": "2026-11-24", "gymnase": "Vallergues", "equipes": [2, 3], "note": "Match ASLM 2 – ASLM 3, terrain central"},
-  {"date": "2026-11-30", "gymnase": "Capron", "equipes": [1]},
-  {"date": "2026-12-01", "gymnase": "Vallergues", "equipes": [2, 3]},
-  {"date": "2026-12-07", "gymnase": "Capron", "equipes": [2]},
-  {"date": "2026-12-08", "gymnase": "Vallergues", "equipes": [1, 3]},
-  {"date": "2026-12-14", "gymnase": "Capron", "equipes": [3]},
-  {"date": "2026-12-15", "gymnase": "Vallergues", "equipes": [1, 2]}
+  {
+   "date": "2026-11-09",
+   "gymnase": "Capron",
+   "equipes": [
+    3
+   ]
+  },
+  {
+   "date": "2026-11-10",
+   "gymnase": "Vallergues",
+   "equipes": [
+    1,
+    2
+   ]
+  },
+  {
+   "date": "2026-11-16",
+   "gymnase": "Capron",
+   "equipes": [
+    2
+   ]
+  },
+  {
+   "date": "2026-11-17",
+   "gymnase": "Vallergues",
+   "equipes": [
+    1,
+    3
+   ]
+  },
+  {
+   "date": "2026-11-23",
+   "gymnase": "Capron",
+   "equipes": [],
+   "libre": true,
+   "note": "Libre (ASLM 1 joue à l’extérieur)"
+  },
+  {
+   "date": "2026-11-24",
+   "gymnase": "Vallergues",
+   "equipes": [
+    2,
+    3
+   ],
+   "note": "Match ASLM 2 – ASLM 3, terrain central"
+  },
+  {
+   "date": "2026-11-30",
+   "gymnase": "Capron",
+   "equipes": [
+    1
+   ]
+  },
+  {
+   "date": "2026-12-01",
+   "gymnase": "Vallergues",
+   "equipes": [
+    2,
+    3
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "gymnase": "Capron",
+   "equipes": [
+    2
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "gymnase": "Vallergues",
+   "equipes": [
+    1,
+    3
+   ]
+  },
+  {
+   "date": "2026-12-10",
+   "gymnase": "Capron",
+   "equipes": [],
+   "tag": "🎄 Noël du club",
+   "note": "Compétition interne de Noël — pas d’entraînement aux Broussailles"
+  },
+  {
+   "date": "2026-12-14",
+   "gymnase": "Capron",
+   "equipes": [
+    3
+   ]
+  },
+  {
+   "date": "2026-12-15",
+   "gymnase": "Vallergues",
+   "equipes": [
+    1,
+    2
+   ]
+  }
  ],
  "jeudis": {
   "du": "2026-11-12",
   "au": "2027-01-28",
-  "sauf": ["2026-12-24", "2026-12-31"],
+  "sauf": [
+   "2026-12-10",
+   "2026-12-24",
+   "2026-12-31"
+  ],
   "capron": "Avec l’équipe Loisir",
   "broussailles": "Pas de match : créneau au choix. Avec quelle équipe venez-vous ?"
  }

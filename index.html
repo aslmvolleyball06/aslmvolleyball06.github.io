@@ -9,7 +9,7 @@
 <title>Planning ASLM Volley</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script src="firebase-config.js?v=2"></script>
+<script src="firebase-config.js?v=3"></script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -43,7 +43,7 @@ h1 span{color:var(--yel)}
 .chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c,#fff)}
 .chip[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff}
 nav{display:flex;border-top:1px solid #ffffff22}
-nav a{flex:1;text-align:center;color:#ffffffbb;text-decoration:none;font:700 17px/1 "Barlow Condensed",sans-serif;padding:14px 0 12px;border-bottom:4px solid transparent;letter-spacing:.02em}
+nav a{flex:1;text-align:center;color:#ffffffbb;text-decoration:none;font:700 16px/1 "Barlow Condensed",sans-serif;padding:14px 2px 12px;white-space:nowrap;border-bottom:4px solid transparent;letter-spacing:.02em}
 nav a[aria-current=page]{color:#fff;border-color:var(--yel)}
 </style>
 <header>
@@ -59,7 +59,7 @@ nav a[aria-current=page]{color:#fff;border-color:var(--yel)}
     </div>
   </div>
   <nav class="wrap" aria-label="Sections">
-    <a href="#agenda">Agenda</a><a href="#resultats">Résultats</a><a href="#classements">Classements</a>
+    <a href="#agenda">Agenda</a><a href="#resultats">Résultats</a><a href="#classements">Classement</a><a href="#presences">Présences</a>
   </nav>
 </header>
 
@@ -103,6 +103,17 @@ main{padding:18px 0 48px}
 .mef button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--blue);color:#fff;font-weight:700}
 .lnk{border:0;background:none;color:var(--e1);font-weight:600;min-height:44px;padding:0 6px}#meHint{color:var(--loss);font-size:14px;margin:8px 0 0}
 .inst p{margin:0 0 8px}.mef button.lnk{background:none;color:var(--e1);padding:0 8px}
+.annonce{background:var(--yel);color:#14213d;border-radius:14px;padding:12px 14px;margin:0 0 16px;font-weight:600;white-space:pre-line}
+#push p{margin:0 0 8px}
+.acts{display:flex;gap:4px 16px;flex-wrap:wrap;margin-top:4px}.acts a,.acts button{font-size:14px;font-weight:600;color:var(--e1);background:none;border:0;padding:8px 0;min-height:40px;text-decoration:none;display:inline-flex;align-items:center}
+.eff{display:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:10px;margin-top:6px;width:fit-content}.dbon .eff:not([hidden]){display:block}
+.eff.bad{background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}.eff.good{background:color-mix(in srgb,var(--win) 14%,transparent);color:var(--win)}
+.cov{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}.dbon .cov{display:block}
+.cl{margin:0 0 6px;font-weight:700;font-size:14px}
+.prb button[data-cv][aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.pl{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px}.pl button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:18px}.pl b{min-width:1.2em;text-align:center;font-size:18px}
+.del{margin-left:auto;border:0;background:none;color:var(--loss);font-weight:600;font-size:13px;padding:0 4px;min-height:32px}
+.foot{margin:30px 0 0;text-align:center}.foot a{color:var(--mut);font-size:13px}
 #prNote{font-size:14px;color:var(--mut);background:var(--card);border-radius:12px;padding:10px 14px;margin:0 0 16px}
 </style>
 <main class="wrap">
@@ -111,7 +122,9 @@ main{padding:18px 0 48px}
       <p id="instTxt">Ajoutez l’appli sur votre téléphone, avec le logo ASLM.</p>
       <div class="mef"><button type="button" id="instBtn" hidden>Installer</button><button type="button" id="instX" class="lnk">Plus tard</button></div>
     </div>
+    <p id="annonce" class="annonce" hidden></p>
     <p id="prNote" hidden></p>
+    <div id="push" class="me" hidden><p id="pushTxt"></p><div class="mef"><button type="button" id="pushBtn">Activer les rappels</button></div></div>
     <div id="me" class="me" hidden>
       <div id="meShow" hidden>Vous répondez sous le pseudo <b id="meName"></b> <button type="button" id="meEdit" class="lnk">Modifier</button></div>
       <form id="meForm"><label for="meIn">Votre prénom ou pseudo, visible par l’équipe</label>
@@ -123,6 +136,7 @@ main{padding:18px 0 48px}
     <button class="more" id="pastBtn" aria-expanded="false">Afficher les jours passés</button>
     <div id="pastList" hidden></div>
     <p class="src live">Horaires officiels en direct sur le site FFVB : <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=APA">ASLM 1</a> · <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=HPB">ASLM 2 et 3</a></p>
+    <p class="foot"><a href="#responsable">Espace responsable</a></p>
   </section>
 
 <style>
@@ -152,202 +166,56 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   <section id="v-classements" hidden><div id="tables"></div>
     <p class="src">Source : calendriers officiels FFVB, comité 06 — <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=APA">poule Élite/Accession A</a> (ASLM 1) et <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=HPB">poule Honneur B</a> (ASLM 2 et 3).</p>
   </section>
+
+<style>
+.stats td:nth-child(2){font-weight:600}
+.adm h2{font:800 22px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:22px 0 8px}
+.adm form,.adm .box{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px}
+.fld{display:grid;gap:6px;margin-bottom:12px}.fld>span{font-size:14px;color:var(--mut)}
+.adm input[type=text],.adm input[type=date],.adm input[type=time],.adm input[type=password],.adm select,.adm textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.adm textarea{min-height:90px;resize:vertical}
+.chk{display:flex;gap:14px;flex-wrap:wrap}.chk label{display:flex;align-items:center;gap:6px;min-height:40px}.chk input{width:20px;height:20px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--blue);color:#fff;font-weight:700}
+.btn.sec{background:transparent;color:var(--loss);border:1.5px solid var(--line)}
+.adm ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+#adMsg{font-weight:600;color:var(--e1);min-height:1.5em}
+</style>
+  <section id="v-presences" hidden>
+    <div id="statsList"></div>
+    <p class="src">Compte les « Présent » des matchs et entraînements déjà passés. Choisissez une équipe en haut pour ne voir que ses rendez-vous.</p>
+  </section>
+
+  <section id="v-responsable" class="adm" hidden>
+    <p><a href="#agenda" class="lnk">← Retour à l’agenda</a></p>
+    <p id="adMsg" role="status"></p>
+    <form id="adForm" class="box" autocomplete="off"><div id="adLock">
+      <div class="fld"><span>Code responsable</span><input type="password" id="adCode" autocomplete="off"></div>
+      <button class="btn" type="submit">Déverrouiller</button></div></form>
+    <div id="adPanel" hidden>
+      <h2>Annonce du club</h2>
+      <form id="anForm">
+        <div class="fld"><span>Texte affiché en haut de l’agenda</span><textarea id="anTxt" maxlength="400" placeholder="Ex. Pas d’entraînement lundi, gymnase fermé."></textarea></div>
+        <div class="fld"><span>Afficher jusqu’au (facultatif)</span><input type="date" id="anFin"></div>
+        <div class="chk"><button class="btn" type="submit">Publier</button><button class="btn sec" type="button" id="anDel">Effacer l’annonce</button></div>
+      </form>
+      <h2>Ajouter un entraînement</h2>
+      <form id="ajForm">
+        <div class="fld"><span>Date</span><input type="date" id="ajDate" required></div>
+        <div class="fld"><span>Heure (facultatif)</span><input type="time" id="ajH"></div>
+        <div class="fld"><span>Gymnase</span><select id="ajGym"><option>Capron</option><option>Vallergues</option><option>Broussailles</option><option value="autre">Autre…</option></select>
+          <input type="text" id="ajAutre" maxlength="40" placeholder="Nom du gymnase" hidden></div>
+        <div class="fld"><span>Équipes</span><div class="chk"><label><input type="checkbox" id="ajE1">ASLM 1</label><label><input type="checkbox" id="ajE2">ASLM 2</label><label><input type="checkbox" id="ajE3">ASLM 3</label><label><input type="checkbox" id="ajLo">Loisir</label></div></div>
+        <div class="fld"><span>Note (facultatif)</span><input type="text" id="ajNote" maxlength="140"></div>
+        <button class="btn" type="submit">Ajouter</button>
+      </form>
+      <div class="box"><b>Entraînements ajoutés à venir</b><ul id="ajList"></ul></div>
+      <div class="box"><b>Entraînements supprimés à venir</b><ul id="spList"></ul>
+        <p class="src">Pour supprimer un entraînement, utilisez le bouton « Supprimer » sur sa carte dans l’agenda.</p></div>
+      <button class="btn sec" type="button" id="adOut">Verrouiller sur cet appareil</button>
+    </div>
+  </section>
 </main>
 
-<script>
-(async()=>{
-const ISO=/^\d{4}-\d\d-\d\d$/;
-const iso=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
-let D,C;
-try{[D,C]=await Promise.all(['data.json','creneaux.json'].map(f=>fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(f);return r.json()})))}
-catch(_){document.querySelector('main').innerHTML='<p class="empty">Impossible de charger le planning. Vérifiez votre connexion puis rechargez la page.</p>';return}
-const MAJ=String(D.verifie||'').slice(0,10);
-// Matchs FFVB (data.json, mis à jour automatiquement). r = score domicile-extérieur, x = exempt
-const COURT={APA:'Élite / Accession A',HPB:'Honneur B'},POULE={},M=[],CL={1:[],2:[]};
-for(const[p,P]of Object.entries(D.poules||{})){
-  if(p==='APA')CL[1]=P.classement||[];if(p==='HPB')CL[2]=P.classement||[];
-  for(const m of P.matchs||[]){
-    if(!ISO.test(m.d))continue;
-    for(const side of[m.a,m.b]){const k=/^ASLM ([123])$/.exec(side);if(!k)continue;const e=+k[1];POULE[e]=COURT[p]||String(P.nom||'');
-      const autre=side===m.a?m.b:m.a,j=+m.j||0;
-      if(autre==='xxxxx')M.push({e,j,d:m.d,x:1});
-      else M.push({e,j,d:m.d,h:String(m.h||''),a:String(m.a),b:String(m.b),r:/^\d-\d$/.test(m.r)?m.r:undefined,s:m.s?String(m.s):'',l:m.l?String(m.l):''})}}}
-for(const k of[1,2])CL[k]=CL[k].map(r=>[String(r[0]),+r[1]||0,+r[2]||0,+r[3]||0,+r[4]||0,String(r[5]||'')]);
-// Entraînements (creneaux.json, à modifier à la main)
-const T=[];
-for(const c of C.rotation||[]){if(!ISO.test(c.date))continue;T.push({d:c.date,g:String(c.gymnase||''),q:(c.equipes||[]).map(Number).filter(n=>n>=1&&n<=3),n:c.note?String(c.note):'',f:c.libre?1:0})}
-const J=C.jeudis||{};
-if(ISO.test(J.du)&&ISO.test(J.au)){const pd0=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
- const sauf=new Set(J.sauf||[]),homeThu=new Set(M.filter(m=>!m.x&&m.a.startsWith('ASLM')&&pd0(m.d).getDay()===4).map(m=>m.d));
- for(let dt=pd0(J.du);dt<=pd0(J.au);dt.setDate(dt.getDate()+7)){const d=iso(dt);if(dt.getDay()!==4||sauf.has(d))continue;
-  if(J.capron)T.push({d,g:'Capron',q:[],lo:String(J.capron)});
-  if(J.broussailles&&!homeThu.has(d))T.push({d,g:'Broussailles',q:[1,2,3],ch:1,n:String(J.broussailles)})}}
-const $=s=>document.querySelector(s);
-const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
-const now=new Date(),TODAY=iso(now);
-const fWd=new Intl.DateTimeFormat('fr-FR',{weekday:'short'}),fLong=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}),fMon=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'});
-const col=e=>`var(--e${e})`;
-let team=0;try{team=+localStorage.getItem('aslm-team')||0}catch(_){}
-if(ISO.test(MAJ))$('#maj').textContent='Données FFVB du '+fLong.format(pd(MAJ)).replace(/^\w+ /,'');
-
-const home=m=>m.a===`ASLM ${m.e}`;
-const out=m=>{if(!m.r)return null;const[x,y]=m.r.split('-').map(Number);return (home(m)?x>y:y>x)?'W':'L'};
-const mine=m=>!team||m.e===team;
-const dup=m=>!team&&m.e===2&&m.a==='ASLM 3';
-const events=()=>{
-  const ev=[];
-  for(const m of M){if(!mine(m)||dup(m))continue;ev.push({d:m.d,k:'m',m})}
-  for(const t of T){if(team&&t.q.length&&!t.q.includes(team))continue;ev.push({d:t.d,k:'t',t})}
-  return ev.sort((a,b)=>a.d.localeCompare(b.d)||(a.k===b.k?0:a.k==='t'?-1:1));
-};
-const mid=m=>m.a.startsWith('ASLM')&&m.b.startsWith('ASLM')?'mD'+m.d:'m'+m.e+'-'+m.j;
-const prRow=(id,up,ch)=>up?`<div class="pr" data-ev="${esc(id)}"${ch?' data-ch="1"':''}></div>`:'';
-const mCard=(m,up)=>{
-  const c=col(m.e);
-  if(m.x)return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>Journée ${m.j}</span></div><div class="t">Exempt — pas de match cette journée</div></div>`;
-  const o=out(m),dom=home(m);
-  const sc=m.r?`<span class="badge ${o}" style="--rc:var(--${o==='W'?'win':'loss'})">${o==='W'?'Gagné':'Perdu'} ${esc(m.r)}</span>`:'';
-  return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>${m.a.startsWith('ASLM')&&m.b.startsWith('ASLM')?'Derby du club':dom?'Domicile':'Extérieur'}</span><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
-  <div class="t"><span class="h">${esc(m.h)}</span>${esc(m.a)} – ${esc(m.b)}${sc}</div>${m.l?`<div class="k">📍 ${esc(m.l)}</div>`:''}${prRow(mid(m),up&&!m.r)}</div>`;
-};
-const tCard=(t,up)=>`<div class="it tr" style="--c:${t.q.length===1?col(t.q[0]):t.lo?'var(--lo)':'var(--mut)'}"><div class="k"><span>Entraînement · gymnase ${esc(t.g)}</span></div>
-  <div class="tags">${t.q.map(e=>`<span class="tag" style="--c:${col(e)}">Équipe ${e}</span>`).join('')}${t.lo?`<span class="tag" style="--c:var(--lo)">${esc(t.lo)}</span>`:''}</div>${t.n?`<div class="t">${esc(t.n)}</div>`:''}${t.f?'':prRow('t'+t.d+'-'+t.g,up,t.ch)}</div>`;
-const dayList=(ev,up)=>{
-  let html='',lastM='',i=0;
-  while(i<ev.length){const d=ev[i].d,dt=pd(d),mo=fMon.format(dt);
-    if(mo!==lastM){html+=`<h2 class="month">${mo}</h2>`;lastM=mo}
-    const its=[];while(i<ev.length&&ev[i].d===d){its.push(ev[i].k==='m'?mCard(ev[i].m,up):tCard(ev[i].t,up));i++}
-    html+=`<div class="day${d===TODAY?' today':''}"><div class="dn"><b>${dt.getDate()}</b><small>${fWd.format(dt).replace('.','')}</small></div><div class="items">${its.join('')}</div></div>`}
-  return html;
-};
-const renderNext=()=>{
-  const n=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&!m.r&&m.d>=TODAY).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))[0];
-  if(!n){$('#next').innerHTML='';return}
-  $('#next').innerHTML=`<div class="next"><p class="lab">Prochain match${team?'':' du club'} · ASLM ${n.e}</p><p class="when">${fLong.format(pd(n.d))} · ${esc(n.h)}</p>
-  <div class="vs"><b>${esc(n.a)}</b><em>VS</em><b>${esc(n.b)}</b></div><p class="where">${n.l?'📍 '+esc(n.l)+' · ':''}${home(n)?'À domicile':'À l’extérieur'}</p></div>`;
-};
-const renderAgenda=()=>{
-  const ev=events(),up=ev.filter(e=>e.d>=TODAY),past=ev.filter(e=>e.d<TODAY).reverse();
-  $('#agendaList').innerHTML=up.length?dayList(up,1):'<p class="empty">Rien de prévu pour l’instant.</p>';
-  $('#pastList').innerHTML=dayList(past);
-  renderNext();fillPres();
-};
-const renderRes=()=>{
-  const r=M.filter(m=>mine(m)&&!dup(m)&&m.r).sort((a,b)=>b.d.localeCompare(a.d));
-  $('#resList').innerHTML=r.length?r.map(m=>{const o=out(m);return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
-  <div class="it ${o}" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
-  <div class="res"><div class="t">${esc(m.a)} – ${esc(m.b)}<span class="badge">${o==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(m.r)}</div><div class="sets">${esc(m.s)}</div></div></div></div>`}).join(''):'<p class="empty">Aucun résultat.</p>';
-};
-const renderTables=()=>{
-  const ps=team?[team===1?1:2]:[1,2];
-  $('#tables').innerHTML=ps.map(p=>`<div class="tbl"><h2>${p===1?'Élite / Accession — poule A':'Honneur — poule B'}</h2><p>${p===1?'ASLM 1':'ASLM 2 et ASLM 3'} · 2026/2027</p>
-  <table><thead><tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th><th>Sets</th></tr></thead><tbody>
-  ${CL[p].map((r,i)=>{const me=/^ASLM (\d)$/.exec(r[0]);return `<tr class="${me?'me':''}" style="${me?'--c:'+col(me[1]):''}"><td>${i+1}</td><td>${esc(r[0])}</td><td class="pts">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`}).join('')}
-  </tbody></table></div>`).join('')+(ps.includes(2)?'<p class="src">OAJLP 3 : un forfait, d’où le total négatif.</p>':'');
-};
-const render=()=>{
-  for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',+b.dataset.t===team);
-  renderAgenda();renderRes();renderTables();
-};
-const route=()=>{
-  const v=['agenda','resultats','classements'].includes(location.hash.slice(1))?location.hash.slice(1):'agenda';
-  for(const s of ['agenda','resultats','classements'])$('#v-'+s).hidden=s!==v;
-  for(const a of document.querySelectorAll('nav a')){if(a.hash==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
-  window.scrollTo(0,0);
-};
-// ---- Présences : chaque joueur répond sous son pseudo ----
-// Le stockage passe par un "adaptateur" : ici la base de Claude ; sur GitHub Pages,
-// on branchera une autre base (Firebase, Supabase…) sans toucher au reste de l'appli.
-// Format d'un joueur : { n: "pseudo", r: { idEvenement: "P" | "A" } }
-const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
-const FirebaseStore={
-  id:null,col:null,
-  async start(onData,onState){
-    const cfg=window.FIREBASE_CONFIG;if(!cfg||!cfg.apiKey)return onState('off');
-    for(const f of['app','auth','firestore'])await loadJS(`https://www.gstatic.com/firebasejs/10.12.2/firebase-${f}-compat.js`);
-    firebase.initializeApp(cfg);
-    const cred=await firebase.auth().signInAnonymously();
-    this.id=cred.user.uid;this.col=firebase.firestore().collection('pres');
-    onState('on');
-    const tm=setTimeout(()=>onState('slow'),10000);
-    this.col.onSnapshot(sn=>{clearTimeout(tm);const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',r:b.r}});onData(o)},()=>{clearTimeout(tm);onState('err')});
-  },
-  save(body){return this.col.doc(this.id).set({n:body.n,r:body.r,t:firebase.firestore.FieldValue.serverTimestamp()})}
-};
-const STORE=FirebaseStore;
-let PRES={},state='off',writing=Promise.resolve();
-let PSEUDO='';try{PSEUDO=localStorage.getItem('aslm-pseudo')||''}catch(_){}
-const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
-const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
-const MSG={off:'Les réponses présent / absent ne sont pas encore activées.',ro:'Les réponses sont en lecture seule pour le moment.',slow:'Présences momentanément injoignables, réessayez dans un instant.',err:'Les présences ne sont pas disponibles pour le moment.'};
-const myRec=()=>PRES[STORE.id]||{n:PSEUDO,r:{}};
-function fillMe(){
-  const on=state==='on';$('#me').hidden=!on;if(!on)return;
-  const p=clean(myRec().n||PSEUDO);
-  $('#meShow').hidden=!p;$('#meForm').hidden=!!p;
-  $('#meName').textContent=p;
-  if(!p&&document.activeElement!==$('#meIn'))$('#meIn').value='';
-}
-function fillPres(){
-  const live=state==='on'||state==='ro'||state==='slow';
-  document.body.classList.toggle('dbon',live);
-  fillMe();
-  if(!live)return;
-  const nm=ids=>ids.map(i=>esc(clean(PRES[i].n)||'Sans pseudo')).sort((a,b)=>a.localeCompare(b,'fr')).join(', ');
-  const my=myRec().r;
-  for(const el of document.querySelectorAll('.pr')){
-    const ev=el.dataset.ev,P=[],A=[];
-    if(el.dataset.ch){
-      const G={1:[],2:[],3:[]};
-      for(const[u,x]of Object.entries(PRES)){const v=x.r[ev];if(/^P[123]$/.test(v))G[v[1]].push(u);else if(v==='A')A.push(u)}
-      el.innerHTML=`${state==='ro'?'':`<div class="prb ch">${[1,2,3].map(e=>`<button data-v="P${e}" style="--c:${col(e)}" aria-pressed="${my[ev]==='P'+e}">ASLM ${e}</button>`).join('')}<button data-v="A" aria-pressed="${my[ev]==='A'}">✗ Absent</button></div>`}
-      <div class="prw">${[1,2,3].map(e=>G[e].length?`<span style="color:${col(e)};font-weight:700">ASLM ${e} : ${G[e].length}</span> (${nm(G[e])})`:'').filter(Boolean).join('<br>')||(A.length?'Aucun présent pour l’instant':'Personne n’a encore répondu')}${A.length?`<br><span class="ko">${A.length} absent${A.length>1?'s':''}</span> : ${nm(A)}`:''}</div>`;
-      continue;
-    }
-    for(const[u,x]of Object.entries(PRES)){const v=x.r[ev];if(v==='P')P.push(u);else if(v==='A')A.push(u)}
-    el.innerHTML=`${state==='ro'?'':`<div class="prb"><button data-v="P" aria-pressed="${my[ev]==='P'}">✓ Présent</button><button data-v="A" aria-pressed="${my[ev]==='A'}">✗ Absent</button></div>`}
-    <div class="prw">${P.length?`<span class="ok">${P.length} présent${P.length>1?'s':''}</span> : ${nm(P)}`:(A.length?'Aucun présent pour l’instant':'Personne n’a encore répondu')}${A.length?`<br><span class="ko">${A.length} absent${A.length>1?'s':''}</span> : ${nm(A)}`:''}</div>`;
-  }
-}
-const push=()=>{
-  const body={n:clean(myRec().n||PSEUDO),r:{...myRec().r}};PRES[STORE.id]=body;fillPres();
-  writing=writing.then(()=>STORE.save(body)).catch(err=>{
-    if(err&&err.code==='permission-denied')note('Réponse refusée par la base : pseudo trop long ou trop de réponses.');
-    else note('Réponse non enregistrée, vérifiez votre connexion puis réessayez.');
-    fillPres()});
-};
-document.addEventListener('click',e=>{
-  const b=e.target.closest('.pr button');if(!b||state!=='on')return;
-  if(!clean(myRec().n||PSEUDO)){$('#meHint').hidden=false;$('#me').scrollIntoView({behavior:'smooth',block:'center'});$('#meIn').focus();return}
-  const ev=b.closest('.pr').dataset.ev,v=b.dataset.v,cur=myRec(),r={...cur.r};
-  if(r[ev]===v)delete r[ev];else r[ev]=v;
-  PRES[STORE.id]={n:cur.n||PSEUDO,r};push();
-});
-$('#meForm').addEventListener('submit',e=>{
-  e.preventDefault();const p=clean($('#meIn').value);if(!p){$('#meIn').focus();return}
-  PSEUDO=p;try{localStorage.setItem('aslm-pseudo',p)}catch(_){}
-  $('#meHint').hidden=true;PRES[STORE.id]={n:p,r:{...myRec().r}};push();
-});
-$('#meEdit').addEventListener('click',()=>{$('#meShow').hidden=true;$('#meForm').hidden=false;$('#meIn').value=clean(myRec().n||PSEUDO);$('#meIn').focus()});
-STORE.start(o=>{PRES=o;if(state==='slow'){state='on';note('')}fillPres()},s=>{state=s;note(MSG[s]||'');fillPres()}).catch(()=>{state='err';note(MSG.err);fillPres()});
-// Installation sur l'écran d'accueil
-{
-  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-  let vu=false;try{vu=localStorage.getItem('aslm-inst')==='non'}catch(_){}
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  let ev=null;
-  const show=t=>{if(standalone||vu)return;$('#instTxt').textContent=t;$('#inst').hidden=false};
-  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('#instBtn').hidden=false;show('Installez l’appli sur votre téléphone, avec le logo ASLM.')});
-  if(ios)show('Pour l’avoir sur votre iPhone : touchez Partager, puis « Sur l’écran d’accueil ».');
-  $('#instBtn').addEventListener('click',async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(_){}ev=null;$('#inst').hidden=true});
-  $('#instX').addEventListener('click',()=>{$('#inst').hidden=true;try{localStorage.setItem('aslm-inst','non')}catch(_){}});
-}
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;team=+b.dataset.t;try{localStorage.setItem('aslm-team',team)}catch(_){}render()});
-$('#pastBtn').addEventListener('click',()=>{const p=$('#pastList'),o=p.hidden;p.hidden=!o;$('#pastBtn').setAttribute('aria-expanded',o);$('#pastBtn').textContent=o?'Masquer les jours passés':'Afficher les jours passés'});
-window.addEventListener('hashchange',route);
-render();route();
-})();
-</script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

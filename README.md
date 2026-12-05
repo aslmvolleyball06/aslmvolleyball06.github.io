@@ -10,7 +10,10 @@ Application web du club (ASLM 1, 2 et 3) : matchs et classements FFVB, entraîne
 | `data.json` | matchs et classements FFVB | automatique (GitHub Actions) |
 | `creneaux.json` | entraînements (lundi, mardi, jeudi) | vous, à la main |
 | `firebase-config.js` | connexion à la base des présences | une seule fois |
-| `firestore.rules` | règles de sécurité de la base | à coller dans Firebase |
+| `firestore.rules` | règles de sécurité de la base (le vrai code responsable n'est que dans la console Firebase) | à coller dans Firebase |
+| `app.js` | le fonctionnement de l'appli | Claude |
+| `sw.js` | hors ligne + notifications | Claude |
+| `scripts/rappels.py` + `.github/workflows/rappels.yml` | rappels de la veille vers 18 h | automatique |
 | `scripts/maj_ffvb.py` | lit le site FFVB | — |
 | `.github/workflows/maj-ffvb.yml` | horaires de mise à jour | — |
 
