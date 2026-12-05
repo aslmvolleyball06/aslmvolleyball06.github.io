@@ -1,6 +1,6 @@
 # Planning ASLM Volley
 
-Adresse : https://kreaty81.github.io
+Adresse : https://aslmvolleyball06.github.io
 
 Application web du club (ASLM 1, 2 et 3) : matchs et classements FFVB, entraînements, présences.
 
