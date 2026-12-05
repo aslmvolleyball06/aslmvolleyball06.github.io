@@ -294,6 +294,12 @@ function renderAnnonce(){
   el.hidden=!ok;if(ok)el.textContent='📢 '+a.txt.trim().slice(0,400);
 }
 
+// Petit message en bas de l'écran avec « Annuler »
+function toast(txt,undel){
+  let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el)}
+  el.innerHTML=`<span>${esc(txt)}</span>${undel?`<button type="button" data-undel="${esc(undel)}">Annuler</button>`:''}`;
+  el.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>{el.className=''},8000);
+}
 // ---------- Espace responsable ----------
 function renderAdmin(){
   $('#adForm').hidden=ADMIN;$('#adPanel').hidden=!ADMIN;
@@ -332,12 +338,14 @@ $('#ajForm').addEventListener('submit',async e=>{
 });
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-del],[data-undel]');if(!b||!ADMIN)return;
+  if(b.dataset.del){const t=T.find(x=>tid(x)===b.dataset.del);if(!confirm(`Supprimer l’entraînement du ${t?fLong.format(pd(t.d)):''} à ${t?t.g:''} ?\n\nIl disparaîtra de l’agenda de tout le monde (vous pourrez le rétablir dans l’espace admin).`))return}
   let suppr=[...(EXTRA.suppr||[])].filter(s=>s.slice(1,11)>=TODAY);
   let ajouts=[...(EXTRA.ajouts||[])];
   if(b.dataset.del){const id=b.dataset.del,t=T.find(x=>tid(x)===id);
     if(t&&t.aj)ajouts=ajouts.filter(a=>!(a&&'t'+a.date+'-'+a.gymnase===id));else suppr=[...new Set([...suppr,id])].slice(-200)}
   else suppr=suppr.filter(s=>s!==b.dataset.undel);
-  try{await saveCfg('creneaux',{ajouts,suppr});$('#adMsg').textContent=b.dataset.del?'Entraînement supprimé.':'Entraînement rétabli.'}catch(er){adErr(er)}
+  try{await saveCfg('creneaux',{ajouts,suppr});$('#adMsg').textContent=b.dataset.del?'Entraînement supprimé.':'Entraînement rétabli.';if(!b.dataset.del){const t=$('#toast');if(t)t.className=''}
+    if(b.dataset.del&&suppr.includes(b.dataset.del))toast('Entraînement supprimé.',b.dataset.del)}catch(er){adErr(er)}
 });
 $('#adOut').addEventListener('click',()=>{ADMIN=false;ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
 
