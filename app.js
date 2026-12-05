@@ -178,7 +178,7 @@ const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 let FS=null,UID=null,ADMIN=false;
 let PRES={},state='off',writing=Promise.resolve(),ANN=null;
-let PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false;
+let VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false;
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
 const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
 const live=()=>state==='on'||state==='slow';
@@ -189,14 +189,15 @@ const nm=ids=>ids.slice().sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[
 
 function fillMe(){
   const p=clean(myRec().n||PSEUDO),q=myRec().q||PQ;
-  $('#me').hidden=!(p&&q);
+  const okp=!!(p&&q);
+  $('#me').hidden=!(okp||VIS);$('#meShow').hidden=!okp;$('#meVis').hidden=okp||!VIS;
   $('#meName').textContent=p+(TL[q]?' · '+TL[q]:'');
-  if(!(p&&q)&&$('#welcome').hidden)openWelcome(false);
+  if(!okp&&!VIS&&$('#welcome').hidden)openWelcome(false);
 }
 function openWelcome(edit){
   $('#meIn').value=clean(myRec().n||PSEUDO);
   const q=String(myRec().q||PQ||'');for(const r of document.querySelectorAll('input[name=eq]'))r.checked=r.value===q;
-  $('#meCancel').hidden=!edit;$('#meHint').hidden=true;$('#welcome').hidden=false;
+  $('#meCancel').hidden=!(edit||VIS);$('#meView').hidden=!!edit||VIS;$('#meHint').hidden=true;$('#welcome').hidden=false;
   document.documentElement.style.overflow='hidden';
   if(!edit)setTimeout(()=>$('#meIn').focus(),50);
 }
@@ -211,7 +212,7 @@ function fillPres(){
   fillMe();fillPush();
   if(!live()){if(!$('#v-responsable').hidden)renderAdmin();return}
   const my=myRec(),E=EVT(),ok=profilOK();
-  const bloque=ev=>!ok?`<p class="lock">👤 Indiquez votre pseudo et votre équipe en haut de l’agenda pour répondre.</p>`:`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`;
+  const bloque=ev=>!ok?`<p class="lock">${VIS?'👀 Mode consultation : touchez « Me présenter » en haut de l’agenda pour répondre.':'👤 Indiquez votre pseudo et votre équipe pour répondre.'}</p>`:`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`;
   for(const el of document.querySelectorAll('.pr')){
     const ev=el.dataset.ev,P=[],A=[],can=ok&&peut(ev,E);
     if(el.dataset.ch){
@@ -261,7 +262,7 @@ const push=()=>{
     note(err&&err.code==='permission-denied'?'Réponse refusée par la base : pseudo trop long ou trop de réponses.':'Réponse non enregistrée, vérifiez votre connexion puis réessayez.');
     fillPres()});
 };
-const needPseudo=()=>{if(clean(myRec().n||PSEUDO)&&(myRec().q||PQ))return false;openWelcome(false);return true};
+const needPseudo=()=>{if(clean(myRec().n||PSEUDO)&&(myRec().q||PQ))return false;if(!VIS)openWelcome(false);return true};
 document.addEventListener('click',e=>{
   if(state!=='on')return;
   const b=e.target.closest('.pr button');
@@ -290,12 +291,14 @@ $('#meForm').addEventListener('submit',e=>{
   const h=$('#meHint');
   if(!p){h.textContent='Indiquez votre prénom ou pseudo.';h.hidden=false;$('#meIn').focus();return}
   if(!q){h.textContent='Choisissez votre équipe.';h.hidden=false;return}
-  PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);
+  PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');
   team=q;ls.set('aslm-team',team);
   closeWelcome();render();
   if(UID){PRES[UID]={...myRec(),n:p,q};push()}
 });
 $('#meCancel').addEventListener('click',closeWelcome);
+$('#meView').addEventListener('click',()=>{VIS=true;ls.set('aslm-visiteur','1');closeWelcome();fillPres()});
+$('#meJoin').addEventListener('click',()=>openWelcome(false));
 $('#meEdit').addEventListener('click',()=>openWelcome(true));
 
 // ---------- Annonce du club ----------
