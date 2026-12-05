@@ -197,6 +197,7 @@ function fillMe(){
 function openWelcome(edit){
   $('#meIn').value=clean(myRec().n||PSEUDO);
   const q=String(myRec().q||PQ||'');for(const r of document.querySelectorAll('input[name=eq]'))r.checked=r.value===q;
+  $('#mePwBox').hidden=!estSuper(clean($('#meIn').value))||SUPER;$('#mePw').value='';
   $('#meCancel').hidden=!(edit||VIS);$('#meView').hidden=!!edit||VIS;$('#meHint').hidden=true;$('#welcome').hidden=false;
   document.documentElement.style.overflow='hidden';
   if(!edit)setTimeout(()=>$('#meIn').focus(),50);
@@ -286,14 +287,26 @@ document.addEventListener('click',e=>{
       c[ev]='V'+d}
     PRES[UID]={...cur,n:cur.n||PSEUDO,c};push()}
 });
-$('#meForm').addEventListener('submit',e=>{
+const SU_ID='kreaty';
+const estSuper=p=>p.toLowerCase()===SU_ID;
+$('#meIn').addEventListener('input',()=>{$('#mePwBox').hidden=!estSuper(clean($('#meIn').value))});
+const pret=async()=>{for(let i=0;i<40&&!(FS&&UID);i++)await new Promise(r=>setTimeout(r,250));return !!(FS&&UID)};
+$('#meForm').addEventListener('submit',async e=>{
   e.preventDefault();const p=clean($('#meIn').value),r=document.querySelector('input[name=eq]:checked'),q=r?+r.value:0;
   const h=$('#meHint');
   if(!p){h.textContent='Indiquez votre prénom ou pseudo.';h.hidden=false;$('#meIn').focus();return}
   if(!q){h.textContent='Choisissez votre équipe.';h.hidden=false;return}
+  if(estSuper(p)&&!SUPER){
+    const pw=$('#mePw').value;if(!pw){h.textContent='Entrez le mot de passe super admin.';h.hidden=false;$('#mePw').focus();return}
+    h.textContent='Vérification…';h.hidden=false;
+    if(!await pret()){h.textContent='Connexion impossible pour le moment, réessayez.';return}
+    try{await FS.collection('supers').doc(UID).set({u:SU_ID,k:pw});SUPER=true;ADMIN=true;ls.set('aslm-super','1');ls.set('aslm-admin','1');$('#mePw').value='';$('#mePwBox').hidden=true}
+    catch(_){h.textContent='Mot de passe incorrect : ce pseudo est réservé au super admin.';$('#mePw').value='';$('#mePw').focus();return}
+    h.hidden=true;
+  }
   PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
   team=q;ls.set('aslm-team',team);
-  closeWelcome();render();
+  closeWelcome();render();if(SUPER){renderAdmin();note('');}
   if(UID){PRES[UID]={...myRec(),n:p,q};push()}
 });
 $('#meCancel').addEventListener('click',closeWelcome);
