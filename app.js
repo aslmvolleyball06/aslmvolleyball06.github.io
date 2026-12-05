@@ -78,15 +78,32 @@ const ville=m=>{for(const[k,v]of Object.entries(VILLES))if(m.a.startsWith(k))ret
 const mapsUrl=(lieu,v)=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((/gymnase|salle|complexe|omnisport|palais/i.test(lieu)?lieu:'Gymnase '+lieu)+', '+v);
 const prRow=(id,up,ch)=>up?`<div class="pr" data-ev="${esc(id)}"${ch?' data-ch="1"':''}></div>`:'';
 const okScore=r=>{const m=/^([0-3])-([0-3])$/.exec(r||'');return !!m&&(m[1]==='3')!==(m[2]==='3')};
+const setRow=(u='',v='')=>`<div class="srow"><b class="sn"></b><input type="number" inputmode="numeric" min="0" max="60" value="${esc(u)}" data-sa aria-label="Points équipe domicile"><span>–</span><input type="number" inputmode="numeric" min="0" max="60" value="${esc(v)}" data-sb aria-label="Points équipe extérieur"><button type="button" class="rm" data-rmset aria-label="Supprimer ce set">✕</button></div>`;
+// Lit les sets saisis : [[25,20],[22,25]…] et le score en sets
+function lireSets(f){
+  const sets=[...f.querySelectorAll('.srow')].map(r=>[r.querySelector('[data-sa]').value,r.querySelector('[data-sb]').value]).filter(([u,v])=>u!==''||v!=='').map(([u,v])=>[+u,+v]);
+  let wa=0,wb=0,bad=false;for(const[u,v]of sets){if(!(u>=0&&v>=0&&u<=60&&v<=60)||u===v)bad=true;else if(u>v)wa++;else wb++}
+  return{sets,r:wa+'-'+wb,bad};
+}
+function majSets(f){
+  [...f.querySelectorAll('.srow')].forEach((r,i)=>r.querySelector('.sn').textContent=i+1);
+  f.querySelector('[data-addset]').hidden=f.querySelectorAll('.srow').length>=5;
+  const{sets,r,bad}=lireSets(f),el=f.querySelector('[data-sres]');
+  el.textContent=!sets.length?'Ajoutez les sets un par un.':bad?'⚠️ Un set est incomplet ou à égalité.':okScore(r)?`Résultat : ${r} ✅`:`Score en sets : ${r} (il faut 3 sets gagnants pour finir le match)`;
+}
 const clubBlock=m=>{
   const id=mid(m),x=SC[id],can=ADMIN&&m.d<=TODAY;if(!(x&&okScore(x.r))&&!can)return'';
   let h='';
   if(x&&okScore(x.r)){const same=m.r?m.r===x.r:null;
     h+=`<div class="club ${same===false?'diff':same?'same':''}">📝 Score saisi par le club : <b>${esc(x.r)}</b>${x.s?` <small>(${esc(x.s)})</small>`:''}<br><small>${same===null?'⏳ En attente du résultat sur le site FFVB':same?'✅ Identique au site FFVB':`⚠️ Différent du site FFVB, qui indique ${esc(m.r)} : à vérifier !`}</small></div>`}
   if(can){
-    if(SCOPEN.has(id)){const[a0,b0]=(x&&x.r||'-').split('-'),opt=v=>[0,1,2,3].map(n=>`<option${String(n)===v?' selected':''}>${n}</option>`).join('');
-      h+=`<div class="scf" data-scf="${esc(id)}"><div class="scl"><span>${esc(m.a)}</span><select data-sa aria-label="Sets ${esc(m.a)}">${opt(a0)}</select><b>–</b><select data-sb aria-label="Sets ${esc(m.b)}">${opt(b0)}</select><span>${esc(m.b)}</span></div>
-      <input data-ss maxlength="80" placeholder="Détail des sets (facultatif) : 25-20, 22-25…" value="${esc(x&&x.s||'')}">
+    if(SCOPEN.has(id)){
+      const prev=(x&&x.s||'').split(',').map(t=>/^\s*(\d{1,2})\s*[-:]\s*(\d{1,2})\s*$/.exec(t)).filter(Boolean).map(q=>[q[1],q[2]]);
+      const rows=(prev.length?prev:[['','']]).map(([u,v])=>setRow(u,v)).join('');
+      h+=`<div class="scf" data-scf="${esc(id)}"><div class="sth"><span>Set</span><span>${esc(m.a)}</span><span></span><span>${esc(m.b)}</span><span></span></div>
+      <div class="sets2">${rows}</div>
+      <button type="button" class="lnk" data-addset>＋ Ajouter un set</button>
+      <p class="sres" data-sres></p>
       <div class="chk"><button type="button" class="btn" data-scsave>Enregistrer</button><button type="button" class="lnk" data-sccancel>Annuler</button>${x?'<button type="button" class="lnk ko" data-scdel>Effacer</button>':''}</div></div>`}
     else h+=`<div class="acts"><button type="button" data-sc="${esc(id)}">✏️ ${x?'Modifier':'Saisir'} le score du club</button></div>`;
   }
@@ -565,18 +582,22 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b
 $('#refresh').addEventListener('click',async()=>{$('#refresh').classList.add('spin');try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()});
 document.querySelector('.admin-l').addEventListener('click',e=>{if(location.hash==='#responsable'){e.preventDefault();location.hash='#agenda'}});
 $('#pastBtn').addEventListener('click',()=>{const p=$('#pastList'),o=p.hidden;p.hidden=!o;$('#pastBtn').setAttribute('aria-expanded',o);$('#pastBtn').textContent=o?'Masquer les jours passés':'Afficher les jours passés'});
+document.addEventListener('input',e=>{const f=e.target.closest('[data-scf]');if(f)majSets(f)});
 document.addEventListener('click',async e=>{
   const o=e.target.closest('[data-sc]');
-  if(o){SCOPEN.add(o.dataset.sc);renderAgenda();renderRes();return}
+  if(o){SCOPEN.add(o.dataset.sc);renderAgenda();renderRes();document.querySelectorAll(`[data-scf="${CSS.escape(o.dataset.sc)}"]`).forEach(majSets);return}
   const f=e.target.closest('[data-scf]');if(!f||!ADMIN)return;const id=f.dataset.scf;
+  if(e.target.closest('[data-addset]')){const box=f.querySelector('.sets2');box.insertAdjacentHTML('beforeend',setRow());majSets(f);box.lastElementChild.querySelector('input').focus();return}
+  if(e.target.closest('[data-rmset]')){e.target.closest('.srow').remove();if(!f.querySelector('.srow'))f.querySelector('.sets2').insertAdjacentHTML('beforeend',setRow());majSets(f);return}
   if(e.target.closest('[data-sccancel]')){SCOPEN.delete(id);renderAgenda();renderRes();return}
   const F=firebase.firestore.FieldValue;
   try{
     if(e.target.closest('[data-scdel]')){if(!confirm('Effacer le score saisi par le club pour ce match ?'))return;
       await FS.collection('config').doc('scores').set({[id]:F.delete()},{merge:true});SCOPEN.delete(id);renderAgenda();renderRes();return}
     if(e.target.closest('[data-scsave]')){
-      const r=f.querySelector('[data-sa]').value+'-'+f.querySelector('[data-sb]').value,sets=f.querySelector('[data-ss]').value.trim().slice(0,80);
-      if(!okScore(r)){alert('Score impossible au volley : une équipe doit avoir 3 sets et l’autre 0, 1 ou 2.');return}
+      const L=lireSets(f),r=L.r,sets=L.sets.map(([u,v])=>u+'-'+v).join(', ');
+      if(L.bad){alert('Un set est incomplet ou à égalité : vérifiez les scores.');return}
+      if(!okScore(r)){alert(`Le match n’est pas terminé (${r} en sets) : il faut 3 sets gagnants pour une équipe.`);return}
       await FS.collection('config').doc('scores').set({[id]:{r,s:sets,par:clean(myRec().n||PSEUDO),t:F.serverTimestamp()}},{merge:true});
       SCOPEN.delete(id);renderAgenda();renderRes();toast('Score du club enregistré.')}
   }catch(er){note(er&&er.code==='permission-denied'?'Seuls les admins peuvent saisir un score.':'Score non enregistré, vérifiez votre connexion.')}
