@@ -5,13 +5,14 @@ service cloud.firestore {
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
 
     // Une fiche par joueur (un téléphone = un compte anonyme) :
-    // { n: pseudo, r: { idEvenement: "P" | "A" | "P1".."P3" }, c: { idMatch: "D1".."D4" | "C" }, e: équipe 0-3, t: date }
+    // { n: pseudo, q: équipe 1-3 ou 4 = Loisir, r: { idEvenement: "P" | "A" | "P1".."P3" }, c: { idMatch: "D1".."D4" | "C" | "V"+uidConducteur }, e: équipe 0-3, t: date }
     match /pres/{uid} {
       allow read: if true;
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['n', 'r', 'c', 'e', 't'])
+        && request.resource.data.keys().hasOnly(['n', 'q', 'r', 'c', 'e', 't'])
         && request.resource.data.n is string && request.resource.data.n.size() <= 24
         && request.resource.data.r is map && request.resource.data.r.size() <= 400
+        && (!('q' in request.resource.data) || (request.resource.data.q is int && request.resource.data.q >= 0 && request.resource.data.q <= 4))
         && (!('c' in request.resource.data) || (request.resource.data.c is map && request.resource.data.c.size() <= 200));
       allow delete: if signedIn() && request.auth.uid == uid;
     }

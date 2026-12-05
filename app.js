@@ -59,6 +59,7 @@ buildT();
 const now=new Date(),TODAY=iso(now);
 const fWd=new Intl.DateTimeFormat('fr-FR',{weekday:'short'}),fLong=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}),fMon=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'});
 const col=e=>`var(--e${e})`;
+const TL={1:'ASLM 1',2:'ASLM 2',3:'ASLM 3',4:'Loisir'};
 let team=+ls.get('aslm-team')||0;
 if(ISO.test(MAJ))$('#maj').textContent='Données FFVB du '+fLong.format(pd(MAJ)).replace(/^\w+ /,'');
 const mine=m=>!team||m.e===team;
@@ -66,7 +67,7 @@ const dup=m=>!team&&m.e===2&&m.a==='ASLM 3';
 const events=()=>{
   const ev=[];
   for(const m of M){if(!mine(m)||dup(m))continue;ev.push({d:m.d,k:'m',m})}
-  for(const t of T){if(team&&t.q.length&&!t.q.includes(team))continue;ev.push({d:t.d,k:'t',t})}
+  for(const t of T){if(team===4?!(t.lo||!t.q.length):(team&&t.q.length&&!t.q.includes(team)))continue;ev.push({d:t.d,k:'t',t})}
   return ev.sort((a,b)=>a.d.localeCompare(b.d)||(a.k===b.k?0:a.k==='t'?-1:1));
 };
 const ville=m=>{for(const[k,v]of Object.entries(VILLES))if(m.a.startsWith(k))return v;return 'Alpes-Maritimes'};
@@ -97,6 +98,7 @@ const dayList=(ev,up)=>{
 const renderNext=()=>{
   const n=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&!m.r&&m.d>=TODAY).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))[0];
   if(!n){$('#next').innerHTML='';return}
+  if(team===4){$('#next').innerHTML='';return}
   $('#next').innerHTML=`<div class="next"><p class="lab">Prochain match${team?'':' du club'} · ASLM ${n.e}</p><p class="when">${fLong.format(pd(n.d))} · ${esc(n.h)}</p>
   <div class="vs"><b>${esc(n.a)}</b><em>VS</em><b>${esc(n.b)}</b></div><p class="where">${n.l?'📍 '+esc(n.l)+' · ':''}${home(n)?'À domicile':'À l’extérieur'}</p></div>`;
 };
@@ -113,7 +115,7 @@ const renderRes=()=>{
   <div class="res"><div class="t">${esc(m.a)} – ${esc(m.b)}<span class="badge">${o==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(m.r)}</div><div class="sets">${esc(m.s)}</div></div></div></div>`}).join(''):'<p class="empty">Aucun résultat.</p>';
 };
 const renderTables=()=>{
-  const ps=team?[team===1?1:2]:[1,2];
+  const ps=team===1?[1]:team===2||team===3?[2]:[1,2];
   $('#tables').innerHTML=ps.map(p=>`<div class="tbl"><h2>${p===1?'Élite / Accession — poule A':'Honneur — poule B'}</h2><p>${p===1?'ASLM 1':'ASLM 2 et ASLM 3'} · 2026/2027</p>
   <table><thead><tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th><th>Sets</th></tr></thead><tbody>
   ${CL[p].map((r,i)=>{const me=/^ASLM (\d)$/.exec(r[0]);return `<tr class="${me?'me':''}" style="${me?'--c:'+col(me[1]):''}"><td>${i+1}</td><td>${esc(r[0])}</td><td class="pts">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${esc(r[5])}</td></tr>`}).join('')}
@@ -125,7 +127,7 @@ function renderStats(){
   if(!live()){el.innerHTML=`<p class="empty">${state==='off'&&self.FIREBASE_CONFIG?'Chargement des présences…':'Les présences ne sont pas disponibles pour le moment.'}</p>`;return}
   const kind={};
   for(const m of M)if(!m.x&&m.d<TODAY&&mine(m))kind[mid(m)]='m';
-  for(const t of T)if(t.d<TODAY&&!t.f&&(!team||!t.q.length||t.q.includes(team)))kind[tid(t)]='t';
+  for(const t of T)if(t.d<TODAY&&!t.f&&(team===4?(t.lo||!t.q.length):(!team||!t.q.length||t.q.includes(team))))kind[tid(t)]='t';
   const rows=[];
   for(const x of Object.values(PRES)){
     let pm=0,pt=0,ab=0;
@@ -135,7 +137,7 @@ function renderStats(){
   }
   rows.sort((a,b)=>(b.pm+b.pt)-(a.pm+a.pt)||a.n.localeCompare(b.n,'fr'));
   const nm=Object.values(kind).filter(k=>k==='m').length,nt=Object.values(kind).filter(k=>k==='t').length;
-  el.innerHTML=rows.length?`<p class="src">Saison 2026/2027${team?' · ASLM '+team:''} : ${nm} match${nm>1?'s':''} et ${nt} entraînement${nt>1?'s':''} déjà passés.</p>
+  el.innerHTML=rows.length?`<p class="src">Saison 2026/2027${team?' · '+TL[team]:''} : ${nm} match${nm>1?'s':''} et ${nt} entraînement${nt>1?'s':''} déjà passés.</p>
   <table class="stats"><thead><tr><th>#</th><th>Joueur</th><th>Matchs</th><th>Entr.</th><th>Abs.</th></tr></thead><tbody>
   ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="pts">${r.pm}</td><td class="pts">${r.pt}</td><td>${r.ab}</td></tr>`).join('')}</tbody></table>`
   :'<p class="empty">Pas encore de présences enregistrées sur des dates passées.</p>';
@@ -176,19 +178,20 @@ const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 let FS=null,UID=null,ADMIN=false;
 let PRES={},state='off',writing=Promise.resolve(),ANN=null;
-let PSEUDO=ls.get('aslm-pseudo')||'';
+let PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set();
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
 const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
 const live=()=>state==='on'||state==='slow';
 const MSG={off:'Les réponses présent / absent ne sont pas encore activées.',slow:'Présences momentanément injoignables, réessayez dans un instant.',err:'Les présences ne sont pas disponibles pour le moment.'};
-const myRec=()=>PRES[UID]||{n:PSEUDO,r:{},c:{}};
-const nm=ids=>ids.map(i=>esc(clean(PRES[i].n)||'Sans pseudo')).sort((a,b)=>a.localeCompare(b,'fr')).join(', ');
+const myRec=()=>PRES[UID]||{n:PSEUDO,q:PQ,r:{},c:{}};
+const who=u=>{const x=PRES[u]||{};return esc(clean(x.n)||'Sans pseudo')+(TL[x.q]?` <small>(${TL[x.q]})</small>`:'')};
+const nm=ids=>ids.slice().sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[b].n),'fr')).map(who).join(', ');
 
 function fillMe(){
   const on=state==='on';$('#me').hidden=!on;if(!on)return;
-  const p=clean(myRec().n||PSEUDO);
-  $('#meShow').hidden=!p;$('#meForm').hidden=!!p;
-  $('#meName').textContent=p;
+  const p=clean(myRec().n||PSEUDO),q=myRec().q||PQ;
+  $('#meShow').hidden=!(p&&q);$('#meForm').hidden=!!(p&&q);
+  $('#meName').textContent=p+(TL[q]?' · '+TL[q]:'');
   if(!p&&document.activeElement!==$('#meIn'))$('#meIn').value='';
 }
 function fillPres(){
@@ -218,24 +221,29 @@ function fillPres(){
   }
   // Covoiturage (matchs à l'extérieur)
   for(const el of document.querySelectorAll('.cov')){
-    const ev=el.dataset.cov,Dr=[],Ch=[];let places=0;
-    for(const[u,x]of Object.entries(PRES)){const v=(x.c||{})[ev];if(/^D[1-4]$/.test(v)){Dr.push(u);places+=+v[1]}else if(v==='C')Ch.push(u)}
-    const mv=(my.c||{})[ev]||'',drv=/^D[1-4]$/.test(mv),np=drv?+mv[1]:3;
-    el.innerHTML=`<p class="cl">🚗 Covoiturage</p>
-    <div class="prb"><button data-cv="D" aria-pressed="${drv}">Je conduis</button><button data-cv="C" aria-pressed="${mv==='C'}">Je cherche une place</button></div>
-    ${drv?`<div class="pl">Places libres dans ma voiture : <button data-pl="-1" aria-label="Une place de moins">−</button><b>${np}</b><button data-pl="1" aria-label="Une place de plus">+</button></div>`:''}
-    <div class="prw">${Dr.length?`<b>Conducteurs</b> : ${Dr.map(u=>esc(clean(PRES[u].n)||'Sans pseudo')+` (${PRES[u].c[ev][1]} pl.)`).join(', ')} · <b>${places} place${places>1?'s':''}</b>`:'Pas encore de conducteur'}${Ch.length?`<br><b>Cherchent une place</b> : ${nm(Ch)}`:''}</div>`;
+    const ev=el.dataset.cov,Dr=[],Ch=[],Rd={};
+    for(const[u,x]of Object.entries(PRES)){const v=(x.c||{})[ev];if(/^D[1-4]$/.test(v))Dr.push(u);else if(v==='C')Ch.push(u);else if(typeof v==='string'&&v[0]==='V')(Rd[v.slice(1)]=Rd[v.slice(1)]||[]).push(u)}
+    const cap=u=>+PRES[u].c[ev][1],libre=u=>cap(u)-(Rd[u]||[]).length;
+    const mv=(my.c||{})[ev]||'',drv=/^D[1-4]$/.test(mv),ride=mv[0]==='V'?mv.slice(1):'',rideOk=ride&&Dr.includes(ride);
+    let top;
+    if(PEND.has(ev))top=`<p class="cq">Combien de places libres dans votre voiture ?</p><div class="prb np">${[1,2,3,4].map(n=>`<button data-np="${n}">${n}</button>`).join('')}</div><button class="lnk" data-cv="X">Annuler</button>`;
+    else if(drv)top=`<p class="cq">✅ Vous conduisez · <b>${libre(UID)}/${cap(UID)} place${cap(UID)>1?'s':''} libre${libre(UID)>1?'s':''}</b>${(Rd[UID]||[]).length?' · Passagers : '+nm(Rd[UID]):''}</p><div class="prb"><button data-cv="P">Modifier les places</button><button data-cv="X">Je ne conduis plus</button></div>`;
+    else if(rideOk)top=`<p class="cq">✅ Vous montez avec <b>${who(ride)}</b></p><div class="prb"><button data-cv="X">Annuler</button></div>`;
+    else top=`${ride?'<p class="cq ko">Votre conducteur ne conduit plus : choisissez une autre voiture.</p>':''}<div class="prb"><button data-cv="P">Je conduis</button><button data-cv="C" aria-pressed="${mv==='C'}">Je cherche une place</button></div>`;
+    const cars=Dr.filter(u=>u!==UID).map(u=>{const l=libre(u),me=ride===u;
+      return `<li>🚗 ${who(u)} · ${l>0?`<b>${l}/${cap(u)} libre${l>1?'s':''}</b>`:'<b class="ko">complet</b>'}${(Rd[u]||[]).length?' · '+nm(Rd[u]):''}${!drv&&!me?` <button class="ride" data-ride="${esc(u)}"${l>0?'':' disabled'}>Monter avec</button>`:''}</li>`}).join('');
+    el.innerHTML=`<p class="cl">🚗 Covoiturage</p>${top}${cars?`<ul class="cars">${cars}</ul>`:(drv?'':'<p class="prw">Pas encore d’autre conducteur.</p>')}${Ch.length?`<p class="prw"><b>Cherchent une place</b> : ${nm(Ch)}</p>`:''}`;
   }
   if(!$('#v-presences').hidden)renderStats();
 }
 const push=()=>{
-  const cur=myRec(),body={n:clean(cur.n||PSEUDO),r:{...cur.r},c:{...(cur.c||{})},e:team};
+  const cur=myRec(),body={n:clean(cur.n||PSEUDO),q:+(cur.q||PQ)||0,r:{...cur.r},c:{...(cur.c||{})},e:team};
   PRES[UID]=body;fillPres();
   writing=writing.then(()=>FS.collection('pres').doc(UID).set({...body,t:firebase.firestore.FieldValue.serverTimestamp()})).catch(err=>{
     note(err&&err.code==='permission-denied'?'Réponse refusée par la base : pseudo trop long ou trop de réponses.':'Réponse non enregistrée, vérifiez votre connexion puis réessayez.');
     fillPres()});
 };
-const needPseudo=()=>{if(clean(myRec().n||PSEUDO))return false;$('#meHint').hidden=false;$('#me').scrollIntoView({behavior:'smooth',block:'center'});$('#meIn').focus();return true};
+const needPseudo=()=>{if(clean(myRec().n||PSEUDO)&&(myRec().q||PQ))return false;$('#meHint').hidden=false;$('#me').scrollIntoView({behavior:'smooth',block:'center'});$('#meIn').focus();return true};
 document.addEventListener('click',e=>{
   if(state!=='on')return;
   const b=e.target.closest('.pr button');
@@ -243,21 +251,28 @@ document.addEventListener('click',e=>{
     const ev=b.closest('.pr').dataset.ev,v=b.dataset.v,cur=myRec(),r={...cur.r};
     if(r[ev]===v)delete r[ev];else r[ev]=v;
     PRES[UID]={...cur,n:cur.n||PSEUDO,r};push();return}
-  const cb=e.target.closest('.cov [data-cv],.cov [data-pl]');
+  const cb=e.target.closest('.cov [data-cv],.cov [data-np],.cov [data-ride]');
   if(cb){if(needPseudo())return;
-    const ev=cb.closest('.cov').dataset.cov,cur=myRec(),c={...(cur.c||{})},v=c[ev]||'';
-    if(cb.dataset.cv==='D')c[ev]=/^D/.test(v)?undefined:'D3';
-    else if(cb.dataset.cv==='C')c[ev]=v==='C'?undefined:'C';
-    else{const n=Math.min(4,Math.max(1,(+(v[1])||3)+ +cb.dataset.pl));c[ev]='D'+n}
-    if(!c[ev])delete c[ev];
+    const ev=cb.closest('.cov').dataset.cov,cur=myRec(),c={...(cur.c||{})};
+    if(cb.dataset.cv==='P'){PEND.add(ev);fillPres();return}
+    if(cb.dataset.np){PEND.delete(ev);c[ev]='D'+(+cb.dataset.np)}
+    else if(cb.dataset.cv==='X'){if(PEND.has(ev)){PEND.delete(ev);fillPres();return}delete c[ev]}
+    else if(cb.dataset.cv==='C'){if(c[ev]==='C')delete c[ev];else c[ev]='C'}
+    else if(cb.dataset.ride){const d=cb.dataset.ride,dv=((PRES[d]||{}).c||{})[ev]||'';
+      if(!/^D[1-4]$/.test(dv)){note('Ce conducteur ne propose plus de place.');return}
+      const pris=Object.entries(PRES).filter(([u,x])=>u!==UID&&(x.c||{})[ev]==='V'+d).length;
+      if(pris>=+dv[1]){note('Désolé, cette voiture est complète.');fillPres();return}
+      c[ev]='V'+d}
     PRES[UID]={...cur,n:cur.n||PSEUDO,c};push()}
 });
 $('#meForm').addEventListener('submit',e=>{
-  e.preventDefault();const p=clean($('#meIn').value);if(!p){$('#meIn').focus();return}
-  PSEUDO=p;ls.set('aslm-pseudo',p);
-  $('#meHint').hidden=true;PRES[UID]={...myRec(),n:p};push();
+  e.preventDefault();const p=clean($('#meIn').value),q=+$('#meEq').value||0;if(!p){$('#meIn').focus();return}if(!q){$('#meEq').focus();return}
+  PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);
+  $('#meHint').hidden=true;PRES[UID]={...myRec(),n:p,q};
+  if(!team){team=q;ls.set('aslm-team',team);render()}
+  push();
 });
-$('#meEdit').addEventListener('click',()=>{$('#meShow').hidden=true;$('#meForm').hidden=false;$('#meIn').value=clean(myRec().n||PSEUDO);$('#meIn').focus()});
+$('#meEdit').addEventListener('click',()=>{$('#meShow').hidden=true;$('#meForm').hidden=false;$('#meIn').value=clean(myRec().n||PSEUDO);$('#meEq').value=String(myRec().q||PQ||'');$('#meIn').focus()});
 
 // ---------- Annonce du club ----------
 function renderAnnonce(){
@@ -359,7 +374,7 @@ $('#pushBtn').addEventListener('click',async()=>{
     state='on';note('');fillPres();
     const tm=setTimeout(()=>{if(state==='on'){state='slow';note(MSG.slow);fillPres()}},10000);
     FS.collection('pres').onSnapshot(sn=>{clearTimeout(tm);if(state==='slow'){state='on';note('')}
-      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
+      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',q:[1,2,3,4].includes(b.q)?b.q:0,r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
       PRES=o;fillPres()},()=>{clearTimeout(tm);state='err';note(MSG.err);fillPres()});
     FS.collection('config').doc('annonce').onSnapshot(d=>{ANN=d.exists?d.data():null;renderAnnonce();if(ADMIN&&!$('#v-responsable').hidden&&document.activeElement!==$('#anTxt'))renderAdmin()},()=>{});
     FS.collection('config').doc('creneaux').onSnapshot(d=>{const x=d.exists?d.data():{};EXTRA={ajouts:Array.isArray(x.ajouts)?x.ajouts:[],suppr:Array.isArray(x.suppr)?x.suppr.filter(s=>typeof s==='string'):[]};buildT();renderAgenda();if(ADMIN)renderAdmin()},()=>{});

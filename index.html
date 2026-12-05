@@ -19,7 +19,7 @@
    PICTURE: the "prochain match" scoreboard card, then the agenda list with big hanging dates
    COLOUR and TYPE: court blue #0b3a8c, ball yellow #ffc928, white; Barlow Condensed numerals + Barlow
    LAYOUT: one column, sticky team chips + tabs, max 720px */
-:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0a1222);--card:light-dark(#fff,#121d33);--ink:light-dark(#0c1528,#e9eef8);--mut:light-dark(#5a6680,#93a0ba);--line:light-dark(#dfe4ee,#22304d);--blue:#0b3a8c;--yel:#ffc928;--e1:light-dark(#0b5cff,#5c95ff);--e2:light-dark(#e8590c,#ff8a3d);--e3:light-dark(#7b2ff7,#a77bff);--lo:light-dark(#0d7f86,#3cc3cb);--win:light-dark(#0a7a3d,#3ecf7e);--loss:light-dark(#c0262d,#ff6b70)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0a1222);--card:light-dark(#fff,#121d33);--ink:light-dark(#0c1528,#e9eef8);--mut:light-dark(#5a6680,#93a0ba);--line:light-dark(#dfe4ee,#22304d);--blue:#0b3a8c;--yel:#ffc928;--e1:light-dark(#0b5cff,#5c95ff);--e2:light-dark(#e8590c,#ff8a3d);--e3:light-dark(#7b2ff7,#a77bff);--lo:light-dark(#0d7f86,#3cc3cb);--e4:light-dark(#0d7f86,#3cc3cb);--win:light-dark(#0a7a3d,#3ecf7e);--loss:light-dark(#c0262d,#ff6b70)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -40,25 +40,27 @@ header{background:var(--blue);color:#fff;padding:20px 0 0;position:sticky;top:0;
 h1{margin:0;font:800 32px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.01em}
 h1 span{color:var(--yel)}
 .sub{font-size:14px;opacity:.8;margin:2px 0 0}.brand{margin-bottom:14px}
-.admin-l{margin-left:auto;align-self:flex-start;color:#fff;text-decoration:none;font-weight:600;font-size:14px;border:1.5px solid #ffffff55;border-radius:18px;padding:8px 12px;white-space:nowrap}.admin-l:hover{background:#ffffff1a}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
-.chip{flex:1 1 0;justify-content:center;white-space:nowrap;min-height:40px;padding:0 6px;border-radius:20px;border:1.5px solid #ffffff55;background:transparent;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
-.chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c,#fff)}
+.admin-l{margin-left:auto;align-self:flex-start;color:#fff;text-decoration:none;font-weight:600;font-size:14px;border:1.5px solid #ffffff55;border-radius:18px;padding:8px 12px;white-space:nowrap}.admin-l:hover{background:#ffffff1a}@media(max-width:420px){.admin-l .tx{display:none}.admin-l{padding:8px 10px}}
+.chips{display:flex;gap:5px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.chip{flex:1 1 0;justify-content:center;white-space:nowrap;min-height:40px;padding:0 4px;font-size:15px;border-radius:20px;border:1.5px solid #ffffff55;background:transparent;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px}
+.chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c,#fff)}@media(max-width:420px){.chip i{display:none}.chip{font-size:14px}}
 .chip[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff}
 nav{display:flex;border-top:1px solid #ffffff22}
-nav a{flex:1;text-align:center;color:#ffffffbb;text-decoration:none;font:700 16px/1 "Barlow Condensed",sans-serif;padding:14px 2px 12px;white-space:nowrap;border-bottom:4px solid transparent;letter-spacing:.02em}
+nav a{flex:1 1 auto;text-align:center;color:#ffffffbb;text-decoration:none;font:700 16px/1 "Barlow Condensed",sans-serif;padding:14px 2px 12px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;border-bottom:4px solid transparent;letter-spacing:.02em}
+@media(max-width:420px){nav a{font-size:15px;letter-spacing:0}}
 nav a[aria-current=page]{color:#fff;border-color:var(--yel)}
 </style>
 <header>
   <div class="wrap">
     <div class="brand"><button type="button" class="logo" id="refresh" aria-label="Actualiser l’appli" title="Toucher pour actualiser"><img src="icons/logo.png" alt=""></button><div>
     <h1>ASLM <span>Volley</span></h1>
-    <p class="sub" id="maj">Matchs et entraînements des équipes 1, 2 et 3</p></div><a href="#responsable" class="admin-l" aria-label="Espace admin">🔒 Admin</a></div>
+    <p class="sub" id="maj">Matchs et entraînements des équipes 1, 2 et 3</p></div><a href="#responsable" class="admin-l" aria-label="Espace admin">🔒<span class="tx"> Admin</span></a></div>
     <div class="chips" id="chips" role="group" aria-label="Choisir une équipe">
       <button class="chip" data-t="0" aria-pressed="true">Tous</button>
       <button class="chip" data-t="1" style="--c:var(--e1)"><i></i>ASLM 1</button>
       <button class="chip" data-t="2" style="--c:var(--e2)"><i></i>ASLM 2</button>
       <button class="chip" data-t="3" style="--c:var(--e3)"><i></i>ASLM 3</button>
+      <button class="chip" data-t="4" style="--c:var(--e4)"><i></i>Loisir</button>
     </div>
   </div>
   <nav class="wrap" aria-label="Sections">
@@ -102,6 +104,7 @@ main{padding:18px 0 48px}
 .prw{font-size:13px;color:var(--mut);margin-top:8px}.ok{color:var(--win);font-weight:700}.ko{color:var(--loss);font-weight:700}
 .me{background:var(--card);border-radius:14px;padding:12px 14px;margin:0 0 16px;font-size:15px}
 .me label{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}.mef{display:flex;gap:8px}
+.lq{margin-top:10px}.mef select{flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .mef input{flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .mef button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--blue);color:#fff;font-weight:700}
 .lnk{border:0;background:none;color:var(--e1);font-weight:600;min-height:44px;padding:0 6px}#meHint{color:var(--loss);font-size:14px;margin:8px 0 0}
@@ -112,7 +115,10 @@ main{padding:18px 0 48px}
 .eff{display:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:10px;margin-top:6px;width:fit-content}.dbon .eff:not([hidden]){display:block}
 .eff.bad{background:color-mix(in srgb,var(--loss) 14%,transparent);color:var(--loss)}.eff.good{background:color-mix(in srgb,var(--win) 14%,transparent);color:var(--win)}
 .cov{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}.dbon .cov{display:block}
-.cl{margin:0 0 6px;font-weight:700;font-size:14px}
+.cl{margin:0 0 6px;font-weight:700;font-size:14px}.cq{margin:0 0 8px;font-size:14px}.cq small,.prw small,.cars small{color:var(--mut);font-weight:400}
+.cars{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}.cars li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.prb.np button{flex:1;font-size:18px;font-weight:700}
+.ride{margin-left:auto;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:14px}.ride:disabled{opacity:.4}
 .prb button[data-cv][aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .pl{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px}.pl button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:18px}.pl b{min-width:1.2em;text-align:center;font-size:18px}
 .del{margin-left:auto;border:0;background:none;color:var(--loss);font-weight:600;font-size:13px;padding:0 4px;min-height:32px}
@@ -131,8 +137,10 @@ main{padding:18px 0 48px}
     <div id="me" class="me" hidden>
       <div id="meShow" hidden>Vous répondez sous le pseudo <b id="meName"></b> <button type="button" id="meEdit" class="lnk">Modifier</button></div>
       <form id="meForm"><label for="meIn">Votre prénom ou pseudo, visible par l’équipe</label>
-        <div class="mef"><input id="meIn" maxlength="24" autocomplete="nickname" placeholder="Ex. Julie D."><button type="submit">Valider</button></div>
-        <p id="meHint" hidden>Indiquez d’abord votre pseudo, puis répondez présent ou absent.</p></form>
+        <div class="mef"><input id="meIn" maxlength="24" autocomplete="nickname" placeholder="Ex. Julie D."></div>
+        <label for="meEq" class="lq">Votre équipe</label>
+        <div class="mef"><select id="meEq" required><option value="">Choisir…</option><option value="1">ASLM 1</option><option value="2">ASLM 2</option><option value="3">ASLM 3</option><option value="4">Loisir</option></select><button type="submit">Valider</button></div>
+        <p id="meHint" hidden>Indiquez d’abord votre pseudo et votre équipe, puis répondez.</p></form>
     </div>
     <div id="next"></div>
     <div id="agendaList"></div>
@@ -218,6 +226,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   </section>
 </main>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
