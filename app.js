@@ -84,7 +84,7 @@ const mCard=(m,up)=>{
   <div class="t"><span class="h">${esc(m.h)}</span>${esc(m.a)} – ${esc(m.b)}${sc}</div>${m.l?`<div class="k">📍 ${esc(m.l)}</div>`:''}${acts}
   ${up&&!m.r?`<div class="eff" data-eff="${esc(id)}"${derby(m)?' data-derby="1"':''}></div>`:''}${prRow(id,up&&!m.r)}${up&&!m.r&&away?`<div class="cov" data-cov="${esc(id)}"></div>`:''}</div>`;
 };
-const tCard=(t,up)=>`<div class="it tr" style="--c:${t.tag?'var(--loss)':t.q.length===1?col(t.q[0]):t.lo?'var(--lo)':'var(--mut)'}"><div class="k"><span>Entraînement${t.h?' · '+esc(t.h):''} · gymnase ${esc(t.g)}</span>${ADMIN&&up?`<button type="button" class="del" data-del="${esc(tid(t))}">Supprimer</button>`:''}</div>
+const tCard=(t,up)=>`<div class="it tr" style="--c:${t.tag?'var(--loss)':t.q.length===1?col(t.q[0]):t.lo?'var(--lo)':'var(--mut)'}"><div class="k"><span>Entraînement${t.h?' · '+esc(t.h):''} · gymnase ${esc(t.g)}</span>${ADMIN&&EDIT&&up?`<button type="button" class="del" data-del="${esc(tid(t))}">Supprimer</button>`:''}</div>
   <div class="tags">${t.q.map(e=>`<span class="tag" style="--c:${col(e)}">Équipe ${e}</span>`).join('')}${t.lo?`<span class="tag" style="--c:var(--lo)">${esc(t.lo)}</span>`:''}${t.tag?`<span class="tag" style="--c:var(--loss)">${esc(t.tag)}</span>`:''}</div>${t.n?`<div class="t">${esc(t.n)}</div>`:''}
   ${up&&!t.f?`<div class="acts"><a href="${esc(mapsUrl(t.g,'Cannes'))}" target="_blank" rel="noopener">🧭 Y aller</a></div>`:''}${t.f?'':prRow(tid(t),up,t.ch)}</div>`;
 const dayList=(ev,up)=>{
@@ -103,6 +103,7 @@ const renderNext=()=>{
   <div class="vs"><b>${esc(n.a)}</b><em>VS</em><b>${esc(n.b)}</b></div><p class="where">${n.l?'📍 '+esc(n.l)+' · ':''}${home(n)?'À domicile':'À l’extérieur'}</p></div>`;
 };
 const renderAgenda=()=>{
+  $('#editBar').hidden=!(ADMIN&&EDIT);
   const ev=events(),up=ev.filter(e=>e.d>=TODAY),past=ev.filter(e=>e.d<TODAY).reverse();
   $('#agendaList').innerHTML=up.length?dayList(up,1):'<p class="empty">Rien de prévu pour l’instant.</p>';
   $('#pastList').innerHTML=dayList(past);
@@ -176,7 +177,7 @@ document.addEventListener('click',e=>{
 // ---------- Firebase ----------
 const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
-let FS=null,UID=null,ADMIN=false,SUPER=false;
+let FS=null,UID=null,ADMIN=false,SUPER=false,EDIT=false;
 let PRES={},state='off',writing=Promise.resolve(),ANN=null;
 let VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
@@ -443,7 +444,7 @@ $('#razBtn').addEventListener('click',async()=>{
     $('#adMsg').textContent=`${sn.size} compte${sn.size>1?'s':''} effacé${sn.size>1?'s':''}. Tout le monde repart de zéro.`;
   }catch(er){adErr(er)}
 });
-$('#adOut').addEventListener('click',()=>{ADMIN=false;ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
+$('#adOut').addEventListener('click',()=>{ADMIN=false;EDIT=false;ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
 
 // ---------- Rappels (notifications) ----------
 const pushOK='Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window;
@@ -527,6 +528,10 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b
 $('#refresh').addEventListener('click',async()=>{$('#refresh').classList.add('spin');try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()});
 document.querySelector('.admin-l').addEventListener('click',e=>{if(location.hash==='#responsable'){e.preventDefault();location.hash='#agenda'}});
 $('#pastBtn').addEventListener('click',()=>{const p=$('#pastList'),o=p.hidden;p.hidden=!o;$('#pastBtn').setAttribute('aria-expanded',o);$('#pastBtn').textContent=o?'Masquer les jours passés':'Afficher les jours passés'});
+$('#editGo').addEventListener('click',()=>{EDIT=true;location.hash='#agenda';renderAgenda()});
+$('#editEnd').addEventListener('click',()=>{EDIT=false;renderAgenda()});
+// On n'ouvre jamais l'appli directement sur l'espace admin
+if(location.hash==='#responsable')history.replaceState(null,'','#agenda');
 window.addEventListener('hashchange',route);
 render();route();
 })();
