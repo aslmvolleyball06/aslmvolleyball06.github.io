@@ -379,6 +379,7 @@ $('#pushBtn').addEventListener('click',async()=>{
 }
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;team=+b.dataset.t;ls.set('aslm-team',team);render();
   if(PUSH&&UID&&FS)FS.collection('tokens').doc(UID).update({e:team}).catch(()=>{})});
+$('#refresh').addEventListener('click',async()=>{$('#refresh').classList.add('spin');try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()});
 $('#pastBtn').addEventListener('click',()=>{const p=$('#pastList'),o=p.hidden;p.hidden=!o;$('#pastBtn').setAttribute('aria-expanded',o);$('#pastBtn').textContent=o?'Masquer les jours passés':'Afficher les jours passés'});
 window.addEventListener('hashchange',route);
 render();route();
