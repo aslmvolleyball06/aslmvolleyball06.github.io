@@ -232,7 +232,8 @@ function fillPres(){
     else top=`${ride?'<p class="cq ko">Votre conducteur ne conduit plus : choisissez une autre voiture.</p>':''}<div class="prb"><button data-cv="P">Je conduis</button><button data-cv="C" aria-pressed="${mv==='C'}">Je cherche une place</button></div>`;
     const cars=Dr.filter(u=>u!==UID).map(u=>{const l=libre(u),me=ride===u;
       return `<li>🚗 ${who(u)} · ${l>0?`<b>${l}/${cap(u)} libre${l>1?'s':''}</b>`:'<b class="ko">complet</b>'}${(Rd[u]||[]).length?' · '+nm(Rd[u]):''}${!drv&&!me?` <button class="ride" data-ride="${esc(u)}"${l>0?'':' disabled'}>Monter avec</button>`:''}</li>`}).join('');
-    el.innerHTML=`<p class="cl">🚗 Covoiturage</p>${top}${cars?`<ul class="cars">${cars}</ul>`:(drv?'':'<p class="prw">Pas encore d’autre conducteur.</p>')}${Ch.length?`<p class="prw"><b>Cherchent une place</b> : ${nm(Ch)}</p>`:''}`;
+    const RV=C.covoiturage||{};
+    el.innerHTML=`<p class="cl">🚗 Covoiturage</p>${RV.lieu?`<p class="rdv">📍 Rendez-vous : <b>${esc(RV.lieu)}</b> <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(RV.carte||RV.lieu)}" target="_blank" rel="noopener">Voir</a></p>`:''}${top}${cars?`<ul class="cars">${cars}</ul>`:(drv?'':'<p class="prw">Pas encore d’autre conducteur.</p>')}${Ch.length?`<p class="prw"><b>Cherchent une place</b> : ${nm(Ch)}</p>`:''}`;
   }
   if(!$('#v-presences').hidden)renderStats();
   if(!$('#v-responsable').hidden)renderAdmin();

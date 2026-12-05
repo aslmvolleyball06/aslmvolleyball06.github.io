@@ -110,5 +110,9 @@
   ],
   "capron": "Avec l’équipe Loisir",
   "broussailles": "Pas de match : créneau au choix. Avec quelle équipe venez-vous ?"
+ },
+ "covoiturage": {
+  "lieu": "Quick, en haut du Campon",
+  "carte": "Quick Campon Le Cannet"
  }
 }
