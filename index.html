@@ -31,6 +31,48 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset
 </style>
 </head>
 <body>
+<style>
+#welcome{position:fixed;inset:0;z-index:50;background:linear-gradient(170deg,#0b3a8c,#071f4d);color:#fff;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
+#welcome[hidden]{display:none}
+.wc{width:100%;max-width:400px;text-align:center}
+.wl{width:120px;height:120px;border-radius:50%;background:#fff;padding:5px;box-shadow:0 0 0 5px var(--yel);margin:0 auto 16px}.wl img{width:100%;height:100%;border-radius:50%}
+.wc h2{font:800 40px/1 "Barlow Condensed",Barlow,sans-serif;margin:0 0 6px}.wc h2 span{color:var(--yel)}
+.wc>p{margin:0 0 22px;opacity:.85}
+#meForm{text-align:left}
+#meForm label.t{display:block;font-weight:700;margin:0 0 8px}
+#meIn{width:100%;font:inherit;font-size:18px;min-height:52px;padding:0 14px;border-radius:12px;border:0;margin-bottom:18px;color:#0c1528;background:#fff}
+.eqs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;border:0;padding:0}
+.eqs legend{font-weight:700;margin:0 0 8px;padding:0}
+.eqs label{position:relative}
+.eqs input{position:absolute;opacity:0}
+.eqs span{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:12px;border:2px solid #ffffff55;font-weight:700;font-size:18px;cursor:pointer}
+.eqs i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.eqs input:checked+span{background:#fff;color:#0b3a8c;border-color:#fff}
+.eqs input:focus-visible+span{outline:3px solid var(--yel);outline-offset:2px}
+#meGo{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--yel);color:#0b3a8c;font:800 22px "Barlow Condensed",Barlow,sans-serif}
+#meHint{color:#ffd0d0;font-weight:600;text-align:center;margin:12px 0 0}
+#meCancel[hidden]{display:none}#meCancel{display:block;margin:12px auto 0;background:none;border:0;color:#fff;opacity:.8;min-height:44px;font-weight:600}
+</style>
+<div id="welcome" hidden>
+  <div class="wc">
+    <div class="wl"><img src="icons/logo.png" alt="Logo ASLM Volley-ball"></div>
+    <h2>ASLM <span>Volley</span></h2>
+    <p>Bienvenue ! Dites-nous qui vous êtes pour répondre aux matchs, entraînements et covoiturages.</p>
+    <form id="meForm" novalidate>
+      <label class="t" for="meIn">Votre prénom ou pseudo</label>
+      <input id="meIn" maxlength="24" autocomplete="nickname" placeholder="Ex. Julie D." required>
+      <fieldset class="eqs"><legend>Votre équipe</legend>
+        <label><input type="radio" name="eq" value="1"><span style="--c:var(--e1)"><i></i>ASLM 1</span></label>
+        <label><input type="radio" name="eq" value="2"><span style="--c:var(--e2)"><i></i>ASLM 2</span></label>
+        <label><input type="radio" name="eq" value="3"><span style="--c:var(--e3)"><i></i>ASLM 3</span></label>
+        <label><input type="radio" name="eq" value="4"><span style="--c:var(--e4)"><i></i>Loisir</span></label>
+      </fieldset>
+      <button type="submit" id="meGo">C’est parti</button>
+      <p id="meHint" hidden></p>
+      <button type="button" id="meCancel" hidden>Annuler</button>
+    </form>
+  </div>
+</div>
 
 <style>
 header{background:var(--blue);color:#fff;padding:20px 0 0;position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #0003}
@@ -136,12 +178,8 @@ main{padding:18px 0 48px}
     <p id="prNote" hidden></p>
     <div id="push" class="me" hidden><p id="pushTxt"></p><div class="mef"><button type="button" id="pushBtn">Activer les rappels</button></div></div>
     <div id="me" class="me" hidden>
-      <div id="meShow" hidden>Vous répondez sous le pseudo <b id="meName"></b> <button type="button" id="meEdit" class="lnk">Modifier</button></div>
-      <form id="meForm"><p class="mustp">👤 Obligatoire pour répondre aux matchs, entraînements et covoiturages</p><label for="meIn">Votre prénom ou pseudo, visible par l’équipe</label>
-        <div class="mef"><input id="meIn" maxlength="24" autocomplete="nickname" placeholder="Ex. Julie D."></div>
-        <label for="meEq" class="lq">Votre équipe</label>
-        <div class="mef"><select id="meEq" required><option value="">Choisir…</option><option value="1">ASLM 1</option><option value="2">ASLM 2</option><option value="3">ASLM 3</option><option value="4">Loisir</option></select><button type="submit">Valider</button></div>
-        <p id="meHint" hidden>Indiquez d’abord votre pseudo et votre équipe, puis répondez.</p></form>
+      <div id="meShow">👤 Vous répondez sous le pseudo <b id="meName"></b> <button type="button" id="meEdit" class="lnk">Modifier</button></div>
+
     </div>
     <div id="next"></div>
     <div id="agendaList"></div>
@@ -227,6 +265,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   </section>
 </main>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

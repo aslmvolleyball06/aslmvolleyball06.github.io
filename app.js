@@ -178,7 +178,7 @@ const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 let FS=null,UID=null,ADMIN=false;
 let PRES={},state='off',writing=Promise.resolve(),ANN=null;
-let PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set();
+let PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false;
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
 const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
 const live=()=>state==='on'||state==='slow';
@@ -188,12 +188,19 @@ const who=u=>{const x=PRES[u]||{};return esc(clean(x.n)||'Sans pseudo')+(TL[x.q]
 const nm=ids=>ids.slice().sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[b].n),'fr')).map(who).join(', ');
 
 function fillMe(){
-  const on=state==='on';$('#me').hidden=!on;if(!on)return;
   const p=clean(myRec().n||PSEUDO),q=myRec().q||PQ;
-  $('#meShow').hidden=!(p&&q);$('#meForm').hidden=!!(p&&q);
+  $('#me').hidden=!(p&&q);
   $('#meName').textContent=p+(TL[q]?' · '+TL[q]:'');
-  if(!p&&document.activeElement!==$('#meIn'))$('#meIn').value='';
+  if(!(p&&q)&&$('#welcome').hidden)openWelcome(false);
 }
+function openWelcome(edit){
+  $('#meIn').value=clean(myRec().n||PSEUDO);
+  const q=String(myRec().q||PQ||'');for(const r of document.querySelectorAll('input[name=eq]'))r.checked=r.value===q;
+  $('#meCancel').hidden=!edit;$('#meHint').hidden=true;$('#welcome').hidden=false;
+  document.documentElement.style.overflow='hidden';
+  if(!edit)setTimeout(()=>$('#meIn').focus(),50);
+}
+const closeWelcome=()=>{$('#welcome').hidden=true;document.documentElement.style.overflow=''};
 const EVT=()=>{const o={};for(const m of M)if(!m.x){const id=mid(m);o[id]=derby(m)?[2,3]:[...new Set([...(o[id]||[]),m.e])]}for(const t of T)o[tid(t)]=t.q.length?t.q:[];return o};
 const myQ=()=>+(myRec().q||PQ)||0;
 const profilOK=()=>!!(clean(myRec().n||PSEUDO)&&myQ());
@@ -254,7 +261,7 @@ const push=()=>{
     note(err&&err.code==='permission-denied'?'Réponse refusée par la base : pseudo trop long ou trop de réponses.':'Réponse non enregistrée, vérifiez votre connexion puis réessayez.');
     fillPres()});
 };
-const needPseudo=()=>{if(clean(myRec().n||PSEUDO)&&(myRec().q||PQ))return false;$('#meHint').hidden=false;$('#me').scrollIntoView({behavior:'smooth',block:'center'});$('#meIn').focus();return true};
+const needPseudo=()=>{if(clean(myRec().n||PSEUDO)&&(myRec().q||PQ))return false;openWelcome(false);return true};
 document.addEventListener('click',e=>{
   if(state!=='on')return;
   const b=e.target.closest('.pr button');
@@ -279,13 +286,17 @@ document.addEventListener('click',e=>{
     PRES[UID]={...cur,n:cur.n||PSEUDO,c};push()}
 });
 $('#meForm').addEventListener('submit',e=>{
-  e.preventDefault();const p=clean($('#meIn').value),q=+$('#meEq').value||0;if(!p){$('#meIn').focus();return}if(!q){$('#meEq').focus();return}
+  e.preventDefault();const p=clean($('#meIn').value),r=document.querySelector('input[name=eq]:checked'),q=r?+r.value:0;
+  const h=$('#meHint');
+  if(!p){h.textContent='Indiquez votre prénom ou pseudo.';h.hidden=false;$('#meIn').focus();return}
+  if(!q){h.textContent='Choisissez votre équipe.';h.hidden=false;return}
   PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);
-  $('#meHint').hidden=true;PRES[UID]={...myRec(),n:p,q};
-  if(!team){team=q;ls.set('aslm-team',team);render()}
-  push();
+  team=q;ls.set('aslm-team',team);
+  closeWelcome();render();
+  if(UID){PRES[UID]={...myRec(),n:p,q};push()}
 });
-$('#meEdit').addEventListener('click',()=>{$('#meShow').hidden=true;$('#meForm').hidden=false;$('#meIn').value=clean(myRec().n||PSEUDO);$('#meEq').value=String(myRec().q||PQ||'');$('#meIn').focus()});
+$('#meCancel').addEventListener('click',closeWelcome);
+$('#meEdit').addEventListener('click',()=>openWelcome(true));
 
 // ---------- Annonce du club ----------
 function renderAnnonce(){
@@ -398,7 +409,11 @@ $('#pushBtn').addEventListener('click',async()=>{
     const tm=setTimeout(()=>{if(state==='on'){state='slow';note(MSG.slow);fillPres()}},10000);
     FS.collection('pres').onSnapshot(sn=>{clearTimeout(tm);if(state==='slow'){state='on';note('')}
       const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',q:[1,2,3,4].includes(b.q)?b.q:0,r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
-      PRES=o;fillPres()},()=>{clearTimeout(tm);state='err';note(MSG.err);fillPres()});
+      PRES=o;
+      const mine0=PRES[UID];
+      if(mine0&&mine0.n&&mine0.q&&!(PSEUDO&&PQ)){PSEUDO=clean(mine0.n);PQ=mine0.q;ls.set('aslm-pseudo',PSEUDO);ls.set('aslm-q',PQ);closeWelcome()}
+      else if(PSEUDO&&PQ&&state==='on'&&!sn.metadata.fromCache&&(!mine0||mine0.n!==PSEUDO||mine0.q!==PQ)&&!syncDone){syncDone=true;PRES[UID]={...(mine0||{r:{},c:{}}),n:PSEUDO,q:PQ};push()}
+      fillPres()},()=>{clearTimeout(tm);state='err';note(MSG.err);fillPres()});
     FS.collection('config').doc('annonce').onSnapshot(d=>{ANN=d.exists?d.data():null;renderAnnonce();if(ADMIN&&!$('#v-responsable').hidden&&document.activeElement!==$('#anTxt'))renderAdmin()},()=>{});
     FS.collection('config').doc('creneaux').onSnapshot(d=>{const x=d.exists?d.data():{};EXTRA={ajouts:Array.isArray(x.ajouts)?x.ajouts:[],suppr:Array.isArray(x.suppr)?x.suppr.filter(s=>typeof s==='string'):[]};buildT();renderAgenda();if(ADMIN)renderAdmin()},()=>{});
     if(ls.get('aslm-admin')==='1'){try{const a=await FS.collection('admins').doc(UID).get();ADMIN=a.exists}catch(_){ADMIN=false}if(!ADMIN)ls.set('aslm-admin','');renderAgenda();renderAdmin()}
