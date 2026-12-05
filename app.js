@@ -324,7 +324,7 @@ function fillPush(){
   if(ios&&!standalone){$('#pushTxt').textContent='🔔 Rappels la veille des matchs et entraînements : sur iPhone, installez d’abord l’appli sur l’écran d’accueil, puis ouvrez-la depuis son icône.';$('#pushBtn').hidden=true;return}
   if(!pushOK){$('#pushTxt').textContent='🔔 Ce navigateur ne permet pas les rappels.';$('#pushBtn').hidden=true;return}
   if(PUSH&&Notification.permission==='granted'){$('#pushTxt').textContent=`🔔 Rappels activés pour ${eq}, la veille vers 18 h. Changez d’équipe en haut pour changer les rappels.`;$('#pushBtn').hidden=false;$('#pushBtn').textContent='Désactiver';return}
-  if(Notification.permission==='denied'){$('#pushTxt').textContent='🔔 Les notifications sont bloquées pour ce site dans les réglages du téléphone.';$('#pushBtn').hidden=true;return}
+  if(Notification.permission==='denied'){$('#pushTxt').textContent='🔔 Les notifications sont bloquées pour ce site : autorisez-les dans les réglages du téléphone ou du navigateur.';$('#pushBtn').hidden=true;return}
   $('#pushTxt').textContent=`🔔 Recevez un rappel la veille de chaque match et entraînement (${eq}).`;$('#pushBtn').hidden=false;$('#pushBtn').textContent='Activer les rappels';
 }
 async function registerPush(ask){
