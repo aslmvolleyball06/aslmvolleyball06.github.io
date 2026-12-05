@@ -179,7 +179,8 @@ const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 let FS=null,UID=null,ADMIN=false,SUPER=false,EDIT=false;
 let PRES={},state='off',writing=Promise.resolve(),ANN=null;
-let VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
+const CHARTE_V='2026-12';
+let CH=ls.get('aslm-charte')||'',VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
 const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
 const live=()=>state==='on'||state==='slow';
@@ -190,12 +191,18 @@ const nm=ids=>ids.slice().sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[
 
 function fillMe(){
   const p=clean(myRec().n||PSEUDO),q=myRec().q||PQ;
-  const okp=!!(p&&q);
+  const okp=!!(p&&q)&&charteOK();
   $('#me').hidden=!(okp||VIS);$('#meShow').hidden=!okp;$('#meVis').hidden=okp||!VIS;
   $('#meName').textContent=p+(TL[q]?' · '+TL[q]:'');
-  if(!okp&&!VIS&&$('#welcome').hidden)openWelcome(false);
+  if(!okp&&!VIS&&$('#welcome').hidden){if(p&&q)openCharte();else openWelcome(false)}
+}
+function openCharte(){
+  $('#meForm').hidden=true;$('#chStep').hidden=false;$('#welcome').classList.add('step2');$('#chOk').checked=false;$('#chGo').disabled=true;
+  $('#welcome').hidden=false;document.documentElement.style.overflow='hidden';
+  $('.wc>p').textContent='Dernière étape : lisez et acceptez la charte du club.';$('.ch').scrollTop=0;
 }
 function openWelcome(edit){
+  $('#meForm').hidden=false;$('#chStep').hidden=true;$('#welcome').classList.remove('step2');$('.wc>p').textContent='Bienvenue ! Dites-nous qui vous êtes pour répondre aux matchs, entraînements et covoiturages.';
   $('#meIn').value=clean(myRec().n||PSEUDO);
   const q=String(myRec().q||PQ||'');for(const r of document.querySelectorAll('input[name=eq]'))r.checked=r.value===q;
   $('#mePwBox').hidden=!estSuper(clean($('#meIn').value))||SUPER;$('#mePw').value='';
@@ -206,7 +213,8 @@ function openWelcome(edit){
 const closeWelcome=()=>{$('#welcome').hidden=true;document.documentElement.style.overflow=''};
 const EVT=()=>{const o={};for(const m of M)if(!m.x){const id=mid(m);o[id]=derby(m)?[2,3]:[...new Set([...(o[id]||[]),m.e])]}for(const t of T)o[tid(t)]=t.q.length?t.q:[];return o};
 const myQ=()=>+(myRec().q||PQ)||0;
-const profilOK=()=>!!(clean(myRec().n||PSEUDO)&&myQ());
+const charteOK=()=>CH===CHARTE_V||myRec().ch===CHARTE_V;
+const profilOK=()=>!!(clean(myRec().n||PSEUDO)&&myQ()&&charteOK());
 const peut=(ev,E)=>{const q=myQ(),t=E[ev];return !!q&&(!t||!t.length||t.includes(q))};
 const lbl=t=>t&&t.length?t.map(e=>TL[e]).join(', '):'';
 function fillPres(){
@@ -258,7 +266,7 @@ function fillPres(){
   if(!$('#v-responsable').hidden)renderAdmin();
 }
 const push=()=>{
-  const cur=myRec(),body={n:clean(cur.n||PSEUDO),q:+(cur.q||PQ)||0,r:{...cur.r},c:{...(cur.c||{})},e:team};
+  const cur=myRec(),body={n:clean(cur.n||PSEUDO),q:+(cur.q||PQ)||0,ch:CH||cur.ch||'',r:{...cur.r},c:{...(cur.c||{})},e:team};
   PRES[UID]=body;fillPres();
   writing=writing.then(()=>FS.collection('pres').doc(UID).set({...body,t:firebase.firestore.FieldValue.serverTimestamp()})).catch(err=>{
     note(err&&err.code==='permission-denied'?'Réponse refusée par la base : pseudo trop long ou trop de réponses.':'Réponse non enregistrée, vérifiez votre connexion puis réessayez.');
@@ -307,9 +315,16 @@ $('#meForm').addEventListener('submit',async e=>{
   }
   PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
   team=q;ls.set('aslm-team',team);
-  closeWelcome();render();if(SUPER){renderAdmin();note('');}
-  if(UID){PRES[UID]={...myRec(),n:p,q};push()}
+  if(!charteOK()){openCharte();return}
+  finProfil();
 });
+function finProfil(){
+  closeWelcome();render();if(SUPER){renderAdmin();note('')}
+  if(UID){PRES[UID]={...myRec(),n:PSEUDO,q:PQ,ch:CH||myRec().ch||''};push()}
+}
+$('#chOk').addEventListener('change',()=>{$('#chGo').disabled=!$('#chOk').checked});
+$('#chGo').addEventListener('click',()=>{if(!$('#chOk').checked)return;CH=CHARTE_V;ls.set('aslm-charte',CH);finProfil()});
+$('#chBack').addEventListener('click',()=>openWelcome(false));
 $('#meCancel').addEventListener('click',closeWelcome);
 $('#meView').addEventListener('click',()=>{VIS=true;ls.set('aslm-visiteur','1');closeWelcome();fillPres()});
 $('#meJoin').addEventListener('click',()=>openWelcome(false));
@@ -388,7 +403,7 @@ function renderSuper(){
   if(!SUPER)return;
   const ids=Object.keys(PRES).sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[b].n),'fr'));
   $('#suPlayers').innerHTML=ids.length?ids.map(u=>{const x=PRES[u];const n=Object.keys(x.r||{}).length+Object.keys(x.c||{}).length;
-    return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''}</small></span><button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
+    return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''} · ${x.ch===CHARTE_V?'✅ charte validée':'⚠️ charte non validée'}</small></span><button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
   const L=evLabels(),used=new Set();
   for(const x of Object.values(PRES)){for(const k of Object.keys(x.r||{}))used.add(k);for(const k of Object.keys(x.c||{}))used.add(k)}
   const evs=[...used].filter(k=>L[k]).sort((a,b)=>L[a].d.localeCompare(L[b].d));
@@ -400,7 +415,7 @@ function renderSuper(){
   $('#suAns').innerHTML=rs.length?rs.map(u=>{const x=PRES[u];return `<li><span>${who(u)} <small>· ${esc(VAL[(x.r||{})[ev]]||'')} ${covTxt((x.c||{})[ev],ev)}</small></span><button type="button" data-suans="${esc(u)}">Retirer</button></li>`}).join(''):'';
   $('#suClear').hidden=!rs.length;
 }
-const savePres=(u,x)=>FS.collection('pres').doc(u).set({n:clean(x.n),q:+x.q||0,r:x.r||{},c:x.c||{},e:+x.e||0,t:firebase.firestore.FieldValue.serverTimestamp()});
+const savePres=(u,x)=>FS.collection('pres').doc(u).set({n:clean(x.n),q:+x.q||0,ch:x.ch||'',r:x.r||{},c:x.c||{},e:+x.e||0,t:firebase.firestore.FieldValue.serverTimestamp()});
 const retirer=(u,ev)=>{const x=PRES[u];if(!x)return Promise.resolve();const r={...(x.r||{})},c={...(x.c||{})};delete r[ev];delete c[ev];return savePres(u,{...x,r,c})};
 $('#suEv').addEventListener('change',renderSuper);
 $('#suForm').addEventListener('submit',async e=>{
@@ -492,19 +507,20 @@ $('#pushBtn').addEventListener('click',async()=>{
     try{await FS.enablePersistence({synchronizeTabs:true})}catch(_){}
     const cred=await firebase.auth().signInAnonymously();UID=cred.user.uid;
     // Réinitialisation des comptes par un admin : on oublie le profil enregistré sur ce téléphone
-    const raz=v=>{EPOCH=v;if((+ls.get('aslm-epoch')||0)>=v)return;PSEUDO='';PQ=0;VIS=false;for(const k of['aslm-pseudo','aslm-q','aslm-visiteur'])ls.set(k,'');ls.set('aslm-epoch',v);syncDone=true};
+    const raz=v=>{EPOCH=v;if((+ls.get('aslm-epoch')||0)>=v)return;PSEUDO='';PQ=0;VIS=false;for(const k of['aslm-pseudo','aslm-q','aslm-visiteur','aslm-charte'])ls.set(k,'');CH='';ls.set('aslm-epoch',v);syncDone=true};
     try{const d=await FS.collection('config').doc('reset').get();raz(d.exists?(+d.data().v||0):0)}catch(_){}
     syncDone=false;
     FS.collection('config').doc('reset').onSnapshot(d=>{const v=d.exists?(+d.data().v||0):0;if(v>(+ls.get('aslm-epoch')||0)){raz(v);fillPres()}},()=>{});
     state='on';note('');fillPres();
     const tm=setTimeout(()=>{if(state==='on'){state='slow';note(MSG.slow);fillPres()}},10000);
     FS.collection('pres').onSnapshot(sn=>{clearTimeout(tm);if(state==='slow'){state='on';note('')}
-      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',q:[1,2,3,4].includes(b.q)?b.q:0,r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
+      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',ch:typeof b.ch==='string'?b.ch:'',q:[1,2,3,4].includes(b.q)?b.q:0,r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
       PRES=o;
       const mine0=PRES[UID];
       if(mine0)seenMine=true;else if(seenMine)syncDone=true; // fiche effacée par un admin : on ne la recrée pas
-      if(mine0&&mine0.n&&mine0.q&&!(PSEUDO&&PQ)&&!syncDone){PSEUDO=clean(mine0.n);PQ=mine0.q;ls.set('aslm-pseudo',PSEUDO);ls.set('aslm-q',PQ);closeWelcome()}
-      else if(PSEUDO&&PQ&&state==='on'&&!sn.metadata.fromCache&&(!mine0||mine0.n!==PSEUDO||mine0.q!==PQ)&&!syncDone){syncDone=true;PRES[UID]={...(mine0||{r:{},c:{}}),n:PSEUDO,q:PQ};push()}
+      if(mine0&&mine0.ch===CHARTE_V&&CH!==CHARTE_V){CH=CHARTE_V;ls.set('aslm-charte',CH)}
+      if(mine0&&mine0.n&&mine0.q&&!(PSEUDO&&PQ)&&!syncDone){PSEUDO=clean(mine0.n);PQ=mine0.q;ls.set('aslm-pseudo',PSEUDO);ls.set('aslm-q',PQ);if(charteOK())closeWelcome()}
+      else if(PSEUDO&&PQ&&state==='on'&&!sn.metadata.fromCache&&(!mine0||mine0.n!==PSEUDO||mine0.q!==PQ||(CH&&mine0.ch!==CH))&&!syncDone){syncDone=true;PRES[UID]={...(mine0||{r:{},c:{}}),n:PSEUDO,q:PQ,ch:CH};push()}
       fillPres()},()=>{clearTimeout(tm);state='err';note(MSG.err);fillPres()});
     FS.collection('config').doc('annonce').onSnapshot(d=>{ANN=d.exists?d.data():null;renderAnnonce();if(ADMIN&&!$('#v-responsable').hidden&&document.activeElement!==$('#anTxt'))renderAdmin()},()=>{});
     FS.collection('config').doc('creneaux').onSnapshot(d=>{const x=d.exists?d.data():{};EXTRA={ajouts:Array.isArray(x.ajouts)?x.ajouts:[],suppr:Array.isArray(x.suppr)?x.suppr.filter(s=>typeof s==='string'):[]};buildT();renderAgenda();if(ADMIN)renderAdmin()},()=>{});

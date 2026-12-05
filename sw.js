@@ -1,7 +1,7 @@
 // Service worker : appli consultable hors ligne + réception des rappels (Firebase Cloud Messaging).
 importScripts('firebase-config.js?v=3');
-const V='aslm-v17';
-const CORE=['./','index.html','app.js?v=17','firebase-config.js?v=3','manifest.webmanifest','data.json','creneaux.json','icons/logo.png','icons/icon-192.png'];
+const V='aslm-v18';
+const CORE=['./','index.html','app.js?v=18','firebase-config.js?v=3','manifest.webmanifest','data.json','creneaux.json','icons/logo.png','icons/icon-192.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).catch(()=>{}).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

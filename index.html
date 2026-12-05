@@ -32,9 +32,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset
 </head>
 <body>
 <style>
-#welcome{position:fixed;inset:0;z-index:50;background:linear-gradient(170deg,#0b3a8c,#071f4d);color:#fff;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
+#welcome{position:fixed;inset:0;z-index:50;background:linear-gradient(170deg,#0b3a8c,#071f4d);color:#fff;overflow-y:auto;display:flex;padding:max(24px,env(safe-area-inset-top)) 20px 24px}
 #welcome[hidden]{display:none}
-.wc{width:100%;max-width:400px;text-align:center}
+.wc{width:100%;max-width:400px;text-align:center;margin:auto}
+#welcome.step2 .wl{width:72px;height:72px;margin-bottom:10px}#welcome.step2 h2{font-size:28px}
 .wl{width:120px;height:120px;border-radius:50%;background:#fff;padding:5px;box-shadow:0 0 0 5px var(--yel);margin:0 auto 16px}.wl img{width:100%;height:100%;border-radius:50%}
 .wc h2{font:800 40px/1 "Barlow Condensed",Barlow,sans-serif;margin:0 0 6px}.wc h2 span{color:var(--yel)}
 .wc>p{margin:0 0 22px;opacity:.85}
@@ -51,7 +52,18 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset
 .eqs input:focus-visible+span{outline:3px solid var(--yel);outline-offset:2px}
 #meGo{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--yel);color:#0b3a8c;font:800 22px "Barlow Condensed",Barlow,sans-serif}
 #meHint{color:#ffd0d0;font-weight:600;text-align:center;margin:12px 0 0}
-#meView[hidden],#meCancel[hidden]{display:none}#meView{display:block;margin:16px auto 0;background:none;border:0;color:#fff;text-decoration:underline;opacity:.85;min-height:44px;font-weight:600;font-size:15px}
+#meView[hidden],#meCancel[hidden]{display:none}
+#chStep[hidden],#meForm[hidden]{display:none}
+.ch{background:#fff;color:#0c1528;border-radius:16px;padding:16px 16px 6px;text-align:left;max-height:52vh;overflow-y:auto;font-size:15px;line-height:1.45;box-shadow:inset 0 -12px 12px -12px #0003}
+.ch .chk0{margin:0;color:#c79500;font-weight:800;font-size:12px;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.ch h3{margin:2px 0 12px;font:800 26px/1.1 "Barlow Condensed",Barlow,sans-serif;color:#0b3a8c;text-align:center}
+.ch h4{margin:16px 0 6px;font:800 17px "Barlow Condensed",Barlow,sans-serif;color:#0b3a8c;background:#e9eef8;border-left:4px solid #0b3a8c;border-radius:6px;padding:4px 8px;text-transform:uppercase;letter-spacing:.03em}
+.ch ul{list-style:none;margin:0;padding:0}.ch li{padding:6px 0;border-bottom:1px dashed #d5dbe8}
+.ch p{margin:0 0 8px}.ch .nb{background:#fff6d6;border-left:4px solid #ffc928;border-radius:6px;padding:6px 10px}
+.ch .sig{text-align:center;font-weight:700;color:#0b3a8c}.ch a{color:#0b3a8c;font-weight:700}
+.acc{display:flex;gap:10px;align-items:center;text-align:left;margin:16px 0;font-weight:700;font-size:16px}.acc input{width:24px;height:24px;flex:none;accent-color:#ffc928}
+#chGo{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--yel);color:#0b3a8c;font:800 22px "Barlow Condensed",Barlow,sans-serif}#chGo:disabled{opacity:.45}
+#chBack{display:block;margin:12px auto 0;background:none;border:0;color:#fff;opacity:.85;min-height:44px;font-weight:600}#meView{display:block;margin:16px auto 0;background:none;border:0;color:#fff;text-decoration:underline;opacity:.85;min-height:44px;font-weight:600;font-size:15px}
 #meCancel[hidden]{display:none}#meCancel{display:block;margin:12px auto 0;background:none;border:0;color:#fff;opacity:.8;min-height:44px;font-weight:600}
 </style>
 <div id="welcome" hidden>
@@ -59,6 +71,47 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset
     <div class="wl"><img src="icons/logo.png" alt="Logo ASLM Volley-ball"></div>
     <h2>ASLM <span>Volley</span></h2>
     <p>Bienvenue ! Dites-nous qui vous êtes pour répondre aux matchs, entraînements et covoiturages.</p>
+    <div id="chStep" hidden>
+      <div class="ch" tabindex="0" aria-label="Charte du club">
+        <p class="chk0">ASLM Volley-Ball</p><h3>🏐 Charte du club 🏐</h3>
+        <p>Bonjour à toutes et à tous,</p>
+        <p>Adhérer à l’ASLM Volley-Ball, ce n’est pas seulement venir jouer au volley. C’est aussi faire partie d’une association, partager des valeurs communes et contribuer au bon fonctionnement du club.</p>
+        <p class="nb">Cette charte s’applique à tous : joueurs loisirs et compétition, entraîneurs, bénévoles et membres du bureau.</p>
+        <h4>🤝 Vivre ensemble</h4><ul>
+        <li>🤝 Respecter toutes les personnes du club et autour du club : coéquipiers, adversaires, entraîneurs, arbitres, bénévoles et membres du bureau.</li>
+        <li>🚫 Refuser toute insulte, provocation, moquerie, propos discriminatoire (sexiste, raciste, homophobe…) ou forme de harcèlement.</li>
+        <li>💬 Garder des échanges respectueux et constructifs, notamment dans les groupes WhatsApp de l’ASLM.</li>
+        <li>🗣 En cas de problème ou de désaccord, en parler directement avec les personnes concernées ou avec le bureau, plutôt que de laisser la situation dégénérer dans les groupes.</li></ul>
+        <h4>🏐 Sur le terrain</h4><ul>
+        <li>🙏 Nos entraîneurs sont bénévoles et donnent de leur temps pour faire vivre les équipes. Respectons leurs consignes et leur investissement.</li>
+        <li>💪 S’investir à l’entraînement : jouer le jeu des exercices, s’entraider et permettre à chacun de progresser.</li>
+        <li>🏅 Faire preuve de fair-play, à l’entraînement comme en match.</li>
+        <li>⏰ Être à l’heure, et en tenue au début de la séance.</li>
+        <li>📲 Prévenir son entraîneur en cas d’absence, même au dernier moment. C’est un signe de respect pour toute l’équipe.</li>
+        <li>🩹 Signaler toute douleur ou gêne dès qu’elle apparaît.</li>
+        <li>👟 Porter une tenue adaptée : de bonnes chaussures de salle, et des genouillères conseillées. La tenue du club est portée lors des matchs et tournois.</li>
+        <li>🧺 Prendre soin du matériel et des installations.</li></ul>
+        <h4>📋 Compétition</h4><ul>
+        <li>🏆 S’engager en championnat implique d’être disponible pour les matchs du week-end et d’anticiper les dates du calendrier.</li>
+        <li>⚖️ Les entraîneurs bénévoles composent les équipes et gèrent le temps de jeu en accord avec les objectifs du club. Le temps de jeu ne peut donc pas toujours être égal pour tous : faisons-leur confiance.</li>
+        <li>📣 Nos supporters sont les bienvenus ! Nous comptons sur eux pour encourager dans le respect des adversaires et des arbitres.</li></ul>
+        <h4>🧭 Les engagements du club</h4><ul>
+        <li>👂 Le bureau reste à l’écoute des adhérents et répond à leurs questions.</li>
+        <li>📢 Il explique et communique clairement les décisions prises pour le club.</li>
+        <li>📅 Les entraîneurs bénévoles s’efforcent d’être ponctuels, préviennent en cas d’absence et, dans la mesure du possible, organisent leur remplacement.</li>
+        <li>⚖️ Chaque situation est traitée avec équité et bienveillance.</li></ul>
+        <h4>⚠️ Respect de la charte</h4>
+        <p>Cette charte complète les statuts et le règlement intérieur de l’ASLM Volley-Ball. L’adhésion au club vaut acceptation de la charte.</p>
+        <p>Les désaccords sont normaux et bienvenus, à condition d’être exprimés dans le respect des personnes et du fonctionnement de l’association.</p>
+        <p>En cas de comportement contraire à ces principes, le bureau échangera d’abord avec la personne concernée pour l’entendre. Si nécessaire, il pourra rappeler les règles puis prendre les mesures appropriées, conformément aux statuts et au règlement intérieur.</p>
+        <p class="nb">Notre objectif : un club où chacun peut pratiquer le volley dans de bonnes conditions, dans le respect des autres et avec plaisir.</p>
+        <p class="sig">🏐 Ensemble, faisons vivre l’esprit ASLM ! 💙💛<br><i>Le Bureau ASLM Volley-Ball</i></p>
+        <p><a href="charte-aslm.pdf" target="_blank" rel="noopener">Ouvrir la charte en PDF</a></p>
+      </div>
+      <label class="acc"><input type="checkbox" id="chOk"> J’ai lu et j’accepte la charte du club</label>
+      <button type="button" id="chGo" disabled>Valider</button>
+      <button type="button" id="chBack">← Modifier mon pseudo ou mon équipe</button>
+    </div>
     <form id="meForm" novalidate>
       <label class="t" for="meIn">Votre prénom ou pseudo</label>
       <input id="meIn" maxlength="24" autocomplete="nickname" placeholder="Ex. Julie D." required>
@@ -295,6 +348,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   </section>
 </main>
 
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
