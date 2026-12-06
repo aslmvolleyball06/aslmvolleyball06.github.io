@@ -72,7 +72,7 @@ const dup=m=>!team&&m.e===2&&m.a==='ASLM 3';
 const events=()=>{
   const ev=[];
   for(const m of M){if(!mine(m)||dup(m))continue;ev.push({d:m.d,k:'m',m})}
-  for(const t of T){if(team===4?!(t.lo||!t.q.length):(team&&t.q.length&&!t.q.includes(team)))continue;ev.push({d:t.d,k:'t',t})}
+  for(const t of T){if(team===4?!(t.lo||!t.q.length):(team&&(t.q.length?!t.q.includes(team):!!t.lo)))continue;ev.push({d:t.d,k:'t',t})}
   return ev.sort((a,b)=>a.d.localeCompare(b.d)||(a.k===b.k?0:a.k==='t'?-1:1));
 };
 const ville=m=>{for(const[k,v]of Object.entries(VILLES))if(m.a.startsWith(k))return v;return 'Alpes-Maritimes'};
@@ -166,7 +166,7 @@ function renderStats(){
   if(!live()){el.innerHTML=`<p class="empty">${state==='off'&&self.FIREBASE_CONFIG?'Chargement des présences…':'Les présences ne sont pas disponibles pour le moment.'}</p>`;return}
   const kind={};
   for(const m of M)if(!m.x&&m.d<TODAY&&mine(m))kind[mid(m)]='m';
-  for(const t of T)if(t.d<TODAY&&!t.f&&(team===4?(t.lo||!t.q.length):(!team||!t.q.length||t.q.includes(team))))kind[tid(t)]='t';
+  for(const t of T)if(t.d<TODAY&&!t.f&&(team===4?(t.lo||!t.q.length):(!team||(t.q.length?t.q.includes(team):!t.lo))))kind[tid(t)]='t';
   const rows=[];
   for(const x of Object.values(PRES)){
     let pm=0,pt=0,ab=0;
@@ -254,7 +254,7 @@ function openWelcome(edit){
   if(!edit)setTimeout(()=>$('#meIn').focus(),50);
 }
 const closeWelcome=()=>{$('#welcome').hidden=true;document.documentElement.style.overflow=''};
-const EVT=()=>{const o={};for(const m of M)if(!m.x){const id=mid(m);o[id]=derby(m)?[2,3]:[...new Set([...(o[id]||[]),m.e])]}for(const t of T)o[tid(t)]=t.q.length?(t.lo?[...t.q,4]:t.q):[];return o};
+const EVT=()=>{const o={};for(const m of M)if(!m.x){const id=mid(m);o[id]=derby(m)?[2,3]:[...new Set([...(o[id]||[]),m.e])]}for(const t of T)o[tid(t)]=t.q.length?(t.lo?[...t.q,4]:t.q):(t.lo?[4]:[]);return o};
 const myQ=()=>+(myRec().q||PQ)||0;
 const charteOK=()=>CH===CHARTE_V||myRec().ch===CHARTE_V;
 const profilOK=()=>!!(clean(myRec().n||PSEUDO)&&(myQ()||BUR)&&charteOK());
