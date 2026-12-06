@@ -216,7 +216,7 @@ document.addEventListener('click',e=>{
 const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 let FS=null,UID=null,ADMIN=false,SUPER=false,EDIT=false;
-let PRES={},state='off',writing=Promise.resolve(),ANN=null;
+let PRES={},PALL={},state='off',writing=Promise.resolve(),ANN=null;
 const CHARTE_V='2026-12-b';
 let CH=ls.get('aslm-charte')||'',CHD=ls.get('aslm-charte-d')||'',VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
@@ -227,6 +227,17 @@ const BUREAU=['Christian','Arnaud','Jeff','Odessa','Xavier','Jennifer'];
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
 const estBureau=p=>BUREAU.some(b=>norm(b)===norm(p));
 let BUR=ls.get('aslm-bureau')==='1',BURMODE=false;
+// Un même joueur ouvert sur deux navigateurs (ex. lien ouvert dans WhatsApp) : on n'affiche que sa fiche la plus récente.
+function setPres(){
+  if(SUPER){PRES={...PALL};return}
+  const best={};
+  for(const[u,x]of Object.entries(PALL)){const k=norm(x.n)?norm(x.n)+'|'+x.q:'#'+u,c=best[k];
+    if(!c||u===UID||(c!==UID&&x.tm>PALL[c].tm))best[k]=u}
+  PRES={};for(const u of Object.values(best))PRES[u]=PALL[u];
+}
+const jumeau=(p,q)=>Object.keys(PALL).find(u=>u!==UID&&norm(PALL[u].n)===norm(p)&&(q===null||PALL[u].q===q)&&Object.keys(PALL[u].r||{}).length+Object.keys(PALL[u].c||{}).length+(PALL[u].ch?1:0)>0);
+function reprendre(u){const x=PALL[u];PRES[UID]={...(PRES[UID]||{}),n:clean(x.n),q:x.q,r:{...(x.r||{})},c:{...(x.c||{})},ch:x.ch||'',chd:x.chd||''};
+  if(x.ch===CHARTE_V){CH=x.ch;CHD=x.chd||'';ls.set('aslm-charte',CH);ls.set('aslm-charte-d',CHD)}}
 const myRec=()=>PRES[UID]||{n:PSEUDO,q:PQ,b:BUR,r:{},c:{}};
 const who=u=>{const x=PRES[u]||{};const t=[TL[x.q],x.b?'Bureau':''].filter(Boolean).join(' · ');return esc(clean(x.n)||'Sans pseudo')+(t?` <small>(${t})</small>`:'')};
 const nm=ids=>ids.slice().sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[b].n),'fr')).map(who).join(', ');
@@ -397,6 +408,9 @@ const SU_ID='kreaty';
 const estSuper=p=>p.toLowerCase()===SU_ID;
 $('#meIn').addEventListener('input',()=>{$('#mePwBox').hidden=!estSuper(clean($('#meIn').value))});
 const pret=async()=>{for(let i=0;i<40&&!(FS&&UID);i++)await new Promise(r=>setTimeout(r,250));return !!(FS&&UID)};
+(()=>{const ua=navigator.userAgent||'';if(!/WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(ua))return;
+  const b=$('#inApp');b.hidden=false;
+  if(/Android/i.test(ua)){const a=$('#inAppGo');a.hidden=false;a.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}})();
 function modeBureau(on){
   BURMODE=on;$('#burBox').hidden=!on;$('#joueurBox').hidden=on;$('#eq0').hidden=!on;$('#meBur').hidden=on;
   $('#meBur').textContent='🔐 Je fais partie du bureau';$('#meHint').hidden=true;
@@ -416,12 +430,13 @@ $('#meForm').addEventListener('submit',async e=>{
     try{await FS.collection('admins').doc(UID).set({k:pw});ADMIN=true;ls.set('aslm-admin','1')}
     catch(_){h.textContent='Mot de passe du bureau incorrect.';$('#burPw').value='';$('#burPw').focus();return}
     $('#burPw').value='';h.hidden=true;BUR=true;ls.set('aslm-bureau','1');
+    {const j=jumeau(p,null);if(j&&!(PRES[UID]&&Object.keys(PRES[UID].r||{}).length))reprendre(j)}
     PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
     team=q;ls.set('aslm-team',team);modeBureau(false);
     if(!charteOK()){openCharte();return}
     finProfil();return;
   }
-  const p=clean($('#meIn').value);
+  let p=clean($('#meIn').value);
   if(!p){h.textContent='Indiquez votre prénom ou pseudo.';h.hidden=false;$('#meIn').focus();return}
   if(q<1){h.textContent='Choisissez votre équipe.';h.hidden=false;return}
   if(estBureau(p)&&!BUR&&!SUPER){h.textContent=`Le prénom « ${p} » est réservé au bureau : touchez « Je fais partie du bureau ».`;h.hidden=false;return}
@@ -429,10 +444,13 @@ $('#meForm').addEventListener('submit',async e=>{
     const pw=$('#mePw').value;if(!pw){h.textContent='Entrez le mot de passe super admin.';h.hidden=false;$('#mePw').focus();return}
     h.textContent='Vérification…';h.hidden=false;
     if(!await pret()){h.textContent='Connexion impossible pour le moment, réessayez.';return}
-    try{await FS.collection('supers').doc(UID).set({u:SU_ID,k:pw});SUPER=true;ADMIN=true;ls.set('aslm-super','1');ls.set('aslm-admin','1');$('#mePw').value='';$('#mePwBox').hidden=true}
+    try{await FS.collection('supers').doc(UID).set({u:SU_ID,k:pw});SUPER=true;setPres();ADMIN=true;ls.set('aslm-super','1');ls.set('aslm-admin','1');$('#mePw').value='';$('#mePwBox').hidden=true}
     catch(_){h.textContent='Mot de passe incorrect : ce pseudo est réservé au super admin.';$('#mePw').value='';$('#mePw').focus();return}
     h.hidden=true;
   }
+  if(!SUPER&&!(PRES[UID]&&Object.keys(PRES[UID].r||{}).length)){const j=jumeau(p,q);
+    if(j){if(confirm(`Le profil « ${clean(PALL[j].n)} · ${TL[q]} » existe déjà (ouvert depuis un autre navigateur, par exemple un lien WhatsApp).\n\nC’est bien vous ? Vos réponses et votre charte seront reprises.`)){reprendre(j);p=clean(PALL[j].n)}
+      else{h.textContent=`« ${p} » est déjà pris dans ${TL[q]} : ajoutez l’initiale de votre nom (ex. ${p} D.).`;h.hidden=false;$('#meIn').focus();return}}}
   BUR=false;ls.set('aslm-bureau','');
   PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
   team=q;ls.set('aslm-team',team);
@@ -544,10 +562,10 @@ $('#suForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!live())return;
   const u=$('#suId').value.trim(),k=$('#suPw').value;
   $('#adMsg').textContent='Vérification…';
-  try{await FS.collection('supers').doc(UID).set({u,k});SUPER=true;ADMIN=true;ls.set('aslm-super','1');ls.set('aslm-admin','1');$('#suPw').value='';$('#adMsg').textContent='Super admin connecté.';renderAdmin();renderAgenda()}
+  try{await FS.collection('supers').doc(UID).set({u,k});SUPER=true;setPres();ADMIN=true;ls.set('aslm-super','1');ls.set('aslm-admin','1');$('#suPw').value='';$('#adMsg').textContent='Super admin connecté.';renderAdmin();renderAgenda()}
   catch(_){$('#adMsg').textContent='Identifiant ou mot de passe incorrect.'}
 });
-$('#suOut').addEventListener('click',()=>{SUPER=false;ls.set('aslm-super','');FS&&FS.collection('supers').doc(UID).delete().catch(()=>{});if(ls.get('aslm-admin')==='1'){FS.collection('admins').doc(UID).get().then(a=>{ADMIN=a.exists;if(!ADMIN)ls.set('aslm-admin','');renderAdmin();renderAgenda()}).catch(()=>{})}renderAdmin()});
+$('#suOut').addEventListener('click',()=>{SUPER=false;setPres();ls.set('aslm-super','');FS&&FS.collection('supers').doc(UID).delete().catch(()=>{});if(ls.get('aslm-admin')==='1'){FS.collection('admins').doc(UID).get().then(a=>{ADMIN=a.exists;if(!ADMIN)ls.set('aslm-admin','');renderAdmin();renderAgenda()}).catch(()=>{})}renderAdmin()});
 document.addEventListener('click',async e=>{
   if(!SUPER)return;
   const d=e.target.closest('[data-sudel]'),a=e.target.closest('[data-suans]');
@@ -636,8 +654,8 @@ $('#pushBtn').addEventListener('click',async()=>{
     state='on';note('');fillPres();
     const tm=setTimeout(()=>{if(state==='on'){state='slow';note(MSG.slow);fillPres()}},10000);
     FS.collection('pres').onSnapshot(sn=>{clearTimeout(tm);if(state==='slow'){state='on';note('')}
-      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',ch:typeof b.ch==='string'?b.ch:'',chd:typeof b.chd==='string'?b.chd:'',q:[1,2,3,4].includes(b.q)?b.q:0,b:typeof b.n==='string'&&estBureau(b.n),r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
-      PRES=o;
+      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',ch:typeof b.ch==='string'?b.ch:'',chd:typeof b.chd==='string'?b.chd:'',q:[1,2,3,4].includes(b.q)?b.q:0,b:typeof b.n==='string'&&estBureau(b.n),r:b.r,c:b.c&&typeof b.c==='object'?b.c:{},tm:b.t&&b.t.toMillis?b.t.toMillis():0}});
+      PALL=o;setPres();
       const mine0=PRES[UID];
       if(mine0)seenMine=true;else if(seenMine)syncDone=true; // fiche effacée par un admin : on ne la recrée pas
       if(mine0&&mine0.ch===CHARTE_V&&CH!==CHARTE_V){CH=CHARTE_V;ls.set('aslm-charte',CH);if(mine0.chd){CHD=mine0.chd;ls.set('aslm-charte-d',CHD)}}
@@ -647,7 +665,7 @@ $('#pushBtn').addEventListener('click',async()=>{
     FS.collection('config').doc('scores').onSnapshot(d=>{const x=d.exists?d.data():{},o={};for(const[k,v]of Object.entries(x))if(v&&typeof v==='object'&&typeof v.r==='string')o[k]={r:v.r,s:typeof v.s==='string'?v.s:'',par:typeof v.par==='string'?clean(v.par):''};SC=o;renderAgenda();renderRes()},()=>{});
     FS.collection('config').doc('annonce').onSnapshot(d=>{ANN=d.exists?d.data():null;renderAnnonce();if(ADMIN&&!$('#v-responsable').hidden&&document.activeElement!==$('#anTxt'))renderAdmin()},()=>{});
     FS.collection('config').doc('creneaux').onSnapshot(d=>{const x=d.exists?d.data():{};EXTRA={ajouts:Array.isArray(x.ajouts)?x.ajouts:[],suppr:Array.isArray(x.suppr)?x.suppr.filter(s=>typeof s==='string'):[]};buildT();renderAgenda();if(ADMIN)renderAdmin()},()=>{});
-    if(ls.get('aslm-super')==='1'){try{const a=await FS.collection('supers').doc(UID).get();SUPER=a.exists}catch(_){SUPER=false}if(!SUPER)ls.set('aslm-super','');else{ADMIN=true;renderAgenda();renderAdmin()}}
+    if(ls.get('aslm-super')==='1'){try{const a=await FS.collection('supers').doc(UID).get();SUPER=a.exists}catch(_){SUPER=false}setPres();if(!SUPER)ls.set('aslm-super','');else{ADMIN=true;renderAgenda();renderAdmin()}}
     if(!SUPER&&ls.get('aslm-admin')==='1'){try{const a=await FS.collection('admins').doc(UID).get();ADMIN=a.exists}catch(_){ADMIN=false}if(!ADMIN)ls.set('aslm-admin','');renderAgenda();renderAdmin()}
     if(PUSH)registerPush(false).catch(()=>{});
   }catch(_){state='err';note(MSG.err);fillPres()}
