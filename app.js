@@ -473,7 +473,7 @@ $('#meEdit').addEventListener('click',()=>openWelcome(true));
 function renderAnnonce(){
   const el=$('#annonce'),a=ANN;
   const ok=a&&typeof a.txt==='string'&&a.txt.trim()&&(!ISO.test(a.fin)||a.fin>=TODAY);
-  el.hidden=!ok;if(ok)el.textContent='📢 '+a.txt.trim().slice(0,400)+(typeof a.par==='string'&&a.par?'\n— '+clean(a.par):'');
+  el.hidden=!ok;if(ok)el.innerHTML=`<span class="an-i">📢</span><span class="an-t">${esc(a.txt.trim().slice(0,400))}${typeof a.par==='string'&&a.par?`<small>— ${esc(clean(a.par))}</small>`:''}</span>`;
 }
 
 // Petit message en bas de l'écran avec « Annuler »

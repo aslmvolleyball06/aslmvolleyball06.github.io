@@ -231,7 +231,13 @@ main{padding:18px 0 48px}
 .scf{margin-top:8px;padding:10px;border-radius:12px;border:1.5px dashed var(--line);display:grid;gap:8px}.sth,.srow{display:grid;grid-template-columns:28px minmax(0,1fr) 14px minmax(0,1fr) 40px;gap:6px;align-items:center}.sth{font-size:12px;color:var(--mut);font-weight:600}.sth span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}.sn{text-align:center;color:var(--mut)}.srow input::-webkit-inner-spin-button,.srow input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.srow input{-moz-appearance:textfield;appearance:textfield;font:inherit;font-size:20px;font-weight:800;text-align:center;min-height:46px;width:100%;padding:0}.srow span{text-align:center}.rm{border:0;background:none;color:var(--loss);font-size:18px;min-height:44px}.sets2{display:grid;gap:6px}.sres{margin:0;font-weight:700;font-size:14px}[data-addset][hidden]{display:none}
 .scl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;font-size:14px}.scl select{font:inherit;font-size:18px;font-weight:800;min-height:44px;width:56px;text-align:center;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}.scf input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}.scf .chk{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.lnk.ko{color:var(--loss)}
 .editbar{position:sticky;top:8px;z-index:4;display:flex;gap:10px;align-items:center;background:var(--loss);color:#fff;border-radius:14px;padding:10px 12px 10px 14px;margin:0 0 16px;font-weight:600;font-size:14px}.editbar[hidden]{display:none}.editbar button{margin-left:auto;flex:none;border:0;background:#fff;color:var(--loss);font-weight:800;border-radius:10px;min-height:40px;padding:0 14px}
-.annonce{background:var(--yel);color:#14213d;border-radius:14px;padding:12px 14px;margin:0 0 16px;font-weight:600;white-space:pre-line}
+.annonce{background:var(--yel);color:#14213d;border-radius:14px;padding:12px 14px;margin:0 0 16px;font-weight:600;white-space:pre-line;position:relative;overflow:hidden;display:flex;gap:10px;align-items:flex-start;animation:anGlow 2.4s ease-in-out infinite}
+.annonce[hidden]{display:none}.annonce .an-i{font-size:22px;line-height:1;display:inline-block;transform-origin:70% 70%;animation:anWig 2.4s ease-in-out infinite}.annonce .an-t{flex:1;position:relative;z-index:1}.annonce small{display:block;margin-top:4px;font-weight:700;opacity:.75}
+.annonce::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:55%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.95),transparent);animation:anShine 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes anShine{0%{left:-60%}55%,100%{left:120%}}
+@keyframes anWig{0%,60%,100%{transform:rotate(0) scale(1)}66%{transform:rotate(-16deg) scale(1.15)}72%{transform:rotate(14deg) scale(1.15)}78%{transform:rotate(-10deg) scale(1.1)}84%{transform:rotate(6deg)}}
+@keyframes anGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,201,40,.0)}50%{box-shadow:0 0 0 6px rgba(255,201,40,.35)}}
+@media (prefers-reduced-motion:reduce){.annonce,.annonce .an-i,.annonce::after{animation:none}}
 #push p{margin:0 0 8px}
 .acts{display:flex;gap:4px 16px;flex-wrap:wrap;margin-top:4px}.acts a,.acts button{font-size:14px;font-weight:600;color:var(--e1);background:none;border:0;padding:8px 0;min-height:40px;text-decoration:none;display:inline-flex;align-items:center}
 .eff{display:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:10px;margin-top:6px;width:fit-content}.dbon .eff:not([hidden]){display:block}
@@ -373,6 +379,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   <p class="copy">© 2026 MGI · Application ASLM Volley · Tous droits réservés</p>
 </main>
 
-<script src="app.js?v=36"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>
