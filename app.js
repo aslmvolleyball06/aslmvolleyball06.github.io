@@ -317,9 +317,10 @@ const apQui=ev=>{const k=TK(ev),o={};for(const a of APERO)o[a[0]]=[];for(const[u
 const OUVERT=new Set();
 function fillTaches(ok){
   const my=myRec();
+  const E=EVT();
   for(const el of document.querySelectorAll('.tch')){
-    const ev=el.dataset.tch,mine=apParse((my.c||{})[TK(ev)]),Q=apQui(ev),n=Object.values(Q).reduce((s,l)=>s+l.length,0);
-    const btns=ok?`<p class="cq">Qu’est-ce que vous apportez ? <small>(plusieurs choix possibles)</small></p><div class="apc">${APERO.map(([c,e,t])=>`<button type="button" data-ap="${c}" aria-pressed="${mine.codes.includes(c)}">${e} ${t}</button>`).join('')}</div>${mine.codes.includes('O')?`<div class="apo"><input data-apt maxlength="30" placeholder="Précisez (ex. chips maison)" value="${esc(mine.autre)}"><button type="button" data-aps>OK</button></div>`:''}`:'<p class="lock">👤 Présentez-vous en haut de l’agenda pour participer.</p>';
+    const ev=el.dataset.tch,can=ok&&peut(ev,E),mine=apParse((my.c||{})[TK(ev)]),Q=apQui(ev),n=Object.values(Q).reduce((s,l)=>s+l.length,0);
+    const btns=can?`<p class="cq">Qu’est-ce que vous apportez ? <small>(plusieurs choix possibles)</small></p><div class="apc">${APERO.map(([c,e,t])=>`<button type="button" data-ap="${c}" aria-pressed="${mine.codes.includes(c)}">${e} ${t}</button>`).join('')}</div>${mine.codes.includes('O')?`<div class="apo"><input data-apt maxlength="30" placeholder="Précisez (ex. chips maison)" value="${esc(mine.autre)}"><button type="button" data-aps>OK</button></div>`:''}`:ok?`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`:'<p class="lock">👤 Présentez-vous en haut de l’agenda pour participer.</p>';
     const rec=APERO.filter(([c])=>Q[c].length).map(([c,e,t])=>`<li>${e} <b>${t}</b> <small>${Q[c].length}</small> : ${c==='O'?Q[c].map(u=>{const a=apParse(PRES[u].c[TK(ev)]).autre;return who(u)+(a?` <small>(${esc(a)})</small>`:'')}).join(', '):nm(Q[c])}</li>`).join('');
     const manque=APERO.filter(([c])=>c!=='O'&&!Q[c].length).map(a=>a[2]);
     el.innerHTML=`<p class="cl">🥂 On prépare l’apéro</p>${btns}${rec?`<ul class="tks">${rec}</ul>`:'<p class="prw">Personne n’a encore rien proposé.</p>'}${n&&manque.length?`<p class="prw"><span class="ko">Personne pour</span> : ${esc(manque.join(', '))}</p>`:''}`;
@@ -328,7 +329,7 @@ function fillTaches(ok){
 const apSave=(ev,o)=>{const cur=myRec(),c={...(cur.c||{})},k=TK(ev),v=apStr(o);if(v)c[k]=v;else delete c[k];PRES[UID]={...cur,n:cur.n||PSEUDO,c};push()};
 document.addEventListener('click',e=>{
   const b=e.target.closest('.tch [data-ap],.tch [data-aps]');if(!b||state!=='on')return;if(needPseudo())return;if(!profilOK())return;
-  const el=b.closest('.tch'),ev=el.dataset.tch,o=apParse((myRec().c||{})[TK(ev)]);
+  const el=b.closest('.tch'),ev=el.dataset.tch;if(!peut(ev,EVT()))return;const o=apParse((myRec().c||{})[TK(ev)]);
   if(b.dataset.ap){const c=b.dataset.ap;o.codes=o.codes.includes(c)?o.codes.filter(x=>x!==c):[...o.codes,c].sort((x,y)=>APERO.findIndex(a=>a[0]===x)-APERO.findIndex(a=>a[0]===y));if(c==='O'&&!o.codes.includes('O'))o.autre=''}
   else o.autre=clean(el.querySelector('[data-apt]').value).slice(0,30);
   apSave(ev,o);
