@@ -50,8 +50,9 @@ function buildT(){
   if(ISO.test(J.du)&&ISO.test(J.au)){
     const sauf=new Set(J.sauf||[]),homeThu=new Set(M.filter(m=>!m.x&&m.a.startsWith('ASLM')&&pd(m.d).getDay()===4).map(m=>m.d));
     for(let dt=pd(J.du);dt<=pd(J.au);dt.setDate(dt.getDate()+7)){const d=iso(dt);if(dt.getDay()!==4||sauf.has(d))continue;
-      if(J.capron)L.push({d,g:'Capron',q:[],lo:String(J.capron)});
-      if(J.broussailles){if(!homeThu.has(d))L.push({d,g:'Broussailles',q:[1,2,3],ch:1,n:String(J.broussailles)});else{const hm=M.find(m=>!m.x&&m.d===d&&m.a.startsWith('ASLM'));L.push({d,g:'Broussailles',q:[1,2,3].filter(e=>!hm||e!==hm.e),f:1,n:`Pas d’entraînement : ${hm?hm.a:'ASLM'} joue à domicile aux Broussailles${hm&&hm.h?' à '+hm.h.replace(':','h'):''}`})}}}}
+      const hm=homeThu.has(d)?M.find(m=>!m.x&&m.d===d&&m.a.startsWith('ASLM')):null,autres=hm?[1,2,3].filter(e=>e!==hm.e):[];
+      if(J.capron)L.push({d,g:'Capron',q:autres,lo:String(J.capron),n:hm?`Broussailles pris par le match ${hm.a}${hm.h?' ('+hm.h.replace(':','h')+')':''} : ${autres.map(e=>'ASLM '+e).join(' et ')} s’entraînent à Capron`:''});
+      if(J.broussailles&&!hm)L.push({d,g:'Broussailles',q:[1,2,3],ch:1,n:String(J.broussailles)})}}
   for(const a of EXTRA.ajouts||[]){if(!a||!ISO.test(a.date))continue;
     L.push({d:a.date,g:String(a.gymnase||'').slice(0,40),q:(a.equipes||[]).map(Number).filter(n=>n>=1&&n<=3),n:a.note?String(a.note).slice(0,140):'',lo:a.loisir?'Avec l’équipe Loisir':'',h:/^\d\d:\d\d$/.test(a.heure)?a.heure:'',aj:1})}
   const del=new Set(EXTRA.suppr||[]);
@@ -253,7 +254,7 @@ function openWelcome(edit){
   if(!edit)setTimeout(()=>$('#meIn').focus(),50);
 }
 const closeWelcome=()=>{$('#welcome').hidden=true;document.documentElement.style.overflow=''};
-const EVT=()=>{const o={};for(const m of M)if(!m.x){const id=mid(m);o[id]=derby(m)?[2,3]:[...new Set([...(o[id]||[]),m.e])]}for(const t of T)o[tid(t)]=t.q.length?t.q:[];return o};
+const EVT=()=>{const o={};for(const m of M)if(!m.x){const id=mid(m);o[id]=derby(m)?[2,3]:[...new Set([...(o[id]||[]),m.e])]}for(const t of T)o[tid(t)]=t.q.length?(t.lo?[...t.q,4]:t.q):[];return o};
 const myQ=()=>+(myRec().q||PQ)||0;
 const charteOK=()=>CH===CHARTE_V||myRec().ch===CHARTE_V;
 const profilOK=()=>!!(clean(myRec().n||PSEUDO)&&(myQ()||BUR)&&charteOK());
