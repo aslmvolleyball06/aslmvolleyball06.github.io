@@ -51,7 +51,7 @@ function buildT(){
     const sauf=new Set(J.sauf||[]),homeThu=new Set(M.filter(m=>!m.x&&m.a.startsWith('ASLM')&&pd(m.d).getDay()===4).map(m=>m.d));
     for(let dt=pd(J.du);dt<=pd(J.au);dt.setDate(dt.getDate()+7)){const d=iso(dt);if(dt.getDay()!==4||sauf.has(d))continue;
       if(J.capron)L.push({d,g:'Capron',q:[],lo:String(J.capron)});
-      if(J.broussailles&&!homeThu.has(d))L.push({d,g:'Broussailles',q:[1,2,3],ch:1,n:String(J.broussailles)})}}
+      if(J.broussailles){if(!homeThu.has(d))L.push({d,g:'Broussailles',q:[1,2,3],ch:1,n:String(J.broussailles)});else{const hm=M.find(m=>!m.x&&m.d===d&&m.a.startsWith('ASLM'));L.push({d,g:'Broussailles',q:[1,2,3].filter(e=>!hm||e!==hm.e),f:1,n:`Pas d’entraînement : ${hm?hm.a:'ASLM'} joue à domicile aux Broussailles${hm&&hm.h?' à '+hm.h.replace(':','h'):''}`})}}}}
   for(const a of EXTRA.ajouts||[]){if(!a||!ISO.test(a.date))continue;
     L.push({d:a.date,g:String(a.gymnase||'').slice(0,40),q:(a.equipes||[]).map(Number).filter(n=>n>=1&&n<=3),n:a.note?String(a.note).slice(0,140):'',lo:a.loisir?'Avec l’équipe Loisir':'',h:/^\d\d:\d\d$/.test(a.heure)?a.heure:'',aj:1})}
   const del=new Set(EXTRA.suppr||[]);
@@ -117,7 +117,7 @@ const mCard=(m,up)=>{
   const acts=up&&!m.r?`<div class="acts">${m.l?`<a href="${esc(mapsUrl(m.l,ville(m)))}" target="_blank" rel="noopener">🧭 Y aller</a>`:''}<button type="button" data-ics="${esc(id)}">📅 Ajouter à mon agenda</button><button type="button" class="wa" data-wa="${esc(id)}">💬 Partager sur WhatsApp</button></div>`:'';
   const away=!dom&&!derby(m);
   return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>${derby(m)?'Derby du club':dom?'Domicile':'Extérieur'}</span><span>${m.test?'<b class="ko">MATCH DE TEST</b>':`J${m.j} · ${esc(POULE[m.e]||'')}`}</span></div>
-  <div class="t"><span class="h">${esc(m.h)}</span>${esc(m.a)} – ${esc(m.b)}${sc}</div>${m.l?`<div class="k">📍 ${esc(m.l)}</div>`:''}${acts}${clubBlock(m)}
+  <div class="t"><span class="h">${esc(m.h)}</span>${esc(m.a)} – ${esc(m.b)}${sc}</div>${m.l?`<div class="k">📍 ${esc(m.l)}${/romilly/i.test(m.l)?' (Broussailles)':''}</div>`:''}${acts}${clubBlock(m)}
   ${up&&!m.r?`<div class="eff" data-eff="${esc(id)}"${derby(m)?' data-derby="1"':''}></div>`:''}${prRow(id,up&&!m.r)}${up&&!m.r&&away?`<div class="cov" data-cov="${esc(id)}"></div>`:''}${up&&!m.r&&!away?`<div class="tch" data-tch="${esc(id)}"></div>`:''}</div>`;
 };
 const tCard=(t,up)=>`<div class="it tr" style="--c:${t.tag?'var(--loss)':t.q.length===1?col(t.q[0]):t.lo?'var(--lo)':'var(--mut)'}"><div class="k"><span>Entraînement${t.h?' · '+esc(t.h):''} · gymnase ${esc(t.g)}</span>${ADMIN&&EDIT&&up?`<button type="button" class="del" data-del="${esc(tid(t))}">Supprimer</button>`:''}</div>
