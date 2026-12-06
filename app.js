@@ -95,7 +95,7 @@ const clubBlock=m=>{
   const id=mid(m),x=SC[id],can=ADMIN&&m.d<=TODAY;if(!(x&&okScore(x.r))&&!can)return'';
   let h='';
   if(x&&okScore(x.r)){const same=m.r?m.r===x.r:null;
-    h+=`<div class="club ${same===false?'diff':same?'same':''}">📝 Score saisi par le club : <b>${esc(x.r)}</b>${x.s?` <small>(${esc(x.s)})</small>`:''}<br><small>${same===null?'⏳ En attente du résultat sur le site FFVB':same?'✅ Identique au site FFVB':`⚠️ Différent du site FFVB, qui indique ${esc(m.r)} : à vérifier !`}</small></div>`}
+    h+=`<div class="club ${same===false?'diff':same?'same':''}">📝 Score saisi par ${x.par?esc(x.par):'le club'} : <b>${esc(x.r)}</b>${x.s?` <small>(${esc(x.s)})</small>`:''}<br><small>${same===null?'⏳ En attente du résultat sur le site FFVB':same?'✅ Identique au site FFVB':`⚠️ Différent du site FFVB, qui indique ${esc(m.r)} : à vérifier !`}</small></div>`}
   if(can){
     if(SCOPEN.has(id)){
       const prev=(x&&x.s||'').split(',').map(t=>/^\s*(\d{1,2})\s*[-:]\s*(\d{1,2})\s*$/.exec(t)).filter(Boolean).map(q=>[q[1],q[2]]);
@@ -222,16 +222,20 @@ const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
 const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
 const live=()=>state==='on'||state==='slow';
 const MSG={off:'Les réponses présent / absent ne sont pas encore activées.',slow:'Présences momentanément injoignables, réessayez dans un instant.',err:'Les présences ne sont pas disponibles pour le moment.'};
-const myRec=()=>PRES[UID]||{n:PSEUDO,q:PQ,r:{},c:{}};
-const who=u=>{const x=PRES[u]||{};return esc(clean(x.n)||'Sans pseudo')+(TL[x.q]?` <small>(${TL[x.q]})</small>`:'')};
+const BUREAU=['Christian','Arnaud','Jeff','Odessa','Xavier','Jennifer'];
+const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
+const estBureau=p=>BUREAU.some(b=>norm(b)===norm(p));
+let BUR=ls.get('aslm-bureau')==='1',BURMODE=false;
+const myRec=()=>PRES[UID]||{n:PSEUDO,q:PQ,b:BUR,r:{},c:{}};
+const who=u=>{const x=PRES[u]||{};const t=[TL[x.q],x.b?'Bureau':''].filter(Boolean).join(' · ');return esc(clean(x.n)||'Sans pseudo')+(t?` <small>(${t})</small>`:'')};
 const nm=ids=>ids.slice().sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[b].n),'fr')).map(who).join(', ');
 
 function fillMe(){
-  const p=clean(myRec().n||PSEUDO),q=myRec().q||PQ;
-  const okp=!!(p&&q)&&charteOK();
+  const p=clean(myRec().n||PSEUDO),q=myRec().q||PQ,bu=BUR||myRec().b;
+  const okp=!!(p&&(q||bu))&&charteOK();
   $('#me').hidden=!(okp||VIS);$('#meShow').hidden=!okp;$('#meVis').hidden=okp||!VIS;
-  $('#meName').textContent=p+(TL[q]?' · '+TL[q]:'');
-  if(!okp&&!VIS&&$('#welcome').hidden){if(p&&q)openCharte();else openWelcome(false)}
+  $('#meName').textContent=p+(TL[q]?' · '+TL[q]:'')+(bu?' · Bureau':'');
+  if(!okp&&!VIS&&$('#welcome').hidden){if(p&&(q||bu))openCharte();else openWelcome(false)}
 }
 function openCharte(){
   $('#meForm').hidden=true;$('#chStep').hidden=false;$('#welcome').classList.add('step2');$('#chOk').checked=false;$('#chGo').disabled=true;
@@ -239,6 +243,7 @@ function openCharte(){
   $('.wc>p').textContent='Dernière étape : lisez et acceptez la charte du club.';$('.ch').scrollTop=0;
 }
 function openWelcome(edit){
+  if(BURMODE)modeBureau(false);if(edit&&BUR)modeBureau(true);
   $('#meForm').hidden=false;$('#chStep').hidden=true;$('#welcome').classList.remove('step2');$('.wc>p').textContent='Bienvenue ! Dites-nous qui vous êtes pour répondre aux matchs, entraînements et covoiturages.';
   $('#meIn').value=clean(myRec().n||PSEUDO);
   const q=String(myRec().q||PQ||'');for(const r of document.querySelectorAll('input[name=eq]'))r.checked=r.value===q;
@@ -251,7 +256,7 @@ const closeWelcome=()=>{$('#welcome').hidden=true;document.documentElement.style
 const EVT=()=>{const o={};for(const m of M)if(!m.x){const id=mid(m);o[id]=derby(m)?[2,3]:[...new Set([...(o[id]||[]),m.e])]}for(const t of T)o[tid(t)]=t.q.length?t.q:[];return o};
 const myQ=()=>+(myRec().q||PQ)||0;
 const charteOK=()=>CH===CHARTE_V||myRec().ch===CHARTE_V;
-const profilOK=()=>!!(clean(myRec().n||PSEUDO)&&myQ()&&charteOK());
+const profilOK=()=>!!(clean(myRec().n||PSEUDO)&&(myQ()||BUR)&&charteOK());
 const peut=(ev,E)=>{const q=myQ(),t=E[ev];return !!q&&(!t||!t.length||t.includes(q))};
 const lbl=t=>t&&t.length?t.map(e=>TL[e]).join(', '):'';
 function fillPres(){
@@ -309,7 +314,7 @@ const push=()=>{
     note(err&&err.code==='permission-denied'?'Réponse refusée par la base : pseudo trop long ou trop de réponses.':'Réponse non enregistrée, vérifiez votre connexion puis réessayez.');
     fillPres()});
 };
-const needPseudo=()=>{if(clean(myRec().n||PSEUDO)&&(myRec().q||PQ))return false;if(!VIS)openWelcome(false);return true};
+const needPseudo=()=>{if(clean(myRec().n||PSEUDO)&&(myRec().q||PQ||BUR))return false;if(!VIS)openWelcome(false);return true};
 document.addEventListener('click',e=>{
   if(state!=='on')return;
   const b=e.target.closest('.pr button');
@@ -337,11 +342,34 @@ const SU_ID='kreaty';
 const estSuper=p=>p.toLowerCase()===SU_ID;
 $('#meIn').addEventListener('input',()=>{$('#mePwBox').hidden=!estSuper(clean($('#meIn').value))});
 const pret=async()=>{for(let i=0;i<40&&!(FS&&UID);i++)await new Promise(r=>setTimeout(r,250));return !!(FS&&UID)};
+function modeBureau(on){
+  BURMODE=on;$('#burBox').hidden=!on;$('#joueurBox').hidden=on;$('#eq0').hidden=!on;$('#meBur').hidden=on;
+  $('#meBur').textContent='🔐 Je fais partie du bureau';$('#meHint').hidden=true;
+  if(on){$('#meView').textContent='← Je suis joueur, pas du bureau';$('#burNom').value=BUREAU.find(b=>norm(b)===norm(PSEUDO))||''}
+  else{$('#meView').textContent='Juste consulter le planning';const z=document.querySelector('input[name=eq][value="0"]');if(z.checked)z.checked=false}
+}
+$('#meBur').addEventListener('click',()=>modeBureau(true));
 $('#meForm').addEventListener('submit',async e=>{
-  e.preventDefault();const p=clean($('#meIn').value),r=document.querySelector('input[name=eq]:checked'),q=r?+r.value:0;
-  const h=$('#meHint');
+  e.preventDefault();const h=$('#meHint'),r=document.querySelector('input[name=eq]:checked'),q=r?+r.value:-1;
+  if(BURMODE){
+    const p=$('#burNom').value,pw=$('#burPw').value;
+    if(!p){h.textContent='Choisissez votre nom.';h.hidden=false;return}
+    if(!pw){h.textContent='Entrez le mot de passe du bureau.';h.hidden=false;$('#burPw').focus();return}
+    if(q<0){h.textContent='Choisissez votre équipe, ou « Je ne joue pas ».';h.hidden=false;return}
+    h.textContent='Vérification…';h.hidden=false;
+    if(!await pret()){h.textContent='Connexion impossible pour le moment, réessayez.';return}
+    try{await FS.collection('admins').doc(UID).set({k:pw});ADMIN=true;ls.set('aslm-admin','1')}
+    catch(_){h.textContent='Mot de passe du bureau incorrect.';$('#burPw').value='';$('#burPw').focus();return}
+    $('#burPw').value='';h.hidden=true;BUR=true;ls.set('aslm-bureau','1');
+    PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
+    team=q;ls.set('aslm-team',team);modeBureau(false);
+    if(!charteOK()){openCharte();return}
+    finProfil();return;
+  }
+  const p=clean($('#meIn').value);
   if(!p){h.textContent='Indiquez votre prénom ou pseudo.';h.hidden=false;$('#meIn').focus();return}
-  if(!q){h.textContent='Choisissez votre équipe.';h.hidden=false;return}
+  if(q<1){h.textContent='Choisissez votre équipe.';h.hidden=false;return}
+  if(estBureau(p)&&!BUR&&!SUPER){h.textContent=`Le prénom « ${p} » est réservé au bureau : touchez « Je fais partie du bureau ».`;h.hidden=false;return}
   if(estSuper(p)&&!SUPER){
     const pw=$('#mePw').value;if(!pw){h.textContent='Entrez le mot de passe super admin.';h.hidden=false;$('#mePw').focus();return}
     h.textContent='Vérification…';h.hidden=false;
@@ -350,6 +378,7 @@ $('#meForm').addEventListener('submit',async e=>{
     catch(_){h.textContent='Mot de passe incorrect : ce pseudo est réservé au super admin.';$('#mePw').value='';$('#mePw').focus();return}
     h.hidden=true;
   }
+  BUR=false;ls.set('aslm-bureau','');
   PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
   team=q;ls.set('aslm-team',team);
   if(!charteOK()){openCharte();return}
@@ -363,7 +392,7 @@ $('#chOk').addEventListener('change',()=>{$('#chGo').disabled=!$('#chOk').checke
 $('#chGo').addEventListener('click',()=>{if(!$('#chOk').checked)return;CH=CHARTE_V;CHD=new Date().toISOString();ls.set('aslm-charte',CH);ls.set('aslm-charte-d',CHD);finProfil()});
 $('#chBack').addEventListener('click',()=>openWelcome(false));
 $('#meCancel').addEventListener('click',closeWelcome);
-$('#meView').addEventListener('click',()=>{VIS=true;ls.set('aslm-visiteur','1');closeWelcome();fillPres()});
+$('#meView').addEventListener('click',()=>{if(BURMODE){modeBureau(false);return}VIS=true;ls.set('aslm-visiteur','1');closeWelcome();fillPres()});
 $('#meJoin').addEventListener('click',()=>openWelcome(false));
 $('#meEdit').addEventListener('click',()=>openWelcome(true));
 
@@ -371,7 +400,7 @@ $('#meEdit').addEventListener('click',()=>openWelcome(true));
 function renderAnnonce(){
   const el=$('#annonce'),a=ANN;
   const ok=a&&typeof a.txt==='string'&&a.txt.trim()&&(!ISO.test(a.fin)||a.fin>=TODAY);
-  el.hidden=!ok;if(ok)el.textContent='📢 '+a.txt.trim().slice(0,400);
+  el.hidden=!ok;if(ok)el.textContent='📢 '+a.txt.trim().slice(0,400)+(typeof a.par==='string'&&a.par?'\n— '+clean(a.par):'');
 }
 
 // Petit message en bas de l'écran avec « Annuler »
@@ -404,7 +433,7 @@ $('#adForm').addEventListener('submit',async e=>{
 });
 $('#anForm').addEventListener('submit',async e=>{
   e.preventDefault();const txt=$('#anTxt').value.trim().slice(0,400),fin=$('#anFin').value;
-  try{await saveCfg('annonce',{txt,fin:ISO.test(fin)?fin:''});$('#adMsg').textContent=txt?'Annonce publiée.':'Annonce effacée.'}catch(er){adErr(er)}
+  try{await saveCfg('annonce',{txt,fin:ISO.test(fin)?fin:'',par:clean(myRec().n||PSEUDO)});$('#adMsg').textContent=txt?'Annonce publiée.':'Annonce effacée.'}catch(er){adErr(er)}
 });
 $('#anDel').addEventListener('click',async()=>{try{await saveCfg('annonce',{txt:'',fin:''});$('#anTxt').value='';$('#adMsg').textContent='Annonce effacée.'}catch(er){adErr(er)}});
 $('#ajGym').addEventListener('change',()=>{$('#ajAutre').hidden=$('#ajGym').value!=='autre'});
@@ -496,7 +525,7 @@ $('#razBtn').addEventListener('click',async()=>{
     $('#adMsg').textContent=`${sn.size} compte${sn.size>1?'s':''} effacé${sn.size>1?'s':''}. Tout le monde repart de zéro.`;
   }catch(er){adErr(er)}
 });
-$('#adOut').addEventListener('click',()=>{ADMIN=false;EDIT=false;ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
+$('#adOut').addEventListener('click',()=>{ADMIN=false;EDIT=false;if(BUR){BUR=false;ls.set('aslm-bureau','')}ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
 
 // ---------- Rappels (notifications) ----------
 const pushOK='Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window;
@@ -544,22 +573,22 @@ $('#pushBtn').addEventListener('click',async()=>{
     try{await FS.enablePersistence({synchronizeTabs:true})}catch(_){}
     const cred=await firebase.auth().signInAnonymously();UID=cred.user.uid;
     // Réinitialisation des comptes par un admin : on oublie le profil enregistré sur ce téléphone
-    const raz=v=>{EPOCH=v;if((+ls.get('aslm-epoch')||0)>=v)return;PSEUDO='';PQ=0;VIS=false;for(const k of['aslm-pseudo','aslm-q','aslm-visiteur','aslm-charte','aslm-charte-d'])ls.set(k,'');CH='';CHD='';ls.set('aslm-epoch',v);syncDone=true};
+    const raz=v=>{EPOCH=v;if((+ls.get('aslm-epoch')||0)>=v)return;PSEUDO='';PQ=0;VIS=false;for(const k of['aslm-pseudo','aslm-q','aslm-visiteur','aslm-charte','aslm-charte-d','aslm-bureau'])ls.set(k,'');CH='';CHD='';BUR=false;ls.set('aslm-epoch',v);syncDone=true};
     try{const d=await FS.collection('config').doc('reset').get();raz(d.exists?(+d.data().v||0):0)}catch(_){}
     syncDone=false;
     FS.collection('config').doc('reset').onSnapshot(d=>{const v=d.exists?(+d.data().v||0):0;if(v>(+ls.get('aslm-epoch')||0)){raz(v);fillPres()}},()=>{});
     state='on';note('');fillPres();
     const tm=setTimeout(()=>{if(state==='on'){state='slow';note(MSG.slow);fillPres()}},10000);
     FS.collection('pres').onSnapshot(sn=>{clearTimeout(tm);if(state==='slow'){state='on';note('')}
-      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',ch:typeof b.ch==='string'?b.ch:'',chd:typeof b.chd==='string'?b.chd:'',q:[1,2,3,4].includes(b.q)?b.q:0,r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
+      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',ch:typeof b.ch==='string'?b.ch:'',chd:typeof b.chd==='string'?b.chd:'',q:[1,2,3,4].includes(b.q)?b.q:0,b:typeof b.n==='string'&&estBureau(b.n),r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
       PRES=o;
       const mine0=PRES[UID];
       if(mine0)seenMine=true;else if(seenMine)syncDone=true; // fiche effacée par un admin : on ne la recrée pas
       if(mine0&&mine0.ch===CHARTE_V&&CH!==CHARTE_V){CH=CHARTE_V;ls.set('aslm-charte',CH);if(mine0.chd){CHD=mine0.chd;ls.set('aslm-charte-d',CHD)}}
-      if(mine0&&mine0.n&&mine0.q&&!(PSEUDO&&PQ)&&!syncDone){PSEUDO=clean(mine0.n);PQ=mine0.q;ls.set('aslm-pseudo',PSEUDO);ls.set('aslm-q',PQ);if(charteOK())closeWelcome()}
-      else if(PSEUDO&&PQ&&state==='on'&&!sn.metadata.fromCache&&(!mine0||mine0.n!==PSEUDO||mine0.q!==PQ||(CH&&mine0.ch!==CH))&&!syncDone){syncDone=true;PRES[UID]={...(mine0||{r:{},c:{}}),n:PSEUDO,q:PQ,ch:CH,chd:CHD};push()}
+      if(mine0&&mine0.n&&(mine0.q||mine0.b)&&!(PSEUDO&&(PQ||BUR))&&!syncDone){PSEUDO=clean(mine0.n);PQ=mine0.q;BUR=!!mine0.b&&ls.get('aslm-admin')==='1';ls.set('aslm-pseudo',PSEUDO);ls.set('aslm-q',PQ);ls.set('aslm-bureau',BUR?'1':'');if(charteOK())closeWelcome()}
+      else if(PSEUDO&&(PQ||BUR)&&state==='on'&&!sn.metadata.fromCache&&(!mine0||mine0.n!==PSEUDO||mine0.q!==PQ||(CH&&mine0.ch!==CH))&&!syncDone){syncDone=true;PRES[UID]={...(mine0||{r:{},c:{}}),n:PSEUDO,q:PQ,ch:CH,chd:CHD};push()}
       fillPres()},()=>{clearTimeout(tm);state='err';note(MSG.err);fillPres()});
-    FS.collection('config').doc('scores').onSnapshot(d=>{const x=d.exists?d.data():{},o={};for(const[k,v]of Object.entries(x))if(v&&typeof v==='object'&&typeof v.r==='string')o[k]={r:v.r,s:typeof v.s==='string'?v.s:''};SC=o;renderAgenda();renderRes()},()=>{});
+    FS.collection('config').doc('scores').onSnapshot(d=>{const x=d.exists?d.data():{},o={};for(const[k,v]of Object.entries(x))if(v&&typeof v==='object'&&typeof v.r==='string')o[k]={r:v.r,s:typeof v.s==='string'?v.s:'',par:typeof v.par==='string'?clean(v.par):''};SC=o;renderAgenda();renderRes()},()=>{});
     FS.collection('config').doc('annonce').onSnapshot(d=>{ANN=d.exists?d.data():null;renderAnnonce();if(ADMIN&&!$('#v-responsable').hidden&&document.activeElement!==$('#anTxt'))renderAdmin()},()=>{});
     FS.collection('config').doc('creneaux').onSnapshot(d=>{const x=d.exists?d.data():{};EXTRA={ajouts:Array.isArray(x.ajouts)?x.ajouts:[],suppr:Array.isArray(x.suppr)?x.suppr.filter(s=>typeof s==='string'):[]};buildT();renderAgenda();if(ADMIN)renderAdmin()},()=>{});
     if(ls.get('aslm-super')==='1'){try{const a=await FS.collection('supers').doc(UID).get();SUPER=a.exists}catch(_){SUPER=false}if(!SUPER)ls.set('aslm-super','');else{ADMIN=true;renderAgenda();renderAdmin()}}
