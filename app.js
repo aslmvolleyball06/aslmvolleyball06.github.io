@@ -114,11 +114,11 @@ const mCard=(m,up)=>{
   if(m.x)return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>Journée ${m.j}</span></div><div class="t">Exempt — pas de match cette journée</div></div>`;
   const o=out(m),dom=home(m),id=mid(m);
   const sc=m.r?`<span class="badge ${o}" style="--rc:var(--${o==='W'?'win':'loss'})">${o==='W'?'Gagné':'Perdu'} ${esc(m.r)}</span>`:'';
-  const acts=up&&!m.r?`<div class="acts">${m.l?`<a href="${esc(mapsUrl(m.l,ville(m)))}" target="_blank" rel="noopener">🧭 Y aller</a>`:''}<button type="button" data-ics="${esc(id)}">📅 Ajouter à mon agenda</button></div>`:'';
+  const acts=up&&!m.r?`<div class="acts">${m.l?`<a href="${esc(mapsUrl(m.l,ville(m)))}" target="_blank" rel="noopener">🧭 Y aller</a>`:''}<button type="button" data-ics="${esc(id)}">📅 Ajouter à mon agenda</button><button type="button" class="wa" data-wa="${esc(id)}">💬 Partager sur WhatsApp</button></div>`:'';
   const away=!dom&&!derby(m);
   return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>${derby(m)?'Derby du club':dom?'Domicile':'Extérieur'}</span><span>${m.test?'<b class="ko">MATCH DE TEST</b>':`J${m.j} · ${esc(POULE[m.e]||'')}`}</span></div>
   <div class="t"><span class="h">${esc(m.h)}</span>${esc(m.a)} – ${esc(m.b)}${sc}</div>${m.l?`<div class="k">📍 ${esc(m.l)}</div>`:''}${acts}${clubBlock(m)}
-  ${up&&!m.r?`<div class="eff" data-eff="${esc(id)}"${derby(m)?' data-derby="1"':''}></div>`:''}${prRow(id,up&&!m.r)}${up&&!m.r&&away?`<div class="cov" data-cov="${esc(id)}"></div>`:''}</div>`;
+  ${up&&!m.r?`<div class="eff" data-eff="${esc(id)}"${derby(m)?' data-derby="1"':''}></div>`:''}${prRow(id,up&&!m.r)}${up&&!m.r&&away?`<div class="cov" data-cov="${esc(id)}"></div>`:''}${up&&!m.r&&!away?`<div class="tch" data-tch="${esc(id)}"></div>`:''}</div>`;
 };
 const tCard=(t,up)=>`<div class="it tr" style="--c:${t.tag?'var(--loss)':t.q.length===1?col(t.q[0]):t.lo?'var(--lo)':'var(--mut)'}"><div class="k"><span>Entraînement${t.h?' · '+esc(t.h):''} · gymnase ${esc(t.g)}</span>${ADMIN&&EDIT&&up?`<button type="button" class="del" data-del="${esc(tid(t))}">Supprimer</button>`:''}</div>
   <div class="tags">${t.q.map(e=>`<span class="tag" style="--c:${col(e)}">Équipe ${e}</span>`).join('')}${t.lo?`<span class="tag" style="--c:var(--lo)">${esc(t.lo)}</span>`:''}${t.tag?`<span class="tag" style="--c:var(--loss)">${esc(t.tag)}</span>`:''}</div>${t.n?`<div class="t">${esc(t.n)}</div>`:''}
@@ -304,9 +304,57 @@ function fillPres(){
     if(!canC)top=bloque(ev);
     el.innerHTML=`<p class="cl">🚗 Covoiturage</p>${RV.lieu?`<p class="rdv">📍 Rendez-vous : <b>${esc(RV.lieu)}</b> <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(RV.carte||RV.lieu)}" target="_blank" rel="noopener">Voir</a></p>`:''}${top}${cars?`<ul class="cars">${cars}</ul>`:(drv||!canC?'':'<p class="prw">Pas encore d’autre conducteur.</p>')}${Ch.length?`<p class="prw"><b>Cherchent une place</b> : ${nm(Ch)}</p>`:''}`;
   }
+  fillTaches(ok);
   if(!$('#v-presences').hidden)renderStats();
   if(!$('#v-responsable').hidden)renderAdmin();
 }
+const TACHES=()=>{const t=Array.isArray(C.taches)?C.taches.filter(x=>x&&/^K\d$/.test(x.id)&&typeof x.nom==='string'):[];return t.length?t:[{id:'K1',nom:'📋 Table de marque',n:1},{id:'K2',nom:'🏁 Arbitrage',n:1},{id:'K3',nom:'🥤 Buvette',n:2},{id:'K4',nom:'🍰 Gâteaux et boissons',n:2}]};
+const TK=ev=>ev+'#k';
+function fillTaches(ok){
+  const my=myRec();
+  for(const el of document.querySelectorAll('.tch')){
+    const ev=el.dataset.tch,k=TK(ev),mv=(my.c||{})[k]||'';let vide=0;
+    const li=TACHES().map(t=>{const qui=Object.keys(PRES).filter(u=>(PRES[u].c||{})[k]===t.id),max=+t.n||1,moi=mv===t.id,plein=qui.length>=max;vide+=Math.max(0,max-qui.length);
+      return `<li><span><b>${esc(t.nom)}</b> <small>${qui.length}/${max}</small><br>${qui.length?nm(qui):'<span class="ko">À pourvoir</span>'}</span>${ok?`<button type="button" data-tk="${esc(t.id)}"${moi?' aria-pressed="true"':plein?' disabled':''}>${moi?'✓ Inscrit · retirer':plein?'Complet':'Je m’en occupe'}</button>`:''}</li>`}).join('');
+    el.innerHTML=`<p class="cl">🙋 Bénévoles du match ${vide?`<span class="ko">· ${vide} place${vide>1?'s':''} à pourvoir</span>`:'<span class="ok">· tout est couvert ✅</span>'}</p><ul class="tks">${li}</ul>${ok?'':'<p class="lock">👤 Présentez-vous en haut de l’agenda pour vous inscrire.</p>'}`;
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.tch [data-tk]');if(!b||state!=='on')return;if(needPseudo())return;if(!profilOK())return;
+  const ev=b.closest('.tch').dataset.tch,k=TK(ev),id=b.dataset.tk,cur=myRec(),c={...(cur.c||{})};
+  if(c[k]===id)delete c[k];
+  else{const t=TACHES().find(x=>x.id===id);if(!t)return;
+    const pris=Object.entries(PRES).filter(([u,x])=>u!==UID&&(x.c||{})[k]===id).length;
+    if(pris>=(+t.n||1)){note('Ce poste est déjà complet.');fillPres();return}
+    c[k]=id}
+  PRES[UID]={...cur,n:cur.n||PSEUDO,c};push();
+});
+// Partage WhatsApp
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-wa]');if(!b)return;
+  const id=b.dataset.wa,ms=M.filter(x=>!x.x&&mid(x)===id),m=ms[0];if(!m)return;
+  const dt=pd(m.d),jour=dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const L=[`🏐 *${derby(m)?'Derby du club':'ASLM '+m.e} : ${m.a} – ${m.b}*`,`📅 ${jour.charAt(0).toUpperCase()+jour.slice(1)}${m.h?' à '+m.h.replace(':','h'):''}`];
+  if(m.l)L.push(`📍 ${m.l}`);
+  if(live()){
+    const nom=u=>clean(PRES[u].n);
+    const P=Object.keys(PRES).filter(u=>/^P[123]?$/.test(PRES[u].r[id]||'')).map(nom).sort((a,b)=>a.localeCompare(b,'fr'));
+    const A=Object.keys(PRES).filter(u=>PRES[u].r[id]==='A').map(nom);
+    L.push('',`✅ Présents (${P.length}${derby(m)?'':'/'+MIN_JOUEURS}) : ${P.join(', ')||'personne pour l’instant'}`);
+    if(A.length)L.push(`❌ Absents : ${A.join(', ')}`);
+    if(!home(m)&&!derby(m)){
+      const Dr=Object.keys(PRES).filter(u=>/^D[1-4]$/.test((PRES[u].c||{})[id]||''));
+      const lib=Dr.reduce((s,u)=>s+ +PRES[u].c[id][1]-Object.values(PRES).filter(x=>(x.c||{})[id]==='V'+u).length,0);
+      const RV=(C.covoiturage||{}).lieu;
+      L.push(`🚗 Covoiturage : ${Dr.length?`${Dr.length} voiture${Dr.length>1?'s':''}, ${lib} place${lib>1?'s':''} libre${lib>1?'s':''}`:'pas encore de conducteur'}${RV?' · RDV '+RV:''}`);
+    }else{
+      const k=TK(id),manque=TACHES().map(t=>[t,(+t.n||1)-Object.values(PRES).filter(x=>(x.c||{})[k]===t.id).length]).filter(([,r])=>r>0).map(([t,r])=>t.nom.replace(/^\S+\s/,'')+((+t.n||1)>1?` (${r})`:''));
+      L.push(manque.length?`🙋 Il manque : ${manque.join(', ')}`:'🙋 Tous les postes bénévoles sont pris ✅');
+    }
+  }
+  L.push('',`👉 Répondez dans l’appli : ${location.origin}/`);
+  window.open('https://wa.me/?text='+encodeURIComponent(L.join('\n')),'_blank','noopener');
+});
 const push=()=>{
   const cur=myRec(),body={n:clean(cur.n||PSEUDO),q:+(cur.q||PQ)||0,ch:CH||cur.ch||'',chd:CHD||cur.chd||'',r:{...cur.r},c:{...(cur.c||{})},e:team};
   PRES[UID]=body;fillPres();
@@ -458,6 +506,7 @@ document.addEventListener('click',async e=>{
 });
 // ---------- Super admin ----------
 const VAL={P:'Présent',A:'Absent',P1:'Présent avec ASLM 1',P2:'Présent avec ASLM 2',P3:'Présent avec ASLM 3'};
+const tkTxt=v=>{const t=v&&TACHES().find(x=>x.id===v);return t?'🙋 '+esc(t.nom.replace(/^\S+\s/,'')):''};
 const covTxt=(v,ev)=>!v?'':/^D[1-4]$/.test(v)?`🚗 conduit (${v[1]} pl.)`:v==='C'?'🚗 cherche une place':v[0]==='V'?`🚗 passager de ${esc(clean((PRES[v.slice(1)]||{}).n)||'?')}`:'';
 function evLabels(){
   const o={};
@@ -471,18 +520,18 @@ function renderSuper(){
   $('#suPlayers').innerHTML=ids.length?ids.map(u=>{const x=PRES[u];const n=Object.keys(x.r||{}).length+Object.keys(x.c||{}).length;
     return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''} · ${x.ch===CHARTE_V?'✅ charte validée'+(x.chd&&!isNaN(new Date(x.chd))?' le '+new Date(x.chd).toLocaleString('fr-FR',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(' ',' à ').replace(':','h'):' (date non connue)'):'⚠️ charte non validée'}</small></span><button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
   const L=evLabels(),used=new Set();
-  for(const x of Object.values(PRES)){for(const k of Object.keys(x.r||{}))used.add(k);for(const k of Object.keys(x.c||{}))used.add(k)}
+  for(const x of Object.values(PRES)){for(const k of Object.keys(x.r||{}))used.add(k);for(const k of Object.keys(x.c||{}))used.add(k.replace(/#k$/,''))}
   const evs=[...used].filter(k=>L[k]).sort((a,b)=>L[a].d.localeCompare(L[b].d));
   const sel=$('#suEv'),cur=sel.value;
   sel.innerHTML=evs.length?evs.map(k=>`<option value="${esc(k)}">${esc(L[k].t)}</option>`).join(''):'<option value="">Aucun sondage avec des réponses</option>';
   if(evs.includes(cur))sel.value=cur;
   const ev=sel.value;
-  const rs=ev?ids.filter(u=>(PRES[u].r||{})[ev]||(PRES[u].c||{})[ev]):[];
-  $('#suAns').innerHTML=rs.length?rs.map(u=>{const x=PRES[u];return `<li><span>${who(u)} <small>· ${esc(VAL[(x.r||{})[ev]]||'')} ${covTxt((x.c||{})[ev],ev)}</small></span><button type="button" data-suans="${esc(u)}">Retirer</button></li>`}).join(''):'';
+  const rs=ev?ids.filter(u=>(PRES[u].r||{})[ev]||(PRES[u].c||{})[ev]||(PRES[u].c||{})[ev+'#k']):[];
+  $('#suAns').innerHTML=rs.length?rs.map(u=>{const x=PRES[u];return `<li><span>${who(u)} <small>· ${esc(VAL[(x.r||{})[ev]]||'')} ${covTxt((x.c||{})[ev],ev)} ${tkTxt((x.c||{})[ev+'#k'])}</small></span><button type="button" data-suans="${esc(u)}">Retirer</button></li>`}).join(''):'';
   $('#suClear').hidden=!rs.length;
 }
 const savePres=(u,x)=>FS.collection('pres').doc(u).set({n:clean(x.n),q:+x.q||0,ch:x.ch||'',chd:x.chd||'',r:x.r||{},c:x.c||{},e:+x.e||0,t:firebase.firestore.FieldValue.serverTimestamp()});
-const retirer=(u,ev)=>{const x=PRES[u];if(!x)return Promise.resolve();const r={...(x.r||{})},c={...(x.c||{})};delete r[ev];delete c[ev];return savePres(u,{...x,r,c})};
+const retirer=(u,ev)=>{const x=PRES[u];if(!x)return Promise.resolve();const r={...(x.r||{})},c={...(x.c||{})};delete r[ev];delete c[ev];delete c[ev+'#k'];return savePres(u,{...x,r,c})};
 $('#suEv').addEventListener('change',renderSuper);
 $('#suForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!live())return;
@@ -507,7 +556,7 @@ document.addEventListener('click',async e=>{
 });
 $('#suClear').addEventListener('click',async()=>{
   if(!SUPER)return;const ev=$('#suEv').value;if(!ev)return;
-  const us=Object.keys(PRES).filter(u=>(PRES[u].r||{})[ev]||(PRES[u].c||{})[ev]);
+  const us=Object.keys(PRES).filter(u=>(PRES[u].r||{})[ev]||(PRES[u].c||{})[ev]||(PRES[u].c||{})[ev+'#k']);
   if(!confirm(`Vider ce sondage ?\n\n${us.length} réponse${us.length>1?'s':''} (présences et covoiturage) seront effacées définitivement.`))return;
   try{for(const u of us)await retirer(u,ev);$('#adMsg').textContent='Sondage vidé.'}catch(er){adErr(er)}
 });
