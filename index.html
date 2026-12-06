@@ -29,7 +29,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-
 .cond{font-family:"Barlow Condensed",Barlow,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*:not(.annonce):not(.an-i),*:not(.annonce)::before,*:not(.annonce)::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -378,6 +378,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   <p class="copy">© 2026 MGI · Application ASLM Volley · Tous droits réservés</p>
 </main>
 
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>
