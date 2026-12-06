@@ -6,10 +6,11 @@ service cloud.firestore {
     function isAdmin() { return signedIn() && (exists(/databases/$(database)/documents/admins/$(request.auth.uid)) || isSuper()); }
     function validPres() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['n', 'q', 'ch', 'r', 'c', 'e', 't'])
+      return d.keys().hasOnly(['n', 'q', 'ch', 'chd', 'r', 'c', 'e', 't'])
         && d.n is string && d.n.size() <= 24
         && d.r is map && d.r.size() <= 400
         && (!('ch' in d) || (d.ch is string && d.ch.size() <= 20))
+        && (!('chd' in d) || (d.chd is string && d.chd.size() <= 30))
         && (!('q' in d) || (d.q is int && d.q >= 0 && d.q <= 4))
         && (!('c' in d) || (d.c is map && d.c.size() <= 200));
     }

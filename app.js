@@ -217,7 +217,7 @@ const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script')
 let FS=null,UID=null,ADMIN=false,SUPER=false,EDIT=false;
 let PRES={},state='off',writing=Promise.resolve(),ANN=null;
 const CHARTE_V='2026-12';
-let CH=ls.get('aslm-charte')||'',VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
+let CH=ls.get('aslm-charte')||'',CHD=ls.get('aslm-charte-d')||'',VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
 const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
 const live=()=>state==='on'||state==='slow';
@@ -303,7 +303,7 @@ function fillPres(){
   if(!$('#v-responsable').hidden)renderAdmin();
 }
 const push=()=>{
-  const cur=myRec(),body={n:clean(cur.n||PSEUDO),q:+(cur.q||PQ)||0,ch:CH||cur.ch||'',r:{...cur.r},c:{...(cur.c||{})},e:team};
+  const cur=myRec(),body={n:clean(cur.n||PSEUDO),q:+(cur.q||PQ)||0,ch:CH||cur.ch||'',chd:CHD||cur.chd||'',r:{...cur.r},c:{...(cur.c||{})},e:team};
   PRES[UID]=body;fillPres();
   writing=writing.then(()=>FS.collection('pres').doc(UID).set({...body,t:firebase.firestore.FieldValue.serverTimestamp()})).catch(err=>{
     note(err&&err.code==='permission-denied'?'Réponse refusée par la base : pseudo trop long ou trop de réponses.':'Réponse non enregistrée, vérifiez votre connexion puis réessayez.');
@@ -357,10 +357,10 @@ $('#meForm').addEventListener('submit',async e=>{
 });
 function finProfil(){
   closeWelcome();render();if(SUPER){renderAdmin();note('')}
-  if(UID){PRES[UID]={...myRec(),n:PSEUDO,q:PQ,ch:CH||myRec().ch||''};push()}
+  if(UID){PRES[UID]={...myRec(),n:PSEUDO,q:PQ,ch:CH||myRec().ch||'',chd:CHD||myRec().chd||''};push()}
 }
 $('#chOk').addEventListener('change',()=>{$('#chGo').disabled=!$('#chOk').checked});
-$('#chGo').addEventListener('click',()=>{if(!$('#chOk').checked)return;CH=CHARTE_V;ls.set('aslm-charte',CH);finProfil()});
+$('#chGo').addEventListener('click',()=>{if(!$('#chOk').checked)return;CH=CHARTE_V;CHD=new Date().toISOString();ls.set('aslm-charte',CH);ls.set('aslm-charte-d',CHD);finProfil()});
 $('#chBack').addEventListener('click',()=>openWelcome(false));
 $('#meCancel').addEventListener('click',closeWelcome);
 $('#meView').addEventListener('click',()=>{VIS=true;ls.set('aslm-visiteur','1');closeWelcome();fillPres()});
@@ -440,7 +440,7 @@ function renderSuper(){
   if(!SUPER)return;
   const ids=Object.keys(PRES).sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[b].n),'fr'));
   $('#suPlayers').innerHTML=ids.length?ids.map(u=>{const x=PRES[u];const n=Object.keys(x.r||{}).length+Object.keys(x.c||{}).length;
-    return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''} · ${x.ch===CHARTE_V?'✅ charte validée':'⚠️ charte non validée'}</small></span><button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
+    return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''} · ${x.ch===CHARTE_V?'✅ charte validée'+(x.chd&&!isNaN(new Date(x.chd))?' le '+new Date(x.chd).toLocaleString('fr-FR',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(' ',' à ').replace(':','h'):' (date non connue)'):'⚠️ charte non validée'}</small></span><button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
   const L=evLabels(),used=new Set();
   for(const x of Object.values(PRES)){for(const k of Object.keys(x.r||{}))used.add(k);for(const k of Object.keys(x.c||{}))used.add(k)}
   const evs=[...used].filter(k=>L[k]).sort((a,b)=>L[a].d.localeCompare(L[b].d));
@@ -452,7 +452,7 @@ function renderSuper(){
   $('#suAns').innerHTML=rs.length?rs.map(u=>{const x=PRES[u];return `<li><span>${who(u)} <small>· ${esc(VAL[(x.r||{})[ev]]||'')} ${covTxt((x.c||{})[ev],ev)}</small></span><button type="button" data-suans="${esc(u)}">Retirer</button></li>`}).join(''):'';
   $('#suClear').hidden=!rs.length;
 }
-const savePres=(u,x)=>FS.collection('pres').doc(u).set({n:clean(x.n),q:+x.q||0,ch:x.ch||'',r:x.r||{},c:x.c||{},e:+x.e||0,t:firebase.firestore.FieldValue.serverTimestamp()});
+const savePres=(u,x)=>FS.collection('pres').doc(u).set({n:clean(x.n),q:+x.q||0,ch:x.ch||'',chd:x.chd||'',r:x.r||{},c:x.c||{},e:+x.e||0,t:firebase.firestore.FieldValue.serverTimestamp()});
 const retirer=(u,ev)=>{const x=PRES[u];if(!x)return Promise.resolve();const r={...(x.r||{})},c={...(x.c||{})};delete r[ev];delete c[ev];return savePres(u,{...x,r,c})};
 $('#suEv').addEventListener('change',renderSuper);
 $('#suForm').addEventListener('submit',async e=>{
@@ -544,20 +544,20 @@ $('#pushBtn').addEventListener('click',async()=>{
     try{await FS.enablePersistence({synchronizeTabs:true})}catch(_){}
     const cred=await firebase.auth().signInAnonymously();UID=cred.user.uid;
     // Réinitialisation des comptes par un admin : on oublie le profil enregistré sur ce téléphone
-    const raz=v=>{EPOCH=v;if((+ls.get('aslm-epoch')||0)>=v)return;PSEUDO='';PQ=0;VIS=false;for(const k of['aslm-pseudo','aslm-q','aslm-visiteur','aslm-charte'])ls.set(k,'');CH='';ls.set('aslm-epoch',v);syncDone=true};
+    const raz=v=>{EPOCH=v;if((+ls.get('aslm-epoch')||0)>=v)return;PSEUDO='';PQ=0;VIS=false;for(const k of['aslm-pseudo','aslm-q','aslm-visiteur','aslm-charte','aslm-charte-d'])ls.set(k,'');CH='';CHD='';ls.set('aslm-epoch',v);syncDone=true};
     try{const d=await FS.collection('config').doc('reset').get();raz(d.exists?(+d.data().v||0):0)}catch(_){}
     syncDone=false;
     FS.collection('config').doc('reset').onSnapshot(d=>{const v=d.exists?(+d.data().v||0):0;if(v>(+ls.get('aslm-epoch')||0)){raz(v);fillPres()}},()=>{});
     state='on';note('');fillPres();
     const tm=setTimeout(()=>{if(state==='on'){state='slow';note(MSG.slow);fillPres()}},10000);
     FS.collection('pres').onSnapshot(sn=>{clearTimeout(tm);if(state==='slow'){state='on';note('')}
-      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',ch:typeof b.ch==='string'?b.ch:'',q:[1,2,3,4].includes(b.q)?b.q:0,r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
+      const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',ch:typeof b.ch==='string'?b.ch:'',chd:typeof b.chd==='string'?b.chd:'',q:[1,2,3,4].includes(b.q)?b.q:0,r:b.r,c:b.c&&typeof b.c==='object'?b.c:{}}});
       PRES=o;
       const mine0=PRES[UID];
       if(mine0)seenMine=true;else if(seenMine)syncDone=true; // fiche effacée par un admin : on ne la recrée pas
-      if(mine0&&mine0.ch===CHARTE_V&&CH!==CHARTE_V){CH=CHARTE_V;ls.set('aslm-charte',CH)}
+      if(mine0&&mine0.ch===CHARTE_V&&CH!==CHARTE_V){CH=CHARTE_V;ls.set('aslm-charte',CH);if(mine0.chd){CHD=mine0.chd;ls.set('aslm-charte-d',CHD)}}
       if(mine0&&mine0.n&&mine0.q&&!(PSEUDO&&PQ)&&!syncDone){PSEUDO=clean(mine0.n);PQ=mine0.q;ls.set('aslm-pseudo',PSEUDO);ls.set('aslm-q',PQ);if(charteOK())closeWelcome()}
-      else if(PSEUDO&&PQ&&state==='on'&&!sn.metadata.fromCache&&(!mine0||mine0.n!==PSEUDO||mine0.q!==PQ||(CH&&mine0.ch!==CH))&&!syncDone){syncDone=true;PRES[UID]={...(mine0||{r:{},c:{}}),n:PSEUDO,q:PQ,ch:CH};push()}
+      else if(PSEUDO&&PQ&&state==='on'&&!sn.metadata.fromCache&&(!mine0||mine0.n!==PSEUDO||mine0.q!==PQ||(CH&&mine0.ch!==CH))&&!syncDone){syncDone=true;PRES[UID]={...(mine0||{r:{},c:{}}),n:PSEUDO,q:PQ,ch:CH,chd:CHD};push()}
       fillPres()},()=>{clearTimeout(tm);state='err';note(MSG.err);fillPres()});
     FS.collection('config').doc('scores').onSnapshot(d=>{const x=d.exists?d.data():{},o={};for(const[k,v]of Object.entries(x))if(v&&typeof v==='object'&&typeof v.r==='string')o[k]={r:v.r,s:typeof v.s==='string'?v.s:''};SC=o;renderAgenda();renderRes()},()=>{});
     FS.collection('config').doc('annonce').onSnapshot(d=>{ANN=d.exists?d.data():null;renderAnnonce();if(ADMIN&&!$('#v-responsable').hidden&&document.activeElement!==$('#anTxt'))renderAdmin()},()=>{});
