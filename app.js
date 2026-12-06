@@ -246,7 +246,7 @@ function fillMe(){
   const p=clean(myRec().n||PSEUDO),q=myRec().q||PQ,bu=BUR||myRec().b;
   const okp=!!(p&&(q||bu))&&charteOK();
   $('#me').hidden=!(okp||VIS);$('#meShow').hidden=!okp;$('#meVis').hidden=okp||!VIS;
-  $('#meName').textContent=p+(TL[q]?' · '+TL[q]:'')+(bu?' · Bureau':'');
+  $('#meName').textContent=p+(TL[q]?' · '+TL[q]:bu?' · Bureau':'');$('#meEdit').title=p+(TL[q]?' · '+TL[q]:'')+(bu?' · Bureau':'')+' — toucher pour modifier';
   if(!okp&&!VIS&&$('#welcome').hidden){if(p&&(q||bu))openCharte();else openWelcome(false)}
 }
 function openCharte(){
@@ -276,7 +276,7 @@ function fillPres(){
   fillMe();fillPush();
   if(!live()){if(!$('#v-responsable').hidden)renderAdmin();return}
   const my=myRec(),E=EVT(),ok=profilOK();
-  const bloque=ev=>!ok?`<p class="lock">${VIS?'👀 Mode consultation : touchez « Me présenter » en haut de l’agenda pour répondre.':'👤 Indiquez votre pseudo et votre équipe pour répondre.'}</p>`:`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`;
+  const bloque=ev=>!ok?`<p class="lock">${VIS?'👀 Mode consultation : touchez « Me présenter » en haut à droite pour répondre.':'👤 Indiquez votre pseudo et votre équipe pour répondre.'}</p>`:`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`;
   for(const el of document.querySelectorAll('.pr')){
     const ev=el.dataset.ev,P=[],A=[],can=ok&&peut(ev,E);
     if(el.dataset.ch){
@@ -331,7 +331,7 @@ function fillTaches(ok){
   const E=EVT();
   for(const el of document.querySelectorAll('.tch')){
     const ev=el.dataset.tch,can=ok&&peut(ev,E),mine=apParse((my.c||{})[TK(ev)]),Q=apQui(ev),n=Object.values(Q).reduce((s,l)=>s+l.length,0);
-    const btns=can?`<p class="cq">Qu’est-ce que vous apportez ? <small>(plusieurs choix possibles)</small></p><div class="apc">${APERO.map(([c,e,t])=>`<button type="button" data-ap="${c}" aria-pressed="${mine.codes.includes(c)}">${e} ${t}</button>`).join('')}</div>${mine.codes.includes('O')?`<div class="apo"><input data-apt maxlength="30" placeholder="Précisez (ex. chips maison)" value="${esc(mine.autre)}"><button type="button" data-aps>OK</button></div>`:''}`:ok?`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`:'<p class="lock">👤 Présentez-vous en haut de l’agenda pour participer.</p>';
+    const btns=can?`<p class="cq">Qu’est-ce que vous apportez ? <small>(plusieurs choix possibles)</small></p><div class="apc">${APERO.map(([c,e,t])=>`<button type="button" data-ap="${c}" aria-pressed="${mine.codes.includes(c)}">${e} ${t}</button>`).join('')}</div>${mine.codes.includes('O')?`<div class="apo"><input data-apt maxlength="30" placeholder="Précisez (ex. chips maison)" value="${esc(mine.autre)}"><button type="button" data-aps>OK</button></div>`:''}`:ok?`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`:'<p class="lock">👤 Présentez-vous en haut à droite pour participer.</p>';
     const rec=APERO.filter(([c])=>Q[c].length).map(([c,e,t])=>`<li>${e} <b>${t}</b> <small>${Q[c].length}</small> : ${c==='O'?Q[c].map(u=>{const a=apParse(PRES[u].c[TK(ev)]).autre;return who(u)+(a?` <small>(${esc(a)})</small>`:'')}).join(', '):nm(Q[c])}</li>`).join('');
     const manque=APERO.filter(([c])=>c!=='O'&&!Q[c].length).map(a=>a[2]);
     el.innerHTML=`<p class="cl">🥂 On prépare l’apéro</p>${btns}${rec?`<ul class="tks">${rec}</ul>`:'<p class="prw">Personne n’a encore rien proposé.</p>'}${n&&manque.length?`<p class="prw"><span class="ko">Personne pour</span> : ${esc(manque.join(', '))}</p>`:''}`;
