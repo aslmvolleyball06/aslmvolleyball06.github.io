@@ -308,27 +308,31 @@ function fillPres(){
   if(!$('#v-presences').hidden)renderStats();
   if(!$('#v-responsable').hidden)renderAdmin();
 }
-const TACHES=()=>{const t=Array.isArray(C.taches)?C.taches.filter(x=>x&&/^K\d$/.test(x.id)&&typeof x.nom==='string'):[];return t.length?t:[{id:'K1',nom:'📋 Table de marque',n:1},{id:'K2',nom:'🏁 Arbitrage',n:1},{id:'K3',nom:'🥤 Buvette',n:2},{id:'K4',nom:'🍰 Gâteaux et boissons',n:2}]};
+const APERO=[['B','🍺','Bière'],['S','🥤','Soft'],['P','🥖','Pain'],['A','🥨','Biscuits apéro'],['C','🥪','Croque-monsieur'],['G','🍰','Gâteau'],['O','✨','Autre']];
 const TK=ev=>ev+'#k';
+const apParse=v=>{v=typeof v==='string'?v:'';const k=v.indexOf('|'),codes=(k<0?v:v.slice(0,k)).split('').filter(c=>APERO.some(a=>a[0]===c));return{codes:[...new Set(codes)],autre:k<0?'':clean(v.slice(k+1)).slice(0,30)}};
+const apStr=o=>o.codes.join('')+(o.codes.includes('O')&&o.autre?'|'+o.autre:'');
+const apQui=ev=>{const k=TK(ev),o={};for(const a of APERO)o[a[0]]=[];for(const[u,x]of Object.entries(PRES)){const p=apParse((x.c||{})[k]);for(const c of p.codes)o[c].push(u)}return o};
+const OUVERT=new Set();
 function fillTaches(ok){
   const my=myRec();
   for(const el of document.querySelectorAll('.tch')){
-    const ev=el.dataset.tch,k=TK(ev),mv=(my.c||{})[k]||'';let vide=0;
-    const li=TACHES().map(t=>{const qui=Object.keys(PRES).filter(u=>(PRES[u].c||{})[k]===t.id),max=+t.n||1,moi=mv===t.id,plein=qui.length>=max;vide+=Math.max(0,max-qui.length);
-      return `<li><span><b>${esc(t.nom)}</b> <small>${qui.length}/${max}</small><br>${qui.length?nm(qui):'<span class="ko">À pourvoir</span>'}</span>${ok?`<button type="button" data-tk="${esc(t.id)}"${moi?' aria-pressed="true"':plein?' disabled':''}>${moi?'✓ Inscrit · retirer':plein?'Complet':'Je m’en occupe'}</button>`:''}</li>`}).join('');
-    el.innerHTML=`<p class="cl">🙋 Bénévoles du match ${vide?`<span class="ko">· ${vide} place${vide>1?'s':''} à pourvoir</span>`:'<span class="ok">· tout est couvert ✅</span>'}</p><ul class="tks">${li}</ul>${ok?'':'<p class="lock">👤 Présentez-vous en haut de l’agenda pour vous inscrire.</p>'}`;
+    const ev=el.dataset.tch,mine=apParse((my.c||{})[TK(ev)]),Q=apQui(ev),n=Object.values(Q).reduce((s,l)=>s+l.length,0);
+    const btns=ok?`<p class="cq">Qu’est-ce que vous apportez ? <small>(plusieurs choix possibles)</small></p><div class="apc">${APERO.map(([c,e,t])=>`<button type="button" data-ap="${c}" aria-pressed="${mine.codes.includes(c)}">${e} ${t}</button>`).join('')}</div>${mine.codes.includes('O')?`<div class="apo"><input data-apt maxlength="30" placeholder="Précisez (ex. chips maison)" value="${esc(mine.autre)}"><button type="button" data-aps>OK</button></div>`:''}`:'<p class="lock">👤 Présentez-vous en haut de l’agenda pour participer.</p>';
+    const rec=APERO.filter(([c])=>Q[c].length).map(([c,e,t])=>`<li>${e} <b>${t}</b> <small>${Q[c].length}</small> : ${c==='O'?Q[c].map(u=>{const a=apParse(PRES[u].c[TK(ev)]).autre;return who(u)+(a?` <small>(${esc(a)})</small>`:'')}).join(', '):nm(Q[c])}</li>`).join('');
+    const manque=APERO.filter(([c])=>c!=='O'&&!Q[c].length).map(a=>a[2]);
+    el.innerHTML=`<p class="cl">🥂 On prépare l’apéro</p>${btns}${rec?`<ul class="tks">${rec}</ul>`:'<p class="prw">Personne n’a encore rien proposé.</p>'}${n&&manque.length?`<p class="prw"><span class="ko">Personne pour</span> : ${esc(manque.join(', '))}</p>`:''}`;
   }
 }
+const apSave=(ev,o)=>{const cur=myRec(),c={...(cur.c||{})},k=TK(ev),v=apStr(o);if(v)c[k]=v;else delete c[k];PRES[UID]={...cur,n:cur.n||PSEUDO,c};push()};
 document.addEventListener('click',e=>{
-  const b=e.target.closest('.tch [data-tk]');if(!b||state!=='on')return;if(needPseudo())return;if(!profilOK())return;
-  const ev=b.closest('.tch').dataset.tch,k=TK(ev),id=b.dataset.tk,cur=myRec(),c={...(cur.c||{})};
-  if(c[k]===id)delete c[k];
-  else{const t=TACHES().find(x=>x.id===id);if(!t)return;
-    const pris=Object.entries(PRES).filter(([u,x])=>u!==UID&&(x.c||{})[k]===id).length;
-    if(pris>=(+t.n||1)){note('Ce poste est déjà complet.');fillPres();return}
-    c[k]=id}
-  PRES[UID]={...cur,n:cur.n||PSEUDO,c};push();
+  const b=e.target.closest('.tch [data-ap],.tch [data-aps]');if(!b||state!=='on')return;if(needPseudo())return;if(!profilOK())return;
+  const el=b.closest('.tch'),ev=el.dataset.tch,o=apParse((myRec().c||{})[TK(ev)]);
+  if(b.dataset.ap){const c=b.dataset.ap;o.codes=o.codes.includes(c)?o.codes.filter(x=>x!==c):[...o.codes,c].sort((x,y)=>APERO.findIndex(a=>a[0]===x)-APERO.findIndex(a=>a[0]===y));if(c==='O'&&!o.codes.includes('O'))o.autre=''}
+  else o.autre=clean(el.querySelector('[data-apt]').value).slice(0,30);
+  apSave(ev,o);
 });
+document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('.tch [data-apt]');if(i&&e.key==='Enter'){e.preventDefault();i.parentElement.querySelector('[data-aps]').click()}});
 // Partage WhatsApp
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-wa]');if(!b)return;
@@ -348,8 +352,9 @@ document.addEventListener('click',e=>{
       const RV=(C.covoiturage||{}).lieu;
       L.push(`🚗 Covoiturage : ${Dr.length?`${Dr.length} voiture${Dr.length>1?'s':''}, ${lib} place${lib>1?'s':''} libre${lib>1?'s':''}`:'pas encore de conducteur'}${RV?' · RDV '+RV:''}`);
     }else{
-      const k=TK(id),manque=TACHES().map(t=>[t,(+t.n||1)-Object.values(PRES).filter(x=>(x.c||{})[k]===t.id).length]).filter(([,r])=>r>0).map(([t,r])=>t.nom.replace(/^\S+\s/,'')+((+t.n||1)>1?` (${r})`:''));
-      L.push(manque.length?`🙋 Il manque : ${manque.join(', ')}`:'🙋 Tous les postes bénévoles sont pris ✅');
+      const Q=apQui(id),pris=APERO.filter(([c])=>Q[c].length).map(([c,e,t])=>`${e} ${t} (${Q[c].length})`),manque=APERO.filter(([c])=>c!=='O'&&!Q[c].length).map(a=>a[2]);
+      L.push(`🥂 Apéro : ${pris.length?pris.join(', '):'rien de prévu pour l’instant'}`);
+      if(manque.length)L.push(`🙋 Il manque : ${manque.join(', ')}`);
     }
   }
   L.push('',`👉 Répondez dans l’appli : ${location.origin}/`);
@@ -506,7 +511,7 @@ document.addEventListener('click',async e=>{
 });
 // ---------- Super admin ----------
 const VAL={P:'Présent',A:'Absent',P1:'Présent avec ASLM 1',P2:'Présent avec ASLM 2',P3:'Présent avec ASLM 3'};
-const tkTxt=v=>{const t=v&&TACHES().find(x=>x.id===v);return t?'🙋 '+esc(t.nom.replace(/^\S+\s/,'')):''};
+const tkTxt=v=>{const p=apParse(v);return p.codes.length?'🥂 '+esc(p.codes.map(c=>APERO.find(a=>a[0]===c)[2]).join(', ')+(p.autre?' ('+p.autre+')':'')):''};
 const covTxt=(v,ev)=>!v?'':/^D[1-4]$/.test(v)?`🚗 conduit (${v[1]} pl.)`:v==='C'?'🚗 cherche une place':v[0]==='V'?`🚗 passager de ${esc(clean((PRES[v.slice(1)]||{}).n)||'?')}`:'';
 function evLabels(){
   const o={};
