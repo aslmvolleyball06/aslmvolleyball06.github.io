@@ -216,7 +216,7 @@ const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 let FS=null,UID=null,ADMIN=false,SUPER=false,EDIT=false;
 let PRES={},state='off',writing=Promise.resolve(),ANN=null;
-const CHARTE_V='2026-12';
+const CHARTE_V='2026-12-b';
 let CH=ls.get('aslm-charte')||'',CHD=ls.get('aslm-charte-d')||'',VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
 const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
