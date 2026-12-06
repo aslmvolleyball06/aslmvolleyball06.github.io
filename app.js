@@ -50,8 +50,8 @@ function buildT(){
   if(ISO.test(J.du)&&ISO.test(J.au)){
     const sauf=new Set(J.sauf||[]),homeThu=new Set(M.filter(m=>!m.x&&m.a.startsWith('ASLM')&&pd(m.d).getDay()===4).map(m=>m.d));
     for(let dt=pd(J.du);dt<=pd(J.au);dt.setDate(dt.getDate()+7)){const d=iso(dt);if(dt.getDay()!==4||sauf.has(d))continue;
-      const hm=homeThu.has(d)?M.find(m=>!m.x&&m.d===d&&m.a.startsWith('ASLM')):null,autres=hm?[1,2,3].filter(e=>e!==hm.e):[];
-      if(J.capron)L.push({d,g:'Capron',q:autres,lo:String(J.capron),n:hm?`Broussailles pris par le match ${hm.a}${hm.h?' ('+hm.h.replace(':','h')+')':''} : ${autres.map(e=>'ASLM '+e).join(' et ')} s’entraînent à Capron`:''});
+      const hm=homeThu.has(d)?M.find(m=>!m.x&&m.d===d&&m.a.startsWith('ASLM')):null,jouent=new Set(M.filter(m=>!m.x&&m.d===d).map(m=>m.e)),autres=hm?[1,2,3].filter(e=>!jouent.has(e)):[];
+      if(J.capron)L.push({d,g:'Capron',q:autres,lo:String(J.capron),n:hm?`Broussailles pris par le match ${derby(hm)?hm.a+' – '+hm.b:hm.a}${hm.h?' ('+hm.h.replace(':','h')+')':''} : ${autres.length?autres.map(e=>'ASLM '+e).join(' et ')+(autres.length>1?' s’entraînent':' s’entraîne')+' à Capron':'entraînement Loisir seulement'}`:''});
       if(J.broussailles&&!hm)L.push({d,g:'Broussailles',q:[1,2,3],ch:1,n:String(J.broussailles)})}}
   for(const a of EXTRA.ajouts||[]){if(!a||!ISO.test(a.date))continue;
     L.push({d:a.date,g:String(a.gymnase||'').slice(0,40),q:(a.equipes||[]).map(Number).filter(n=>n>=1&&n<=3),n:a.note?String(a.note).slice(0,140):'',lo:a.loisir?'Avec l’équipe Loisir':'',h:/^\d\d:\d\d$/.test(a.heure)?a.heure:'',aj:1})}
