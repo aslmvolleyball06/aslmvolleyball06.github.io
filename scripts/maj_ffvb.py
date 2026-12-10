@@ -91,7 +91,7 @@ def analyser(page):
         code, d, h, a, b = c[0], c[1], c[2], c[3], c[5]
         reste = [v for v in c[6:] if v]
         mt = {"code": code, "j": journee, "d": date_iso(d), "h": h, "a": nom(a), "b": nom(b)}
-        if len(reste) >= 2 and re.fullmatch(r"\d", reste[0]) and re.fullmatch(r"\d|[FP]", reste[1]):
+        if len(reste) >= 2 and re.fullmatch(r"\d|[FP]", reste[0]) and re.fullmatch(r"\d|[FP]", reste[1]):
             x, y = reste[0], reste[1]
             sets = next((v for v in reste[2:] if ":" in v), "")
             if y in "FP":  # forfait ou pénalité : victoire 3-0 de l'équipe qui a le 3
