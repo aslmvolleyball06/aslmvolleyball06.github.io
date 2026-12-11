@@ -550,7 +550,7 @@ function renderSuper(){
   const ids=Object.keys(PRES).sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[b].n),'fr'));
   $('#suPlayers').innerHTML=ids.length?ids.map(u=>{const x=PRES[u];const n=Object.keys(x.r||{}).length+Object.keys(x.c||{}).length;
     const dbl=fichesDe(u).length-1;
-    return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''}${dbl?` · ${dbl} ancienne${dbl>1?'s':''} fiche${dbl>1?'s':''} en double`:''} · ${x.ch===CHARTE_V?'✅ charte validée'+(x.chd&&!isNaN(new Date(x.chd))?' le '+new Date(x.chd).toLocaleString('fr-FR',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(' ',' à ').replace(':','h'):' (date non connue)'):'⚠️ charte non validée'}</small></span><button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
+    return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''}${dbl?` · ${dbl} ancienne${dbl>1?'s':''} fiche${dbl>1?'s':''} en double`:''} · ${x.ch===CHARTE_V?'✅ charte validée'+(x.chd&&!isNaN(new Date(x.chd))?' le '+new Date(x.chd).toLocaleString('fr-FR',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(' ',' à ').replace(':','h'):' (date non connue)'):'⚠️ charte non validée'}</small></span>${dbl?`<button type="button" class="dbl" data-sudbl="${esc(u)}">🧹 Supprimer les doublons</button>`:''}<button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
   const L=evLabels(),used=new Set();
   for(const x of Object.values(PRES)){for(const k of Object.keys(x.r||{}))used.add(k);for(const k of Object.keys(x.c||{}))used.add(k.replace(/#k$/,''))}
   const evs=[...used].filter(k=>L[k]).sort((a,b)=>L[a].d.localeCompare(L[b].d));
@@ -575,8 +575,13 @@ $('#suForm').addEventListener('submit',async e=>{
 $('#suOut').addEventListener('click',()=>{SUPER=false;setPres();ls.set('aslm-super','');FS&&FS.collection('supers').doc(UID).delete().catch(()=>{});if(ls.get('aslm-admin')==='1'){FS.collection('admins').doc(UID).get().then(a=>{ADMIN=a.exists;if(!ADMIN)ls.set('aslm-admin','');renderAdmin();renderAgenda()}).catch(()=>{})}renderAdmin()});
 document.addEventListener('click',async e=>{
   if(!SUPER)return;
-  const d=e.target.closest('[data-sudel]'),a=e.target.closest('[data-suans]');
+  const d=e.target.closest('[data-sudel]'),a=e.target.closest('[data-suans]'),b=e.target.closest('[data-sudbl]');
   try{
+    // Doublons : on garde la fiche affichée (la plus récente) et on efface les anciennes.
+    if(b){const u=b.dataset.sudbl,n=clean((PRES[u]||{}).n)||'ce joueur',vieux=fichesDe(u).filter(v=>v!==u&&v!==UID);
+      if(!vieux.length)return;
+      if(!confirm(`Supprimer ${vieux.length} ancienne${vieux.length>1?'s':''} fiche${vieux.length>1?'s':''} de ${n} ?\n\nLa fiche la plus récente est gardée.`))return;
+      for(const v of vieux)await FS.collection('pres').doc(v).delete();$('#adMsg').textContent=`Doublons de ${n} supprimés.`}
     if(d){const u=d.dataset.sudel,n=clean((PRES[u]||{}).n)||'ce joueur';
       const fs=fichesDe(u),dbl=fs.length-1;
       if(!confirm(`Supprimer ${n} ?\n\nSon pseudo, son équipe, toutes ses réponses et ses covoiturages seront effacés définitivement.${dbl?`\n(Ses ${dbl} ancienne${dbl>1?'s':''} fiche${dbl>1?'s':''} en double aussi.)`:''}`))return;
