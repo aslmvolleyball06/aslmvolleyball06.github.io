@@ -408,6 +408,9 @@ const SU_ID='kreaty';
 const estSuper=p=>p.toLowerCase()===SU_ID;
 $('#meIn').addEventListener('input',()=>{$('#mePwBox').hidden=!estSuper(clean($('#meIn').value))});
 const pret=async()=>{for(let i=0;i<40&&!(FS&&UID);i++)await new Promise(r=>setTimeout(r,250));return !!(FS&&UID)};
+// Liste des joueurs chargée ? Sans elle, un pseudo déjà inscrit n'est pas reconnu (charte redemandée, fiche en double).
+let PCHG=false;
+const listePrete=async()=>{if(PCHG)return true;await pret();for(let i=0;i<32&&!PCHG;i++)await new Promise(r=>setTimeout(r,250));return PCHG};
 (()=>{const ua=navigator.userAgent||'';if(!/WhatsApp|FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(ua))return;
   const b=$('#inApp');b.hidden=false;
   if(/Android/i.test(ua)){const a=$('#inAppGo');a.hidden=false;a.href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end'}})();
@@ -430,7 +433,7 @@ $('#meForm').addEventListener('submit',async e=>{
     try{await FS.collection('admins').doc(UID).set({k:pw});ADMIN=true;ls.set('aslm-admin','1')}
     catch(_){h.textContent='Mot de passe du bureau incorrect.';$('#burPw').value='';$('#burPw').focus();return}
     $('#burPw').value='';h.hidden=true;BUR=true;ls.set('aslm-bureau','1');
-    {const j=jumeau(p,null);if(j&&!(PRES[UID]&&Object.keys(PRES[UID].r||{}).length))reprendre(j)}
+    await listePrete();{const j=jumeau(p,null);if(j&&!(PRES[UID]&&Object.keys(PRES[UID].r||{}).length))reprendre(j)}
     PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
     team=q;ls.set('aslm-team',team);modeBureau(false);
     if(!charteOK()){openCharte();return}
@@ -448,6 +451,7 @@ $('#meForm').addEventListener('submit',async e=>{
     catch(_){h.textContent='Mot de passe incorrect : ce pseudo est réservé au super admin.';$('#mePw').value='';$('#mePw').focus();return}
     h.hidden=true;
   }
+  if(!SUPER&&!PCHG){h.textContent='Un instant…';h.hidden=false;await listePrete();h.hidden=true}
   if(!SUPER&&!(PRES[UID]&&Object.keys(PRES[UID].r||{}).length)){const j=jumeau(p,q);
     if(j){if(confirm(`Le profil « ${clean(PALL[j].n)} · ${TL[q]} » existe déjà (ouvert depuis un autre navigateur, par exemple un lien WhatsApp).\n\nC’est bien vous ? Vos réponses et votre charte seront reprises.`)){reprendre(j);p=clean(PALL[j].n)}
       else{h.textContent=`« ${p} » est déjà pris dans ${TL[q]} : ajoutez l’initiale de votre nom (ex. ${p} D.).`;h.hidden=false;$('#meIn').focus();return}}}
@@ -655,7 +659,7 @@ $('#pushBtn').addEventListener('click',async()=>{
     const tm=setTimeout(()=>{if(state==='on'){state='slow';note(MSG.slow);fillPres()}},10000);
     FS.collection('pres').onSnapshot(sn=>{clearTimeout(tm);if(state==='slow'){state='on';note('')}
       const o={};sn.forEach(d=>{const b=d.data();if(b&&b.r&&typeof b.r==='object')o[d.id]={n:typeof b.n==='string'?b.n:'',ch:typeof b.ch==='string'?b.ch:'',chd:typeof b.chd==='string'?b.chd:'',q:[1,2,3,4].includes(b.q)?b.q:0,b:typeof b.n==='string'&&estBureau(b.n),r:b.r,c:b.c&&typeof b.c==='object'?b.c:{},tm:b.t&&b.t.toMillis?b.t.toMillis():0}});
-      PALL=o;setPres();
+      PALL=o;PCHG=true;setPres();
       const mine0=PRES[UID];
       if(mine0)seenMine=true;else if(seenMine)syncDone=true; // fiche effacée par un admin : on ne la recrée pas
       if(mine0&&mine0.ch===CHARTE_V&&CH!==CHARTE_V){CH=CHARTE_V;ls.set('aslm-charte',CH);if(mine0.chd){CHD=mine0.chd;ls.set('aslm-charte-d',CHD)}}
