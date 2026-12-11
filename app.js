@@ -320,7 +320,7 @@ function fillPres(){
   if(!$('#v-presences').hidden)renderStats();
   if(!$('#v-responsable').hidden)renderAdmin();
 }
-const APERO=[['B','🍺','Bière'],['V','🍷','Vin'],['K','🍾','Prosecco'],['S','🥤','Soft'],['P','🥖','Pain'],['A','🥨','Biscuits apéro'],['C','🥪','Croque-monsieur'],['G','🍰','Gâteau'],['M','🦆','Mousse de canard'],['O','✨','Autre']];
+const APERO=[['B','🍺','Bière'],['V','🍷','Vin'],['K','🍾','Prosecco'],['S','🥤','Soft'],['P','🥖','Pain'],['A','🥨','Biscuits apéro'],['C','🥪','Croque-monsieur'],['G','🍰','Gâteau'],['M','🦆','Mousson de canard'],['O','✨','Autre']];
 const TK=ev=>ev+'#k';
 const apParse=v=>{v=typeof v==='string'?v:'';const k=v.indexOf('|'),codes=(k<0?v:v.slice(0,k)).split('').filter(c=>APERO.some(a=>a[0]===c));return{codes:[...new Set(codes)],autre:k<0?'':clean(v.slice(k+1)).slice(0,30)}};
 const apStr=o=>o.codes.join('')+(o.codes.includes('O')&&o.autre?'|'+o.autre:'');
