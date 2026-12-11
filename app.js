@@ -227,11 +227,13 @@ const BUREAU=['Christian','Arnaud','Jeff','Odessa','Xavier','Jennifer'];
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
 const estBureau=p=>BUREAU.some(b=>norm(b)===norm(p));
 let BUR=ls.get('aslm-bureau')==='1',BURMODE=false;
-// Un même joueur ouvert sur deux navigateurs (ex. lien ouvert dans WhatsApp) : on n'affiche que sa fiche la plus récente.
+// Un même joueur ouvert sur deux navigateurs (ex. lien ouvert dans WhatsApp) : on n'affiche que sa fiche la plus récente,
+// pour tout le monde, super admin compris.
+const cle=u=>{const x=PALL[u]||{};return norm(x.n)?norm(x.n)+'|'+x.q:'#'+u};
+const fichesDe=u=>Object.keys(PALL).filter(v=>cle(v)===cle(u));
 function setPres(){
-  if(SUPER){PRES={...PALL};return}
   const best={};
-  for(const[u,x]of Object.entries(PALL)){const k=norm(x.n)?norm(x.n)+'|'+x.q:'#'+u,c=best[k];
+  for(const[u,x]of Object.entries(PALL)){const k=cle(u),c=best[k];
     if(!c||u===UID||(c!==UID&&x.tm>PALL[c].tm))best[k]=u}
   PRES={};for(const u of Object.values(best))PRES[u]=PALL[u];
 }
@@ -547,7 +549,8 @@ function renderSuper(){
   if(!SUPER)return;
   const ids=Object.keys(PRES).sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[b].n),'fr'));
   $('#suPlayers').innerHTML=ids.length?ids.map(u=>{const x=PRES[u];const n=Object.keys(x.r||{}).length+Object.keys(x.c||{}).length;
-    return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''} · ${x.ch===CHARTE_V?'✅ charte validée'+(x.chd&&!isNaN(new Date(x.chd))?' le '+new Date(x.chd).toLocaleString('fr-FR',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(' ',' à ').replace(':','h'):' (date non connue)'):'⚠️ charte non validée'}</small></span><button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
+    const dbl=fichesDe(u).length-1;
+    return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''}${dbl?` · ${dbl} ancienne${dbl>1?'s':''} fiche${dbl>1?'s':''} en double`:''} · ${x.ch===CHARTE_V?'✅ charte validée'+(x.chd&&!isNaN(new Date(x.chd))?' le '+new Date(x.chd).toLocaleString('fr-FR',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(' ',' à ').replace(':','h'):' (date non connue)'):'⚠️ charte non validée'}</small></span><button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
   const L=evLabels(),used=new Set();
   for(const x of Object.values(PRES)){for(const k of Object.keys(x.r||{}))used.add(k);for(const k of Object.keys(x.c||{}))used.add(k.replace(/#k$/,''))}
   const evs=[...used].filter(k=>L[k]).sort((a,b)=>L[a].d.localeCompare(L[b].d));
@@ -575,9 +578,10 @@ document.addEventListener('click',async e=>{
   const d=e.target.closest('[data-sudel]'),a=e.target.closest('[data-suans]');
   try{
     if(d){const u=d.dataset.sudel,n=clean((PRES[u]||{}).n)||'ce joueur';
-      if(!confirm(`Supprimer ${n} ?\n\nSon pseudo, son équipe, toutes ses réponses et ses covoiturages seront effacés définitivement.`))return;
-      if(u===UID)syncDone=true;
-      await FS.collection('pres').doc(u).delete();$('#adMsg').textContent=`${n} a été supprimé.`}
+      const fs=fichesDe(u),dbl=fs.length-1;
+      if(!confirm(`Supprimer ${n} ?\n\nSon pseudo, son équipe, toutes ses réponses et ses covoiturages seront effacés définitivement.${dbl?`\n(Ses ${dbl} ancienne${dbl>1?'s':''} fiche${dbl>1?'s':''} en double aussi.)`:''}`))return;
+      if(fs.includes(UID))syncDone=true;
+      for(const v of fs)await FS.collection('pres').doc(v).delete();$('#adMsg').textContent=`${n} a été supprimé.`}
     if(a){const u=a.dataset.suans,ev=$('#suEv').value,n=clean((PRES[u]||{}).n)||'ce joueur';
       if(!confirm(`Retirer la réponse de ${n} pour ce sondage ?`))return;
       await retirer(u,ev);$('#adMsg').textContent=`Réponse de ${n} retirée.`}
