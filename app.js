@@ -454,9 +454,9 @@ $('#meForm').addEventListener('submit',async e=>{
     h.hidden=true;
   }
   if(!SUPER&&!PCHG){h.textContent='Un instant…';h.hidden=false;await listePrete();h.hidden=true}
-  if(!SUPER&&!(PRES[UID]&&Object.keys(PRES[UID].r||{}).length)){const j=jumeau(p,q);
-    if(j){if(confirm(`Le profil « ${clean(PALL[j].n)} · ${TL[q]} » existe déjà (ouvert depuis un autre navigateur, par exemple un lien WhatsApp).\n\nC’est bien vous ? Vos réponses et votre charte seront reprises.`)){reprendre(j);p=clean(PALL[j].n)}
-      else{h.textContent=`« ${p} » est déjà pris dans ${TL[q]} : ajoutez l’initiale de votre nom (ex. ${p} D.).`;h.hidden=false;$('#meIn').focus();return}}}
+  // Même prénom dans la même équipe : interdit, on demande une lettre ou un autre pseudo (deux personnes = deux noms).
+  if(!SUPER&&Object.keys(PALL).some(u=>u!==UID&&norm(PALL[u].n)===norm(p)&&PALL[u].q===q)){
+    h.textContent=`« ${p} » existe déjà dans ${TL[q]} : ajoutez une lettre (ex. ${p} D.) ou choisissez un autre pseudo.`;h.hidden=false;$('#meIn').focus();return}
   BUR=false;ls.set('aslm-bureau','');
   PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
   team=q;ls.set('aslm-team',team);
