@@ -13,6 +13,10 @@ on:
       poules:
         description: "Poules à relire (APA = ASLM 1, HPB = ASLM 2 et 3)"
         default: "APA HPB"
+      essai_push:
+        description: "Envoyer une notification d'essai aux personnes abonnées"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,7 +45,9 @@ jobs:
           esac
 
       - name: Relire le site FFVB
-        run: python scripts/maj_ffvb.py ${{ steps.choix.outputs.poules }}
+        run: |
+          cp data.json "$RUNNER_TEMP/avant.json"
+          python scripts/maj_ffvb.py ${{ steps.choix.outputs.poules }}
 
       - name: Enregistrer
         run: |
@@ -50,3 +56,12 @@ jobs:
           git add data.json
           git commit -m "Mise à jour FFVB (${{ steps.choix.outputs.poules }})" || echo "Rien à enregistrer"
           git push
+
+      # Notification seulement s'il y a un nouveau résultat ASLM. Sans le secret, l'étape ne fait rien.
+      - name: Prévenir les abonnés
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          pip install --quiet "google-auth==2.40.3" "requests==2.32.4"
+          python scripts/notifier.py "$RUNNER_TEMP/avant.json" data.json ${{ inputs.essai_push && '--essai' || '' }}

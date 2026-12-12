@@ -110,6 +110,7 @@ const clubBlock=m=>{
   }
   return h;
 };
+const pnBox=id=>`<div class="pn" data-pn="${esc(id)}"></div>`;
 const mCard=(m,up)=>{
   const c=col(m.e);
   if(m.x)return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>Journée ${m.j}</span></div><div class="t">Exempt — pas de match cette journée</div></div>`;
@@ -119,7 +120,7 @@ const mCard=(m,up)=>{
   const away=!dom&&!derby(m);
   return `<div class="it" style="--c:${c}"><div class="k"><strong>ASLM ${m.e}</strong><span>${derby(m)?'Derby du club':dom?'Domicile':'Extérieur'}</span><span>${m.test?'<b class="ko">MATCH DE TEST</b>':`J${m.j} · ${esc(POULE[m.e]||'')}`}</span></div>
   <div class="t"><span class="h">${esc(m.h)}</span>${esc(m.a)} – ${esc(m.b)}${sc}</div>${m.l?`<div class="k">📍 ${esc(m.l)}${/romilly/i.test(m.l)?' (Broussailles)':''}</div>`:''}${acts}${clubBlock(m)}
-  ${up&&!m.r?`<div class="eff" data-eff="${esc(id)}"${derby(m)?' data-derby="1"':''}></div>`:''}${prRow(id,up&&!m.r)}${up&&!m.r&&away?`<div class="cov" data-cov="${esc(id)}"></div>`:''}${up&&!m.r&&!away?`<div class="tch" data-tch="${esc(id)}"></div>`:''}</div>`;
+  ${up&&!m.r?`<div class="eff" data-eff="${esc(id)}"${derby(m)?' data-derby="1"':''}></div>`:''}${prRow(id,up&&!m.r)}${up&&!m.r&&away?`<div class="cov" data-cov="${esc(id)}"></div>`:''}${up&&!m.r&&!away?`<div class="tch" data-tch="${esc(id)}"></div>`:''}${up&&!m.r?pnBox(id):''}</div>`;
 };
 const tCard=(t,up)=>`<div class="it tr" style="--c:${t.tag?'var(--loss)':t.q.length===1?col(t.q[0]):t.lo?'var(--lo)':'var(--mut)'}"><div class="k"><span>Entraînement${t.h?' · '+esc(t.h):''} · gymnase ${esc(t.g)}</span>${ADMIN&&EDIT&&up?`<button type="button" class="del" data-del="${esc(tid(t))}">Supprimer</button>`:''}</div>
   <div class="tags">${t.q.map(e=>`<span class="tag" style="--c:${col(e)}">Équipe ${e}</span>`).join('')}${t.lo?`<span class="tag" style="--c:var(--lo)">${esc(t.lo)}</span>`:''}${t.tag?`<span class="tag" style="--c:var(--loss)">${esc(t.tag)}</span>`:''}</div>${t.n?`<div class="t">${esc(t.n)}</div>`:''}
@@ -149,9 +150,10 @@ const renderAgenda=()=>{
 const renderRes=()=>{
   const r=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&(m.r||(SC[mid(m)]&&okScore(SC[mid(m)].r)))).sort((a,b)=>b.d.localeCompare(a.d));
   $('#resList').innerHTML=r.length?r.map(m=>{const o=out(m);if(!m.r)return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
-  <div class="it" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div><div class="t">${esc(m.a)} – ${esc(m.b)}</div>${clubBlock(m)}</div></div>`;return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
+  <div class="it" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div><div class="t">${esc(m.a)} – ${esc(m.b)}</div>${clubBlock(m)}${pnBox(mid(m))}</div></div>`;return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
   <div class="it ${o}" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
-  <div class="res"><div class="t">${esc(m.a)} – ${esc(m.b)}<span class="badge">${o==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(m.r)}</div><div class="sets">${esc(m.s)}</div></div>${clubBlock(m)}</div></div>`}).join(''):'<p class="empty">Aucun résultat.</p>';
+  <div class="res"><div class="t">${esc(m.a)} – ${esc(m.b)}<span class="badge">${o==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(m.r)}</div><div class="sets">${esc(m.s)}</div></div>${clubBlock(m)}${pnBox(mid(m))}</div></div>`}).join(''):'<p class="empty">Aucun résultat.</p>';
+  fillPronos();
 };
 const renderTables=()=>{
   const ps=team===1?[1]:team===2||team===3?[2]:[1,2];
@@ -181,10 +183,21 @@ function renderStats(){
   ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="pts">${r.pm}</td><td class="pts">${r.pt}</td><td>${r.ab}</td></tr>`).join('')}</tbody></table>`
   :'<p class="empty">Pas encore de présences enregistrées sur des dates passées.</p>';
 }
-const VIEWS=['agenda','resultats','classements','presences','responsable'];
+// Onglet « Matchs » : uniquement les matchs, des trois équipes, quelle que soit l'équipe choisie en haut
+const renderMatchs=()=>{
+  const L=M.filter(m=>!m.x&&!(derby(m)&&m.e===2)).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+  const carte=m=>{const o=derby(m)?'':out(m);return `<div class="it" style="--c:${col(m.e)}"><div class="k"><strong>${derby(m)?'Derby du club':'ASLM '+m.e}</strong><span>${derby(m)?'':home(m)?'Domicile · ':'Extérieur · '}${m.test?'<b class="ko">MATCH DE TEST</b>':`J${m.j}`}</span></div>
+  <div class="t">${m.r?'':`<span class="h">${esc(m.h)}</span>`}${esc(m.a)} – ${esc(m.b)}${m.r?`<span class="badge" style="--rc:var(--${o==='W'?'win':o==='L'?'loss':'mut'})">${o==='W'?'Gagné ':o==='L'?'Perdu ':''}${esc(m.r)}</span>`:''}</div>${m.l&&!m.r?`<div class="k">📍 ${esc(m.l)}</div>`:''}</div>`};
+  const liste=l=>{let h='',mo='';for(let i=0;i<l.length;){const d=l[i].d,dt=pd(d),t=fMon.format(dt);if(t!==mo){h+=`<h2 class="month">${t}</h2>`;mo=t}
+    const its=[];while(i<l.length&&l[i].d===d)its.push(carte(l[i++]));
+    h+=`<div class="day${d===TODAY?' today':''}"><div class="dn"><b>${dt.getDate()}</b><small>${fWd.format(dt).replace('.','')}</small></div><div class="items">${its.join('')}</div></div>`}return h};
+  const av=L.filter(m=>!m.r&&m.d>=TODAY),ap=L.filter(m=>m.r||m.d<TODAY).reverse();
+  $('#matchList').innerHTML=`<h2 class="mt">À venir (${av.length})</h2>${liste(av)||'<p class="empty">Aucun match à venir.</p>'}<h2 class="mt">Déjà joués (${ap.length})</h2>${liste(ap)||'<p class="empty">Aucun match joué.</p>'}`;
+};
+const VIEWS=['agenda','matchs','resultats','classements','presences','responsable'];
 const render=()=>{
   for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',+b.dataset.t===team);
-  renderAgenda();renderRes();renderTables();renderStats();renderAnnonce();
+  renderAgenda();renderMatchs();renderRes();renderTables();renderStats();renderAnnonce();
 };
 const route=()=>{
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'agenda';
@@ -223,7 +236,7 @@ const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
 const note=t=>{const n=$('#prNote');n.textContent=t;n.hidden=!t};
 const live=()=>state==='on'||state==='slow';
 const MSG={off:'Les réponses présent / absent ne sont pas encore activées.',slow:'Présences momentanément injoignables, réessayez dans un instant.',err:'Les présences ne sont pas disponibles pour le moment.'};
-const BUREAU=['Christian','Arnaud','Jeff','Odessa','Xavier','Jennifer'];
+const BUREAU=['Christian Brocheton','Arnaud','Jeff','Odessa','Xavier','Jennifer'];
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
 const estBureau=p=>BUREAU.some(b=>norm(b)===norm(p));
 let BUR=ls.get('aslm-bureau')==='1',BURMODE=false;
@@ -321,6 +334,7 @@ function fillPres(){
     el.innerHTML=`<p class="cl">🚗 Covoiturage</p>${RV.lieu?`<p class="rdv">📍 Rendez-vous : <b>${esc(RV.lieu)}</b> <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(RV.carte||RV.lieu)}" target="_blank" rel="noopener">Voir</a></p>`:''}${top}${cars?`<ul class="cars">${cars}</ul>`:(drv||!canC?'':'<p class="prw">Pas encore d’autre conducteur.</p>')}${Ch.length?`<p class="prw"><b>Cherchent une place</b> : ${nm(Ch)}</p>`:''}`;
   }
   fillTaches(ok);
+  fillPronos();
   if(!$('#v-presences').hidden)renderStats();
   if(!$('#v-responsable').hidden)renderAdmin();
 }
@@ -350,6 +364,63 @@ document.addEventListener('click',e=>{
   apSave(ev,o);
 });
 document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('.tch [data-apt]');if(i&&e.key==='Enter'){e.preventDefault();i.parentElement.querySelector('[data-aps]').click()}});
+// ---------- Pronos (pour le fun) : score en sets, 3 points le score exact, 1 point le bon vainqueur ----------
+// Rangés dans la fiche du joueur : c[idMatch+'#b'] = "3-1" (équipe qui reçoit en premier, comme la FFVB).
+const PK=ev=>ev+'#b';
+const pronoDe=(x,ev)=>{const v=(x.c||{})[PK(ev)];return typeof v==='string'&&/^(3-[0-2]|[0-2]-3)$/.test(v)?v:''};
+const debut=m=>new Date(m.d+'T'+(m.h||'20:00')).getTime();
+const annule=m=>/^(Forfait|Pénalité)/.test(m.s||'');
+const ptsProno=(v,r)=>v===r?3:(v[0]==='3')===(r[0]==='3')?1:0;
+const pronoTxt=(m,v)=>v[0]==='3'?`${esc(m.a)} gagne ${v}`:`${esc(m.b)} gagne 3-${v[0]}`;
+const matchDe=ev=>M.find(x=>!x.x&&mid(x)===ev);
+const POUV=new Set();
+function fillPronos(){
+  const cl=$('#pronoCl');if(!live()){cl.hidden=true;return}
+  const ok=profilOK(),my=myRec(),now=Date.now();
+  for(const el of document.querySelectorAll('.pn')){
+    const ev=el.dataset.pn,m=matchDe(ev);if(!m){el.hidden=true;continue}
+    const qui=Object.keys(PRES).filter(u=>pronoDe(PRES[u],ev)),mien=pronoDe(my,ev),ferme=!!m.r||now>=debut(m);
+    el.hidden=ferme&&!qui.length;if(el.hidden)continue;
+    let h='<p class="cl">🎯 Pronos</p>';
+    if(m.r){
+      if(annule(m))h+='<p class="prw">Forfait ou pénalité : les pronos de ce match ne comptent pas.</p>';
+      else{const g={3:[],1:[],0:[]};for(const u of qui)g[ptsProno(pronoDe(PRES[u],ev),m.r)].push(u);
+        h+=[[3,'🏆 <b>Score exact</b> (3 pts)'],[1,'👍 <b>Bon vainqueur</b> (1 pt)'],[0,'🙈 <b>Raté</b>']].filter(([p])=>g[p].length).map(([p,t])=>`<p class="prw">${t} : ${nm(g[p])}</p>`).join('')}
+    }else if(ferme){
+      const g={};for(const u of qui)(g[pronoDe(PRES[u],ev)]=g[pronoDe(PRES[u],ev)]||[]).push(u);
+      h+=Object.keys(g).sort().reverse().map(v=>`<p class="prw"><b>${pronoTxt(m,v)}</b> : ${nm(g[v])}</p>`).join('')+'<p class="prw">⏳ En attente du résultat FFVB.</p>';
+    }else{
+      if(!ok)h+='<p class="lock">👤 Présentez-vous en haut à droite pour faire un prono.</p>';
+      else if(POUV.has(ev)){
+        const lg=(eq,vs)=>`<p class="cq"><b>${esc(eq)}</b> gagne :</p><div class="prb pnb">${vs.map((v,i)=>`<button type="button" data-pv="${v}" aria-pressed="${mien===v}" aria-label="${esc(eq)} gagne 3-${i}">3-${i}</button>`).join('')}</div>`;
+        h+=lg(m.a,['3-0','3-1','3-2'])+lg(m.b,['0-3','1-3','2-3'])+`<p class="prw">3-2 : ça se joue au 5e set, en 15 points.</p><button type="button" class="lnk" data-pf>Fermer</button>${mien?'<button type="button" class="lnk ko" data-px>Retirer mon prono</button>':''}`;
+      }
+      else if(mien)h+=`<p class="cq">Votre prono : <b>${pronoTxt(m,mien)}</b> <button type="button" class="lnk" data-po>Modifier</button></p>`;
+      else h+='<div class="prb"><button type="button" data-po>Faire mon prono</button></div>';
+      if(qui.length)h+=`<p class="prw"><b>${qui.length} prono${qui.length>1?'s':''}</b> : ${nm(qui)}<br>🤫 Les scores choisis s’affichent au début du match.</p>`;
+    }
+    el.innerHTML=h;
+  }
+  // Classement : tous les matchs du club déjà joués, quelle que soit l'équipe choisie en haut
+  const joues=[...new Map(M.filter(m=>!m.x&&m.r&&!annule(m)).map(m=>[mid(m),m])).values()],T=[];
+  for(const[u,x]of Object.entries(PRES)){let p=0,ex=0,n=0;
+    for(const m of joues){const v=pronoDe(x,mid(m));if(!v)continue;const k=ptsProno(v,m.r);n++;p+=k;if(k===3)ex++}
+    if(n)T.push({u,p,ex,n})}
+  T.sort((a,b)=>b.p-a.p||b.ex-a.ex||a.n-b.n||clean(PRES[a.u].n).localeCompare(clean(PRES[b.u].n),'fr'));
+  cl.hidden=false;
+  $('#pronoList').innerHTML=T.length?`<table class="stats"><thead><tr><th>#</th><th>Joueur</th><th>Pts</th><th>Exacts</th><th>Pronos</th></tr></thead><tbody>${T.map((r,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${who(r.u)}</td><td class="pts">${r.p}</td><td>${r.ex}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>`:'<p class="prw">Pas encore de points : faites vos pronos dans l’agenda, sous chaque match à venir.</p>';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.pn button');if(!b||state!=='on')return;if(needPseudo()||!profilOK())return;
+  const ev=b.closest('.pn').dataset.pn,m=matchDe(ev);if(!m)return;
+  if(m.r||Date.now()>=debut(m)){POUV.delete(ev);fillPronos();toast('Trop tard : le match a commencé.');return}
+  if('po'in b.dataset){POUV.add(ev);fillPronos();return}
+  POUV.delete(ev);
+  if('pf'in b.dataset){fillPronos();return}
+  const cur=myRec(),c={...(cur.c||{})};
+  if('px'in b.dataset)delete c[PK(ev)];else c[PK(ev)]=b.dataset.pv;
+  PRES[UID]={...cur,n:cur.n||PSEUDO,c};push();
+});
 // Partage WhatsApp
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-wa]');if(!b)return;
@@ -568,18 +639,18 @@ function renderSuper(){
     const dbl=fichesDe(u).length-1;
     return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''}${dbl?` · ${dbl} ancienne${dbl>1?'s':''} fiche${dbl>1?'s':''} en double`:''} · ${x.ch===CHARTE_V?'✅ charte validée'+(x.chd&&!isNaN(new Date(x.chd))?' le '+new Date(x.chd).toLocaleString('fr-FR',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(' ',' à ').replace(':','h'):' (date non connue)'):'⚠️ charte non validée'}</small></span>${dbl?`<button type="button" class="dbl" data-sudbl="${esc(u)}">🧹 Supprimer les doublons</button>`:''}<button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
   const L=evLabels(),used=new Set();
-  for(const x of Object.values(PRES)){for(const k of Object.keys(x.r||{}))used.add(k);for(const k of Object.keys(x.c||{}))used.add(k.replace(/#k$/,''))}
+  for(const x of Object.values(PRES)){for(const k of Object.keys(x.r||{}))used.add(k);for(const k of Object.keys(x.c||{}))used.add(k.replace(/#[kb]$/,''))}
   const evs=[...used].filter(k=>L[k]).sort((a,b)=>L[a].d.localeCompare(L[b].d));
   const sel=$('#suEv'),cur=sel.value;
   sel.innerHTML=evs.length?evs.map(k=>`<option value="${esc(k)}">${esc(L[k].t)}</option>`).join(''):'<option value="">Aucun sondage avec des réponses</option>';
   if(evs.includes(cur))sel.value=cur;
   const ev=sel.value;
-  const rs=ev?ids.filter(u=>(PRES[u].r||{})[ev]||(PRES[u].c||{})[ev]||(PRES[u].c||{})[ev+'#k']):[];
-  $('#suAns').innerHTML=rs.length?rs.map(u=>{const x=PRES[u];return `<li><span>${who(u)} <small>· ${esc(VAL[(x.r||{})[ev]]||'')} ${covTxt((x.c||{})[ev],ev)} ${tkTxt((x.c||{})[ev+'#k'])}</small></span><button type="button" data-suans="${esc(u)}">Retirer</button></li>`}).join(''):'';
+  const rs=ev?ids.filter(u=>(PRES[u].r||{})[ev]||(PRES[u].c||{})[ev]||(PRES[u].c||{})[ev+'#k']||pronoDe(PRES[u],ev)):[];
+  $('#suAns').innerHTML=rs.length?rs.map(u=>{const x=PRES[u];return `<li><span>${who(u)} <small>· ${esc(VAL[(x.r||{})[ev]]||'')} ${covTxt((x.c||{})[ev],ev)} ${tkTxt((x.c||{})[ev+'#k'])} ${pronoDe(x,ev)?'🎯 prono':''}</small></span><button type="button" data-suans="${esc(u)}">Retirer</button></li>`}).join(''):'';
   $('#suClear').hidden=!rs.length;
 }
 const savePres=(u,x)=>FS.collection('pres').doc(u).set({n:clean(x.n),q:+x.q||0,ch:x.ch||'',chd:x.chd||'',r:x.r||{},c:x.c||{},e:+x.e||0,t:firebase.firestore.FieldValue.serverTimestamp()});
-const retirer=(u,ev)=>{const x=PRES[u];if(!x)return Promise.resolve();const r={...(x.r||{})},c={...(x.c||{})};delete r[ev];delete c[ev];delete c[ev+'#k'];return savePres(u,{...x,r,c})};
+const retirer=(u,ev)=>{const x=PRES[u];if(!x)return Promise.resolve();const r={...(x.r||{})},c={...(x.c||{})};delete r[ev];delete c[ev];delete c[ev+'#k'];delete c[ev+'#b'];return savePres(u,{...x,r,c})};
 $('#suEv').addEventListener('change',renderSuper);
 $('#suForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!live())return;
@@ -610,8 +681,8 @@ document.addEventListener('click',async e=>{
 });
 $('#suClear').addEventListener('click',async()=>{
   if(!SUPER)return;const ev=$('#suEv').value;if(!ev)return;
-  const us=Object.keys(PRES).filter(u=>(PRES[u].r||{})[ev]||(PRES[u].c||{})[ev]||(PRES[u].c||{})[ev+'#k']);
-  if(!confirm(`Vider ce sondage ?\n\n${us.length} réponse${us.length>1?'s':''} (présences et covoiturage) seront effacées définitivement.`))return;
+  const us=Object.keys(PRES).filter(u=>(PRES[u].r||{})[ev]||(PRES[u].c||{})[ev]||(PRES[u].c||{})[ev+'#k']||pronoDe(PRES[u],ev));
+  if(!confirm(`Vider ce sondage ?\n\n${us.length} réponse${us.length>1?'s':''} (présences, covoiturage, apéro et pronos) seront effacées définitivement.`))return;
   try{for(const u of us)await retirer(u,ev);$('#adMsg').textContent='Sondage vidé.'}catch(er){adErr(er)}
 });
 $('#razBtn').addEventListener('click',async()=>{
@@ -630,7 +701,7 @@ $('#razBtn').addEventListener('click',async()=>{
 });
 $('#adOut').addEventListener('click',()=>{ADMIN=false;EDIT=false;if(BUR){BUR=false;ls.set('aslm-bureau','')}ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
 
-// ---------- Rappels (notifications) ----------
+// ---------- Notification « résultats FFVB à jour » (envoyée par scripts/notifier.py) ----------
 const pushOK='Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -639,12 +710,11 @@ function fillPush(){
   const el=$('#push');const vapid=self.FIREBASE_VAPID;
   if(state!=='on'||!vapid){el.hidden=true;return}
   el.hidden=false;
-  const eq=team?'ASLM '+team:'toutes les équipes';
-  if(ios&&!standalone){$('#pushTxt').textContent='🔔 Rappels la veille des matchs et entraînements : sur iPhone, installez d’abord l’appli sur l’écran d’accueil, puis ouvrez-la depuis son icône.';$('#pushBtn').hidden=true;return}
-  if(!pushOK){$('#pushTxt').textContent='🔔 Ce navigateur ne permet pas les rappels.';$('#pushBtn').hidden=true;return}
-  if(PUSH&&Notification.permission==='granted'){$('#pushTxt').textContent=`🔔 Rappels activés pour ${eq}, la veille vers 18 h. Changez d’équipe en haut pour changer les rappels.`;$('#pushBtn').hidden=false;$('#pushBtn').textContent='Désactiver';return}
+  if(ios&&!standalone){$('#pushTxt').textContent='🔔 Être prévenu des nouveaux résultats : sur iPhone, installez d’abord l’appli sur l’écran d’accueil, puis ouvrez-la depuis son icône.';$('#pushBtn').hidden=true;return}
+  if(!pushOK){$('#pushTxt').textContent='🔔 Ce navigateur ne permet pas les notifications.';$('#pushBtn').hidden=true;return}
+  if(PUSH&&Notification.permission==='granted'){$('#pushTxt').textContent='🔔 Vous serez prévenu dès que de nouveaux résultats FFVB arrivent dans l’appli.';$('#pushBtn').hidden=false;$('#pushBtn').textContent='Désactiver';return}
   if(Notification.permission==='denied'){$('#pushTxt').textContent='🔔 Les notifications sont bloquées pour ce site : autorisez-les dans les réglages du téléphone ou du navigateur.';$('#pushBtn').hidden=true;return}
-  $('#pushTxt').textContent=`🔔 Recevez un rappel la veille de chaque match et entraînement (${eq}).`;$('#pushBtn').hidden=false;$('#pushBtn').textContent='Activer les rappels';
+  $('#pushTxt').textContent='🔔 Être prévenu quand les résultats FFVB sont à jour ?';$('#pushBtn').hidden=false;$('#pushBtn').textContent='Activer les notifications';
 }
 async function registerPush(ask){
   if(!pushOK||!self.FIREBASE_VAPID||!UID)return false;
@@ -662,7 +732,7 @@ $('#pushBtn').addEventListener('click',async()=>{
   try{
     if(PUSH&&Notification.permission==='granted'){await FS.collection('tokens').doc(UID).delete();PUSH=false;ls.set('aslm-push','')}
     else if(await registerPush(true)){PUSH=true;ls.set('aslm-push','1')}
-  }catch(_){note('Impossible d’activer les rappels sur cet appareil pour le moment.')}
+  }catch(_){note('Impossible d’activer les notifications sur cet appareil pour le moment.')}
   b.disabled=false;fillPush();
 });
 
