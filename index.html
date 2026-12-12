@@ -58,7 +58,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset
 #burBox[hidden],#joueurBox[hidden],#eq0[hidden],#meBur[hidden]{display:none}.eqs .wide{grid-column:1/-1}.burt{margin:0 0 12px;font-weight:800;font-size:20px;color:var(--yel)}select.pw{appearance:auto}
 #meBur{display:block;margin:14px auto 0;background:#ffffff1a;border:1.5px solid #ffffff55;color:#fff;border-radius:12px;min-height:46px;padding:0 16px;font-weight:700;font-size:15px}
 #inApp[hidden],#inAppGo[hidden]{display:none}#inApp{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:#fff3c4;color:#5a4300;font-size:14px;line-height:1.4;text-align:left}#inAppGo{display:block;margin-top:10px;text-align:center;background:#0b3a8c;color:#fff;border-radius:10px;padding:11px;font-weight:700;text-decoration:none}
-#meView[hidden],#meCancel[hidden]{display:none}
+#meView[hidden],#meCancel[hidden],#dejaBox[hidden]{display:none}
+#dejaBox{margin:14px 0 0;padding:14px;border-radius:14px;background:#ffffff1a;border:1.5px solid #ffc928;text-align:center}#dejaBox p{margin:0 0 12px;font-weight:700;font-size:17px;color:#fff}
+#dejaBox button{display:block;width:100%;min-height:48px;border-radius:12px;font-weight:700;font-size:16px;border:1.5px solid #ffffff55;background:none;color:#fff}#dejaBox #dejaOui{background:#fff;color:#0b3a8c;margin-bottom:8px}
+#welcome #meHint{color:#ffd0d0}
 #chStep[hidden],#meForm[hidden]{display:none}
 .ch{background:#fff;color:#0c1528;border-radius:16px;padding:16px 16px 6px;text-align:left;max-height:52vh;overflow-y:auto;font-size:15px;line-height:1.45;box-shadow:inset 0 -12px 12px -12px #0003}
 .ch .chk0{margin:0;color:#c79500;font-weight:800;font-size:12px;letter-spacing:.12em;text-transform:uppercase;text-align:center}
@@ -140,6 +143,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset
         <label id="eq0" hidden class="wide"><input type="radio" name="eq" value="0"><span style="--c:#fff"><i></i>Je ne joue pas</span></label>
       </fieldset>
       <button type="submit" id="meGo">C’est parti</button>
+      <div id="dejaBox" role="alert" hidden><p id="dejaTxt"></p><button type="button" id="dejaOui">✅ Oui, c’est moi</button><button type="button" id="dejaNon">🙋 Non, je suis une autre personne</button></div>
       <p id="meHint" hidden></p>
       <div id="inApp" hidden><b>📱 Vous êtes dans WhatsApp.</b> Pour garder votre profil, ouvrez l’appli dans Chrome ou Safari (menu ⋮ ou ⋯ → « Ouvrir dans le navigateur »), puis installez l’icône sur l’écran d’accueil.<a id="inAppGo" hidden>Ouvrir dans Chrome</a></div>
       <button type="button" id="meCancel" hidden>Annuler</button>
@@ -376,6 +380,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   <p class="copy">© 2026 MGI · Application ASLM Volley · Tous droits réservés</p>
 </main>
 
-<script src="app.js?v=46"></script>
+<script src="app.js?v=47"></script>
 </body>
 </html>
