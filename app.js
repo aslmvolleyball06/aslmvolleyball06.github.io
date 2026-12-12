@@ -712,11 +712,14 @@ function fillPush(){
   const el=$('#push');const vapid=self.FIREBASE_VAPID;
   if(state!=='on'||!vapid){el.hidden=true;return}
   el.hidden=false;
-  if(ios&&!standalone){$('#pushTxt').textContent='🔔 Être prévenu des nouveaux résultats : sur iPhone, installez d’abord l’appli sur l’écran d’accueil, puis ouvrez-la depuis son icône.';$('#pushBtn').hidden=true;return}
+  // Discret : petite ligne en haut tant que ce n'est pas activé, tout en bas de l'agenda ensuite
+  const actif=PUSH&&pushOK&&Notification.permission==='granted';
+  el.classList.toggle('fin',actif);if(actif)$('#pastList').after(el);else $('#next').before(el);
+  if(ios&&!standalone){$('#pushTxt').textContent='🔔 Pour être prévenu des résultats, ouvrez l’appli depuis l’écran d’accueil.';$('#pushBtn').hidden=true;return}
   if(!pushOK){$('#pushTxt').textContent='🔔 Ce navigateur ne permet pas les notifications.';$('#pushBtn').hidden=true;return}
-  if(PUSH&&Notification.permission==='granted'){$('#pushTxt').textContent='🔔 Vous serez prévenu dès que de nouveaux résultats FFVB arrivent dans l’appli.';$('#pushBtn').hidden=false;$('#pushBtn').textContent='Désactiver';return}
-  if(Notification.permission==='denied'){$('#pushTxt').textContent='🔔 Les notifications sont bloquées pour ce site : autorisez-les dans les réglages du téléphone ou du navigateur.';$('#pushBtn').hidden=true;return}
-  $('#pushTxt').textContent='🔔 Être prévenu quand les résultats FFVB sont à jour ?';$('#pushBtn').hidden=false;$('#pushBtn').textContent='Activer les notifications';
+  if(PUSH&&Notification.permission==='granted'){$('#pushTxt').textContent='🔔 Notifications des résultats activées';$('#pushBtn').hidden=false;$('#pushBtn').textContent='Désactiver';return}
+  if(Notification.permission==='denied'){$('#pushTxt').textContent='🔕 Notifications bloquées dans les réglages du téléphone';$('#pushBtn').hidden=true;return}
+  $('#pushTxt').textContent='🔔 Être prévenu des résultats ?';$('#pushBtn').hidden=false;$('#pushBtn').textContent='Activer';
 }
 async function registerPush(ask){
   if(!pushOK||!self.FIREBASE_VAPID||!UID)return false;
