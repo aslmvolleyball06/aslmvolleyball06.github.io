@@ -848,4 +848,36 @@ $('#editEnd').addEventListener('click',()=>{EDIT=false;renderAgenda()});
 if(location.hash==='#responsable')history.replaceState(null,'','#agenda');
 window.addEventListener('hashchange',route);
 render();route();
+
+// ---------- Actualisation automatique ----------
+// Présences, annonces et scores arrivent déjà en direct (Firebase). Ici : résultats FFVB, créneaux, nouvelle version, changement de jour.
+// Vérification au retour dans l'appli et toutes les 10 minutes ; on ne recharge jamais pendant que la personne s'en sert.
+const VER=+(/app\.js\?v=(\d+)/.exec((document.querySelector('script[src*="app.js"]')||{}).src)||[])[1]||0;
+const AUTO={vu:Date.now(),geste:0,retour:0,pret:''};
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(_){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v);return true}catch(_){return false}}};
+const occupe=()=>!$('#welcome').hidden||!$('#v-responsable').hidden||EDIT||SCOPEN.size||PEND.size||($('#toast')||{}).className==='on'||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName);
+async function chercheMaj(){
+  AUTO.vu=Date.now();
+  try{
+    const[h,d,c]=await Promise.all(['index.html','data.json','creneaux.json'].map(f=>fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.text()})));
+    const v=+(/app\.js\?v=(\d+)/.exec(h)||[])[1]||0,d2=JSON.parse(d),c2=JSON.parse(c);
+    const neuf=v>VER||iso(new Date())!==TODAY||JSON.stringify(c2)!==JSON.stringify(C)||(String(d2.verifie||'')>=String(D.verifie||'')&&JSON.stringify(d2)!==JSON.stringify(D));
+    let n=0;for(const x of v+iso(new Date())+d+c)n=(n*31+x.charCodeAt(0))|0;
+    AUTO.pret=neuf?String(n):'';
+  }catch(_){} // pas de réseau : on réessaiera
+}
+async function appliqueMaj(){
+  const fait=(ss.get('aslm-auto')||'').split(',');
+  if(!AUTO.pret||fait.includes(AUTO.pret)||document.hidden||occupe())return; // une seule fois par nouveauté : jamais de boucle
+  if(AUTO.geste>AUTO.retour&&Date.now()-AUTO.geste<3e4)return;
+  // Une réponse est en train de partir : on attend qu'elle soit enregistrée
+  if(!await Promise.race([writing.then(()=>true),new Promise(r=>setTimeout(r,3e3,false))])||occupe())return;
+  if(!ss.set('aslm-auto',[...fait.slice(-9),AUTO.pret].join(',')))return;
+  ss.set('aslm-y',String(scrollY));location.reload();
+}
+for(const t of['pointerdown','keydown','touchmove','wheel'])addEventListener(t,()=>{AUTO.geste=Date.now()},{passive:true});
+document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;AUTO.retour=Date.now();if(Date.now()-AUTO.vu>6e4)await chercheMaj();appliqueMaj()});
+setInterval(async()=>{if(document.hidden)return;if(Date.now()-AUTO.vu>=6e5)await chercheMaj();appliqueMaj()},3e4);
+// Après une actualisation automatique, on revient au même endroit de la page
+const y0=+ss.get('aslm-y')||0;if(y0){ss.set('aslm-y','');for(const ms of[0,1500])setTimeout(()=>{if(!AUTO.geste)scrollTo(0,y0)},ms)}
 })();
