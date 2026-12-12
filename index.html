@@ -29,7 +29,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-
 .cond{font-family:"Barlow Condensed",Barlow,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*:not(.annonce):not(.an-i),*:not(.annonce)::before,*:not(.annonce)::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*:not(.annonce):not(.an-i):not(.an-d),*:not(.annonce)::before,*:not(.annonce)::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -238,12 +238,15 @@ main{padding:18px 0 48px}
 .scf{margin-top:8px;padding:10px;border-radius:12px;border:1.5px dashed var(--line);display:grid;gap:8px}.sth,.srow{display:grid;grid-template-columns:28px minmax(0,1fr) 14px minmax(0,1fr) 40px;gap:6px;align-items:center}.sth{font-size:12px;color:var(--mut);font-weight:600}.sth span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}.sn{text-align:center;color:var(--mut)}.srow input::-webkit-inner-spin-button,.srow input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.srow input{-moz-appearance:textfield;appearance:textfield;font:inherit;font-size:20px;font-weight:800;text-align:center;min-height:46px;width:100%;padding:0}.srow span{text-align:center}.rm{border:0;background:none;color:var(--loss);font-size:18px;min-height:44px}.sets2{display:grid;gap:6px}.sres{margin:0;font-weight:700;font-size:14px}[data-addset][hidden]{display:none}
 .scl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600;font-size:14px}.scl select{font:inherit;font-size:18px;font-weight:800;min-height:44px;width:56px;text-align:center;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}.scf input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}.scf .chk{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.lnk.ko{color:var(--loss)}
 .editbar{position:sticky;top:8px;z-index:4;display:flex;gap:10px;align-items:center;background:var(--loss);color:#fff;border-radius:14px;padding:10px 12px 10px 14px;margin:0 0 16px;font-weight:600;font-size:14px}.editbar[hidden]{display:none}.editbar button{margin-left:auto;flex:none;border:0;background:#fff;color:var(--loss);font-weight:800;border-radius:10px;min-height:40px;padding:0 14px}
-.annonce{background:var(--yel);color:#14213d;border-radius:14px;padding:12px 14px;margin:0 0 16px;font-weight:600;white-space:pre-line;position:relative;overflow:hidden;display:flex;gap:10px;align-items:flex-start;animation:anGlow 2.4s ease-in-out infinite}
-.annonce[hidden]{display:none}.annonce .an-i{font-size:22px;line-height:1;display:inline-block;transform-origin:70% 70%;animation:anWig 2.4s ease-in-out infinite}.annonce .an-t{flex:1;position:relative;z-index:1}.annonce small{display:block;margin-top:4px;font-weight:700;opacity:.75}
-.annonce::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:55%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.95),transparent);animation:anShine 3.2s ease-in-out infinite;pointer-events:none}
-@keyframes anShine{0%{left:-60%}55%,100%{left:120%}}
+.annonce{background:var(--yel);color:#14213d;border:2px solid #e0141e;border-radius:12px;padding:7px 10px;margin:12px 0 12px;font-weight:600;line-height:1.35;display:flex;gap:8px;align-items:center;cursor:pointer;animation:anGlow 2.4s ease-in-out infinite}
+.annonce[hidden]{display:none}.annonce .an-i{font-size:18px;line-height:1;display:inline-block;transform-origin:70% 70%;animation:anWig 2.4s ease-in-out infinite}.annonce .an-v{font-size:13px;line-height:1;transition:transform .2s}
+.annonce .an-t{flex:1;min-width:0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.annonce .an-d{display:flex;width:max-content;min-width:200%;animation:anDef var(--an-s,14s) linear infinite}.annonce .an-d span{flex:1 0 auto;min-width:50%;box-sizing:border-box;padding:0 56px 0 14px;white-space:nowrap}
+.annonce small{font-size:.8em;font-weight:700;opacity:.75;margin-left:8px}
+.annonce.ouv{align-items:flex-start}.annonce.ouv .an-t{-webkit-mask-image:none;mask-image:none}.annonce.ouv .an-d{display:block;width:auto;min-width:0;animation:none}.annonce.ouv .an-d span{display:block;padding:0;white-space:pre-line;overflow-wrap:anywhere}.annonce.ouv .an-d span+span{display:none}.annonce.ouv small{display:block;margin:4px 0 0}.annonce.ouv .an-v{transform:rotate(180deg);margin-top:4px}
+@keyframes anDef{to{transform:translateX(-50%)}}
 @keyframes anWig{0%,60%,100%{transform:rotate(0) scale(1)}66%{transform:rotate(-16deg) scale(1.15)}72%{transform:rotate(14deg) scale(1.15)}78%{transform:rotate(-10deg) scale(1.1)}84%{transform:rotate(6deg)}}
-@keyframes anGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,201,40,.0)}50%{box-shadow:0 0 0 6px rgba(255,201,40,.35)}}
+@keyframes anGlow{0%,100%{box-shadow:0 0 0 0 rgba(224,20,30,0)}50%{box-shadow:0 0 0 4px rgba(224,20,30,.28)}}
 #push{font-size:12px;line-height:1.4;color:var(--mut);margin:-8px 0 8px;text-align:right}#push.fin{text-align:center;margin:14px 0 0;opacity:.75}#push button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;padding:8px 4px}
 .acts{display:flex;gap:4px 16px;flex-wrap:wrap;margin-top:4px}.acts a,.acts button{font-size:14px;font-weight:600;color:var(--e1);background:none;border:0;padding:8px 0;min-height:40px;text-decoration:none;display:inline-flex;align-items:center}
 .eff{display:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:10px;margin-top:6px;width:fit-content}.dbon .eff:not([hidden]){display:block}
@@ -270,7 +273,7 @@ main{padding:18px 0 48px}
       <div class="mef"><button type="button" id="instBtn" hidden>Installer</button><button type="button" id="instX" class="lnk">Plus tard</button></div>
     </div>
     <div id="editBar" class="editbar" hidden><span>✏️ Mode modification : touchez « Supprimer » sur un entraînement.</span><button type="button" id="editEnd">Terminer</button></div>
-    <p id="annonce" class="annonce" hidden></p>
+    <div id="annonce" class="annonce" role="button" tabindex="0" aria-expanded="false" hidden></div>
     <p id="prNote" hidden></p>
     <div id="push" hidden><span id="pushTxt"></span> <button type="button" id="pushBtn">Activer</button></div>
     <div id="next"></div>
@@ -385,6 +388,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   <p class="copy">© 2026 MGI · Application ASLM Volley · Tous droits réservés</p>
 </main>
 
-<script src="app.js?v=52"></script>
+<script src="app.js?v=53"></script>
 </body>
 </html>

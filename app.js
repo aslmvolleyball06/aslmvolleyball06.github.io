@@ -568,8 +568,19 @@ $('#meEdit').addEventListener('click',()=>openWelcome(true));
 function renderAnnonce(){
   const el=$('#annonce'),a=ANN;
   const ok=a&&typeof a.txt==='string'&&a.txt.trim()&&(!ISO.test(a.fin)||a.fin>=TODAY);
-  el.hidden=!ok;if(ok)el.innerHTML=`<span class="an-i">📢</span><span class="an-t">${esc(a.txt.trim().slice(0,400))}${typeof a.par==='string'&&a.par?`<small>— ${esc(clean(a.par))}</small>`:''}</span>`;
+  el.hidden=!ok;if(!ok)return;
+  const txt=a.txt.trim().slice(0,400),par=typeof a.par==='string'&&a.par?clean(a.par):'',v=JSON.stringify([txt,par]);
+  if(el.dataset.v===v)return; // inchangée : on ne relance pas le défilement depuis le début
+  el.dataset.v=v;ouvreAnnonce(false);
+  // Le texte est écrit deux fois : la copie prend la suite quand le premier sort de l'écran
+  const t=`${esc(txt)}${par?`<small>— ${esc(par)}</small>`:''}`;
+  el.style.setProperty('--an-s',Math.max(10,(txt.length+par.length)*.17).toFixed(1)+'s');
+  el.innerHTML=`<span class="an-i" aria-hidden="true">📢</span><span class="an-t"><span class="an-d"><span>${t}</span><span aria-hidden="true">${t}</span></span></span><span class="an-v" aria-hidden="true">▾</span>`;
 }
+// Un appui arrête le défilement et montre tout le texte
+function ouvreAnnonce(o){const el=$('#annonce');el.classList.toggle('ouv',o);el.setAttribute('aria-expanded',o)}
+$('#annonce').addEventListener('click',()=>ouvreAnnonce(!$('#annonce').classList.contains('ouv')));
+$('#annonce').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#annonce').click()}});
 
 // Petit message en bas de l'écran avec « Annuler »
 function toast(txt,undel){
