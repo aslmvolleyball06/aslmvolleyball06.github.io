@@ -46,13 +46,18 @@ def nouveautes(avant, apres):
     return sorted(neufs, key=lambda m: (m["d"], m.get("h", "")))
 
 
-def envoyer(titre, texte):
+def session():
     from google.auth.transport.requests import AuthorizedSession
     from google.oauth2 import service_account
 
     infos = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"])
     projet = infos["project_id"]
-    s = AuthorizedSession(service_account.Credentials.from_service_account_info(infos, scopes=PORTEES))
+    return AuthorizedSession(service_account.Credentials.from_service_account_info(infos, scopes=PORTEES)), projet
+
+
+def envoyer(titre, texte, lien="#resultats", tag="resultats-ffvb"):
+    """Envoie à tous les abonnés ; renvoie (réussis, échecs)."""
+    s, projet = session()
     base = f"https://firestore.googleapis.com/v1/projects/{projet}/databases/(default)/documents/tokens"
     docs, page = [], ""
     while True:
@@ -77,8 +82,8 @@ def envoyer(titre, texte):
                 "notification": {"title": titre, "body": texte},
                 "webpush": {
                     "headers": {"TTL": "86400"},
-                    "notification": {"icon": SITE + "icons/icon-192.png", "tag": "resultats-ffvb"},
-                    "fcm_options": {"link": SITE + "#resultats"},
+                    "notification": {"icon": SITE + "icons/icon-192.png", "tag": tag},
+                    "fcm_options": {"link": SITE + lien},
                 },
             }},
             timeout=30,
@@ -91,8 +96,7 @@ def envoyer(titre, texte):
             for n in noms:
                 s.delete(f"https://firestore.googleapis.com/v1/{n}", timeout=30)
     print(f"Notification envoyée à {ok} appareil(s), {rates} échec(s)")
-    if rates and not ok:
-        sys.exit(1)
+    return ok, rates
 
 
 def main(args):
@@ -117,7 +121,9 @@ def main(args):
         return
     if "--essai" not in options:
         time.sleep(90)  # le temps que GitHub mette en ligne les nouveaux résultats
-    envoyer(titre, texte)
+    ok, rates = envoyer(titre, texte)
+    if rates and not ok:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

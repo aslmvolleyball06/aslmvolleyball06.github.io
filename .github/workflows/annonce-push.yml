@@ -1,0 +1,39 @@
+# Envoie en notification les annonces des admins (case « Envoyer aussi en notification » dans l'appli).
+# Regarde toutes les 10 minutes s'il y a une demande. Heures en UTC : 7 h à 23 h à Paris en hiver.
+name: Annonces en notification
+
+on:
+  schedule:
+    - cron: "3,13,23,33,43,53 6-21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: annonce-push
+  cancel-in-progress: false
+
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Une annonce à envoyer ?
+        id: voir
+        run: python3 scripts/annonce.py --voir
+
+      - uses: actions/setup-python@v5
+        if: steps.voir.outputs.attente == 'oui'
+        with:
+          python-version: "3.12"
+
+      - name: Envoyer
+        if: steps.voir.outputs.attente == 'oui'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          pip install --quiet "google-auth==2.40.3" "requests==2.32.4"
+          python scripts/annonce.py

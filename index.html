@@ -341,7 +341,9 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
       <form id="anForm">
         <div class="fld"><span>Texte affiché en haut de l’agenda</span><textarea id="anTxt" maxlength="400" placeholder="Ex. Pas d’entraînement lundi, gymnase fermé."></textarea></div>
         <div class="fld"><span>Afficher jusqu’au (facultatif)</span><input type="date" id="anFin"></div>
+        <div class="chk" style="margin-bottom:12px"><label><input type="checkbox" id="anPush">🔔 Envoyer aussi en notification à tous les abonnés</label></div>
         <div class="chk"><button class="btn" type="submit">Publier</button><button class="btn sec" type="button" id="anDel">Effacer l’annonce</button></div>
+        <p class="src" id="anSuivi" hidden></p>
       </form>
       <h2>Ajouter un entraînement</h2>
       <form id="ajForm">

@@ -231,7 +231,7 @@ document.addEventListener('click',e=>{
 const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 let FS=null,UID=null,ADMIN=false,SUPER=false,EDIT=false;
-let PRES={},PALL={},state='off',writing=Promise.resolve(),ANN=null;
+let PRES={},PALL={},state='off',writing=Promise.resolve(),ANN=null,ENVOI=null;
 const CHARTE_V='2026-12-b';
 let CH=ls.get('aslm-charte')||'',CHD=ls.get('aslm-charte-d')||'',VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
 const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,24);
@@ -585,10 +585,17 @@ function renderAdmin(){
   if($('#adMsg').textContent===CX)$('#adMsg').textContent='';
   if(!ADMIN)return;
   if(!$('#anForm').contains(document.activeElement)&&$('#anForm').dataset.v!==JSON.stringify(ANN||{})){$('#anForm').dataset.v=JSON.stringify(ANN||{});$('#anTxt').value=ANN&&ANN.txt||'';$('#anFin').value=ANN&&ISO.test(ANN.fin)?ANN.fin:''}
+  suiviPush();
   const aj=(EXTRA.ajouts||[]).filter(a=>a&&a.date>=TODAY);
   $('#ajList').innerHTML=aj.length?aj.map(a=>`<li>${esc(fLong.format(pd(a.date)))}${a.heure?' · '+esc(a.heure):''} · ${esc(a.gymnase)} ${(a.equipes||[]).map(e=>'· Équipe '+(+e)).join(' ')}${a.loisir?' · Loisir':''}</li>`).join(''):'<li>Aucun pour l’instant.</li>';
   const sp=(EXTRA.suppr||[]).filter(s=>s.slice(1,11)>=TODAY);
   $('#spList').innerHTML=sp.length?sp.map(s=>`<li>${esc(fLong.format(pd(s.slice(1,11))))} · ${esc(s.slice(12))} <button type="button" class="lnk" data-undel="${esc(s)}">Rétablir</button></li>`).join(''):'<li>Aucun.</li>';
+}
+// Où en est la notification de l'annonce : demandée par un admin (annonce.push), envoyée par GitHub (scripts/annonce.py -> config/push)
+function suiviPush(){
+  const el=$('#anSuivi'),id=ANN&&ANN.push;el.hidden=!id;if(!id)return;
+  const e=ENVOI&&ENVOI.id===id?ENVOI:null,n=e?+e.ok||0:0;
+  el.textContent=!e||e.etat==='cours'?'⏳ Notification demandée : elle part toute seule, en général sous 10 à 20 minutes (entre 7 h et 23 h). Pour l’annuler avant, effacez l’annonce.':e.etat==='ok'?`✅ Notification envoyée à ${n} téléphone${n>1?'s':''}.`:e.etat==='vide'?'Personne n’a encore activé les notifications.':'⚠️ La notification n’a pas pu être envoyée. L’annonce reste affichée dans l’appli.';
 }
 const saveCfg=(doc,data)=>FS.collection('config').doc(doc).set({...data,t:firebase.firestore.FieldValue.serverTimestamp()});
 const adErr=e=>{$('#adMsg').textContent=e&&e.code==='permission-denied'?'Refusé : vérifiez que l’espace admin est bien déverrouillé.':'Non enregistré, vérifiez votre connexion.'};
@@ -600,8 +607,14 @@ $('#adForm').addEventListener('submit',async e=>{
   catch(_){$('#adMsg').textContent='Mot de passe incorrect.'}
 });
 $('#anForm').addEventListener('submit',async e=>{
-  e.preventDefault();const txt=$('#anTxt').value.trim().slice(0,400),fin=$('#anFin').value;
-  try{await saveCfg('annonce',{txt,fin:ISO.test(fin)?fin:'',par:clean(myRec().n||PSEUDO)});$('#adMsg').textContent=txt?'Annonce publiée.':'Annonce effacée.'}catch(er){adErr(er)}
+  e.preventDefault();const txt=$('#anTxt').value.trim().slice(0,400),fin=$('#anFin').value,psh=$('#anPush').checked;
+  if(psh&&!txt){$('#adMsg').textContent='Écrivez d’abord le message à envoyer.';$('#anTxt').focus();return}
+  if(psh&&!confirm(`Envoyer cette notification à tous les abonnés ?\n\n« ${txt} »\n\nUne fois partie, elle ne peut plus être annulée.`))return;
+  const a={txt,fin:ISO.test(fin)?fin:'',par:clean(myRec().n||PSEUDO)};
+  if(psh)a.push=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  // Simple correction de la date pendant que la notification est en route : on garde la demande
+  else if(ANN&&ANN.push&&ANN.txt===txt)a.push=ANN.push;
+  try{await saveCfg('annonce',a);$('#anPush').checked=false;$('#adMsg').textContent=psh?'Annonce publiée, notification demandée.':txt?'Annonce publiée.':'Annonce effacée.'}catch(er){adErr(er)}
 });
 $('#anDel').addEventListener('click',async()=>{try{await saveCfg('annonce',{txt:'',fin:''});$('#anTxt').value='';$('#adMsg').textContent='Annonce effacée.'}catch(er){adErr(er)}});
 $('#ajGym').addEventListener('change',()=>{$('#ajAutre').hidden=$('#ajGym').value!=='autre'});
@@ -703,7 +716,7 @@ $('#razBtn').addEventListener('click',async()=>{
 });
 $('#adOut').addEventListener('click',()=>{ADMIN=false;EDIT=false;if(BUR){BUR=false;ls.set('aslm-bureau','')}ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
 
-// ---------- Notification « résultats FFVB à jour » (envoyée par scripts/notifier.py) ----------
+// ---------- Notifications : résultats FFVB (scripts/notifier.py) et annonces des admins (scripts/annonce.py) ----------
 const pushOK='Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -715,11 +728,11 @@ function fillPush(){
   // Discret : petite ligne en haut tant que ce n'est pas activé, tout en bas de l'agenda ensuite
   const actif=PUSH&&pushOK&&Notification.permission==='granted';
   el.classList.toggle('fin',actif);if(actif)$('#pastList').after(el);else $('#next').before(el);
-  if(ios&&!standalone){$('#pushTxt').textContent='🔔 Pour être prévenu des résultats, ouvrez l’appli depuis l’écran d’accueil.';$('#pushBtn').hidden=true;return}
+  if(ios&&!standalone){$('#pushTxt').textContent='🔔 Pour recevoir les notifications, ouvrez l’appli depuis l’écran d’accueil.';$('#pushBtn').hidden=true;return}
   if(!pushOK){$('#pushTxt').textContent='🔔 Ce navigateur ne permet pas les notifications.';$('#pushBtn').hidden=true;return}
-  if(PUSH&&Notification.permission==='granted'){$('#pushTxt').textContent='🔔 Notifications des résultats activées';$('#pushBtn').hidden=false;$('#pushBtn').textContent='Désactiver';return}
+  if(PUSH&&Notification.permission==='granted'){$('#pushTxt').textContent='🔔 Notifications activées';$('#pushBtn').hidden=false;$('#pushBtn').textContent='Désactiver';return}
   if(Notification.permission==='denied'){$('#pushTxt').textContent='🔕 Notifications bloquées dans les réglages du téléphone';$('#pushBtn').hidden=true;return}
-  $('#pushTxt').textContent='🔔 Être prévenu des résultats ?';$('#pushBtn').hidden=false;$('#pushBtn').textContent='Activer';
+  $('#pushTxt').textContent='🔔 Résultats et infos du club ?';$('#pushBtn').hidden=false;$('#pushBtn').textContent='Activer';
 }
 async function registerPush(ask){
   if(!pushOK||!self.FIREBASE_VAPID||!UID)return false;
@@ -768,6 +781,7 @@ $('#pushBtn').addEventListener('click',async()=>{
       fillPres()},()=>{clearTimeout(tm);state='err';note(MSG.err);fillPres()});
     FS.collection('config').doc('scores').onSnapshot(d=>{const x=d.exists?d.data():{},o={};for(const[k,v]of Object.entries(x))if(v&&typeof v==='object'&&typeof v.r==='string')o[k]={r:v.r,s:typeof v.s==='string'?v.s:'',par:typeof v.par==='string'?clean(v.par):''};SC=o;renderAgenda();renderRes()},()=>{});
     FS.collection('config').doc('annonce').onSnapshot(d=>{ANN=d.exists?d.data():null;renderAnnonce();if(ADMIN&&!$('#v-responsable').hidden&&document.activeElement!==$('#anTxt'))renderAdmin()},()=>{});
+    FS.collection('config').doc('push').onSnapshot(d=>{ENVOI=d.exists?d.data():null;suiviPush()},()=>{});
     FS.collection('config').doc('creneaux').onSnapshot(d=>{const x=d.exists?d.data():{};EXTRA={ajouts:Array.isArray(x.ajouts)?x.ajouts:[],suppr:Array.isArray(x.suppr)?x.suppr.filter(s=>typeof s==='string'):[]};buildT();renderAgenda();if(ADMIN)renderAdmin()},()=>{});
     if(ls.get('aslm-super')==='1'){try{const a=await FS.collection('supers').doc(UID).get();SUPER=a.exists}catch(_){SUPER=false}setPres();if(!SUPER)ls.set('aslm-super','');else{ADMIN=true;renderAgenda();renderAdmin()}}
     if(!SUPER&&ls.get('aslm-admin')==='1'){try{const a=await FS.collection('admins').doc(UID).get();ADMIN=a.exists}catch(_){ADMIN=false}if(!ADMIN)ls.set('aslm-admin','');renderAgenda();renderAdmin()}

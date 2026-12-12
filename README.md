@@ -23,12 +23,12 @@ Application web du club (ASLM 1, 2 et 3) : matchs et classements FFVB, entraîne
 - ASLM 2 et 3 : du mercredi au samedi vers 8 h 15.
 - À la demande : onglet **Actions** → « Mise à jour FFVB » → **Run workflow**.
 
-## Notification « résultats FFVB à jour »
+## Notifications
 
-Inactive tant que ces deux éléments manquent :
+- **Résultats FFVB** (`scripts/notifier.py`) : envoyée par la mise à jour FFVB quand un nouveau résultat ASLM arrive.
+- **Annonces des admins** (`scripts/annonce.py`, `.github/workflows/annonce-push.yml`) : espace admin → Annonce du club → « Envoyer aussi en notification ». GitHub regarde toutes les 10 minutes environ, de 7 h à 23 h.
 
-1. la clé publique Web Push (Firebase → Cloud Messaging) dans `firebase-config.js` (`FIREBASE_VAPID`) ;
-2. le compte de service Firebase dans le secret GitHub `FIREBASE_SERVICE_ACCOUNT` (jamais dans ce dépôt public).
+La clé publique Web Push est dans `firebase-config.js`. Le compte de service Firebase est dans le secret GitHub `FIREBASE_SERVICE_ACCOUNT` (jamais dans ce dépôt public).
 
 Essai : onglet **Actions** → « Mise à jour FFVB » → **Run workflow** → cocher l'envoi d'essai.
 
