@@ -730,7 +730,7 @@ async function registerPush(ask){
   return true;
 }
 $('#pushBtn').addEventListener('click',async()=>{
-  const b=$('#pushBtn');b.disabled=true;
+  const b=$('#pushBtn');b.disabled=true;note('');
   try{
     if(PUSH&&Notification.permission==='granted'){await FS.collection('tokens').doc(UID).delete();PUSH=false;ls.set('aslm-push','')}
     else if(await registerPush(true)){PUSH=true;ls.set('aslm-push','1')}
