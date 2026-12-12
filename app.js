@@ -591,11 +591,19 @@ function renderAdmin(){
   const sp=(EXTRA.suppr||[]).filter(s=>s.slice(1,11)>=TODAY);
   $('#spList').innerHTML=sp.length?sp.map(s=>`<li>${esc(fLong.format(pd(s.slice(1,11))))} · ${esc(s.slice(12))} <button type="button" class="lnk" data-undel="${esc(s)}">Rétablir</button></li>`).join(''):'<li>Aucun.</li>';
 }
-// Où en est la notification de l'annonce : demandée par un admin (annonce.push), envoyée par GitHub (scripts/annonce.py -> config/push)
+// Où en est la notification de l'annonce : demandée par un admin (annonce.push), lancée par Cloudflare (cloudflare/worker.js),
+// envoyée par GitHub (scripts/annonce.py -> config/push). Rien ne part entre 23 h et 7 h.
+const enRoute=()=>{
+  const t=ANN.t&&ANN.t.toDate?ANN.t.toDate():new Date(),dep=new Date(t),h=t.getHours();
+  if(h>=23)dep.setDate(dep.getDate()+1);if(h>=23||h<7)dep.setHours(7,0,0,0);
+  const min=(Date.now()-dep)/6e4;
+  return min<0?'🌙 Notification demandée : elle partira à 7 h du matin. Pour l’annuler avant, effacez l’annonce.':min<15?'⏳ Notification demandée : elle part dans les 2 à 3 minutes. Pour l’annuler avant, effacez l’annonce.':'⚠️ La notification n’est pas partie. Prévenez le responsable de l’appli. L’annonce reste affichée dans l’appli.';
+};
 function suiviPush(){
-  const el=$('#anSuivi'),id=ANN&&ANN.push;el.hidden=!id;if(!id)return;
+  const el=$('#anSuivi'),id=ANN&&ANN.push;el.hidden=!id;clearTimeout(suiviPush.t);if(!id)return;
   const e=ENVOI&&ENVOI.id===id?ENVOI:null,n=e?+e.ok||0:0;
-  el.textContent=!e||e.etat==='cours'?'⏳ Notification demandée : elle part toute seule, en général sous 10 à 20 minutes (entre 7 h et 23 h). Pour l’annuler avant, effacez l’annonce.':e.etat==='ok'?`✅ Notification envoyée à ${n} téléphone${n>1?'s':''}.`:e.etat==='vide'?'Personne n’a encore activé les notifications.':'⚠️ La notification n’a pas pu être envoyée. L’annonce reste affichée dans l’appli.';
+  el.textContent=!e||e.etat==='cours'?enRoute():e.etat==='ok'?`✅ Notification envoyée à ${n} téléphone${n>1?'s':''}.`:e.etat==='vide'?'Personne n’a encore activé les notifications.':'⚠️ La notification n’a pas pu être envoyée. L’annonce reste affichée dans l’appli.';
+  if(!e||e.etat==='cours')suiviPush.t=setTimeout(suiviPush,6e4);
 }
 const saveCfg=(doc,data)=>FS.collection('config').doc(doc).set({...data,t:firebase.firestore.FieldValue.serverTimestamp()});
 const adErr=e=>{$('#adMsg').textContent=e&&e.code==='permission-denied'?'Refusé : vérifiez que l’espace admin est bien déverrouillé.':'Non enregistré, vérifiez votre connexion.'};

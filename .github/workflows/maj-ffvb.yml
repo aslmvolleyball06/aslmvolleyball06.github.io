@@ -1,5 +1,6 @@
 # Met à jour les matchs et classements depuis le site FFVB.
-# Les heures sont en UTC (heure de Paris moins 1 h en hiver, moins 2 h en été).
+# Lancé à l'heure par Cloudflare (cloudflare/worker.js). Les horaires ci-dessous ne sont qu'un secours : GitHub
+# les lance avec des heures de retard. En UTC (heure de Paris moins 1 h en hiver, moins 2 h en été).
 name: Mise à jour FFVB
 
 on:
@@ -26,7 +27,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Un lancement programmé arrivé en pleine nuit est ignoré : pas de notification à 1 h du matin.
+  heure:
+    runs-on: ubuntu-latest
+    outputs:
+      jour: ${{ steps.h.outputs.jour }}
+    steps:
+      - id: h
+        run: |
+          h=$(TZ=Europe/Paris date +%-H)
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || { [ "$h" -ge 7 ] && [ "$h" -lt 22 ]; }; then j=oui; else j=non; fi
+          echo "jour=$j" >> "$GITHUB_OUTPUT"
+
   maj:
+    needs: heure
+    if: needs.heure.outputs.jour == 'oui'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,11 +52,19 @@ jobs:
 
       - name: Choisir les poules
         id: choix
+        env:
+          HORAIRE: ${{ github.event.schedule }}
+          DEMANDE: ${{ github.event.inputs.poules || 'APA HPB' }}
         run: |
-          case "${{ github.event.schedule }}" in
+          case "$HORAIRE" in
             "45 6 * * 2,3,5")   echo "poules=APA" >> "$GITHUB_OUTPUT" ;;
             "15 7 * * 3,4,5,6") echo "poules=HPB" >> "$GITHUB_OUTPUT" ;;
-            *)                  echo "poules=${{ github.event.inputs.poules || 'APA HPB' }}" >> "$GITHUB_OUTPUT" ;;
+            *)
+              # Seulement les noms de poules connus : ce texte est repris dans les commandes plus bas
+              case "$DEMANDE" in
+                APA|HPB|"APA HPB"|"HPB APA") echo "poules=$DEMANDE" >> "$GITHUB_OUTPUT" ;;
+                *) echo "Poules inconnues"; exit 1 ;;
+              esac ;;
           esac
 
       - name: Relire le site FFVB

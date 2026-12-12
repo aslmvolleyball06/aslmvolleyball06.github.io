@@ -15,18 +15,21 @@ Application web du club (ASLM 1, 2 et 3) : matchs et classements FFVB, entraîne
 | `sw.js` | hors ligne | Claude |
 | `scripts/maj_ffvb.py` | lit le site FFVB | — |
 | `scripts/notifier.py` | notification « résultats FFVB à jour » | — |
+| `scripts/annonce.py` | notification « annonce du club » | — |
+| `cloudflare/worker.js` | lance les tâches GitHub à l'heure | Claude |
 | `.github/workflows/maj-ffvb.yml` | horaires de mise à jour | — |
 
 ## Mises à jour automatiques
 
-- ASLM 1 : mardi, mercredi et vendredi vers 7 h 45 (le lendemain des soirs de match).
-- ASLM 2 et 3 : du mercredi au samedi vers 8 h 15.
+- ASLM 1 : mardi, mercredi et vendredi à 7 h 45 (le lendemain des soirs de match).
+- ASLM 2 et 3 : du mercredi au samedi à 8 h 15.
+- C'est Cloudflare qui lance ces tâches à l'heure (voir `cloudflare/LISEZ-MOI.md`) ; les horaires de GitHub restent en secours.
 - À la demande : onglet **Actions** → « Mise à jour FFVB » → **Run workflow**.
 
 ## Notifications
 
 - **Résultats FFVB** (`scripts/notifier.py`) : envoyée par la mise à jour FFVB quand un nouveau résultat ASLM arrive.
-- **Annonces des admins** (`scripts/annonce.py`, `.github/workflows/annonce-push.yml`) : espace admin → Annonce du club → « Envoyer aussi en notification ». GitHub regarde toutes les 10 minutes environ, de 7 h à 23 h.
+- **Annonces des admins** (`scripts/annonce.py`, `.github/workflows/annonce-push.yml`) : espace admin → Annonce du club → « Envoyer aussi en notification ». Cloudflare regarde chaque minute, de 7 h à 23 h, et lance l'envoi sur GitHub. En panne ? Onglet **Actions** → « Annonces en notification » → **Run workflow**.
 
 La clé publique Web Push est dans `firebase-config.js`. Le compte de service Firebase est dans le secret GitHub `FIREBASE_SERVICE_ACCOUNT` (jamais dans ce dépôt public).
 

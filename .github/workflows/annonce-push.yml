@@ -1,10 +1,9 @@
 # Envoie en notification les annonces des admins (case « Envoyer aussi en notification » dans l'appli).
-# Regarde toutes les 10 minutes s'il y a une demande. Heures en UTC : 7 h à 23 h à Paris en hiver.
+# Lancé par Cloudflare (cloudflare/worker.js) dès qu'une demande attend, de 7 h à 23 h.
+# À la main en secours : onglet Actions -> Run workflow. Une annonce déjà envoyée ne repart pas.
 name: Annonces en notification
 
 on:
-  schedule:
-    - cron: "3,13,23,33,43,53 6-21 * * *"
   workflow_dispatch:
 
 permissions:
