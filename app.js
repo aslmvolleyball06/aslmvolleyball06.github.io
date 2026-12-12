@@ -183,15 +183,17 @@ function renderStats(){
   ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.n)}</td><td class="pts">${r.pm}</td><td class="pts">${r.pt}</td><td>${r.ab}</td></tr>`).join('')}</tbody></table>`
   :'<p class="empty">Pas encore de présences enregistrées sur des dates passées.</p>';
 }
-// Onglet « Matchs » : uniquement les matchs, des trois équipes, quelle que soit l'équipe choisie en haut
+// Onglet « Matchs » : uniquement les matchs (« Tous » : les trois équipes ; sinon ceux de l'équipe choisie en haut)
 const renderMatchs=()=>{
-  const L=M.filter(m=>!m.x&&!(derby(m)&&m.e===2)).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
-  const carte=m=>{const o=derby(m)?'':out(m);return `<div class="it" style="--c:${col(m.e)}"><div class="k"><strong>${derby(m)?'Derby du club':'ASLM '+m.e}</strong><span>${derby(m)?'':home(m)?'Domicile · ':'Extérieur · '}${m.test?'<b class="ko">MATCH DE TEST</b>':`J${m.j}`}</span></div>
+  const L=M.filter(m=>!m.x&&mine(m)&&!dup(m)).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+  const carte=m=>{const o=derby(m)&&!team?'':out(m);return `<div class="it" style="--c:${col(m.e)}"><div class="k"><strong>${derby(m)&&!team?'Derby du club':'ASLM '+m.e}</strong><span>${derby(m)?(team?'Derby du club · ':''):home(m)?'Domicile · ':'Extérieur · '}${m.test?'<b class="ko">MATCH DE TEST</b>':`J${m.j}`}</span></div>
   <div class="t">${m.r?'':`<span class="h">${esc(m.h)}</span>`}${esc(m.a)} – ${esc(m.b)}${m.r?`<span class="badge" style="--rc:var(--${o==='W'?'win':o==='L'?'loss':'mut'})">${o==='W'?'Gagné ':o==='L'?'Perdu ':''}${esc(m.r)}</span>`:''}</div>${m.l&&!m.r?`<div class="k">📍 ${esc(m.l)}</div>`:''}</div>`};
   const liste=l=>{let h='',mo='';for(let i=0;i<l.length;){const d=l[i].d,dt=pd(d),t=fMon.format(dt);if(t!==mo){h+=`<h2 class="month">${t}</h2>`;mo=t}
     const its=[];while(i<l.length&&l[i].d===d)its.push(carte(l[i++]));
     h+=`<div class="day${d===TODAY?' today':''}"><div class="dn"><b>${dt.getDate()}</b><small>${fWd.format(dt).replace('.','')}</small></div><div class="items">${its.join('')}</div></div>`}return h};
   const av=L.filter(m=>!m.r&&m.d>=TODAY),ap=L.filter(m=>m.r||m.d<TODAY).reverse();
+  $('#matchSrc').textContent=team===4?'':team?`Tous les matchs de l’équipe ${TL[team]}.`:'Tous les matchs du club : ASLM 1, ASLM 2 et ASLM 3.';
+  if(team===4){$('#matchList').innerHTML='<p class="empty">L’équipe Loisir n’a pas de match de championnat.<br>Touchez « Tous » pour voir ceux du club.</p>';return}
   $('#matchList').innerHTML=`<h2 class="mt">À venir (${av.length})</h2>${liste(av)||'<p class="empty">Aucun match à venir.</p>'}<h2 class="mt">Déjà joués (${ap.length})</h2>${liste(ap)||'<p class="empty">Aucun match joué.</p>'}`;
 };
 const VIEWS=['agenda','matchs','resultats','classements','presences','responsable'];
