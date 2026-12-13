@@ -266,13 +266,23 @@ function fillMe(){
   const okp=!!(p&&(q||bu))&&charteOK();
   $('#me').hidden=!(okp||VIS);$('#meShow').hidden=!okp;$('#meVis').hidden=okp||!VIS;
   $('#meName').textContent=p+(TL[q]?' · '+TL[q]:bu?' · Bureau':'');$('#meEdit').title=p+(TL[q]?' · '+TL[q]:'')+(bu?' · Bureau':'')+' — toucher pour modifier';
-  if(!okp&&!VIS&&$('#welcome').hidden){if(p&&(q||bu))openCharte();else openWelcome(false)}
+  if(!okp&&!VIS&&$('#welcome').hidden){if(p&&(q||bu))openCharte('continuer');else openWelcome(false)}
 }
-function openCharte(){
-  $('#meForm').hidden=true;$('#chStep').hidden=false;$('#welcome').classList.add('step2');$('#chOk').checked=false;$('#chGo').disabled=true;
+// La charte est acceptée en continuant (plus de case à cocher : « l'adhésion au club vaut acceptation de la charte »).
+// openCharte('continuer') : profil déjà rempli mais charte pas encore acceptée (ou nouvelle version) ;
+// openCharte('lire') : simple lecture, depuis l'écran d'accueil ou le lien en bas de page.
+let CHMODE='',CHFORM=false;
+function openCharte(mode){
+  CHMODE=mode;CHFORM=mode==='lire'&&!$('#welcome').hidden&&!$('#meForm').hidden;
+  $('#meForm').hidden=true;$('#chStep').hidden=false;$('#welcome').classList.add('step2');
   $('#welcome').hidden=false;document.documentElement.style.overflow='hidden';
-  $('.wc>p').textContent='Dernière étape : lisez et acceptez la charte du club.';$('.ch').scrollTop=0;
+  const p=clean(myRec().n||PSEUDO);
+  $('.wc>p').textContent=mode==='lire'?'La charte du club, à lire quand vous voulez.':`${p?`Bonjour ${p} ! `:''}${CH&&CH!==CHARTE_V?'La charte du club a été mise à jour. ':''}En touchant « Continuer », vous acceptez la charte du club ci-dessous.`;
+  $('#chGo').textContent=mode==='lire'?(CHFORM?'← Retour':'Fermer'):'Continuer';
+  $('#chBack').hidden=mode==='lire';$('.ch').scrollTop=0;
 }
+const accepteCharte=()=>{if(charteOK())return;CH=CHARTE_V;CHD=new Date().toISOString();ls.set('aslm-charte',CH);ls.set('aslm-charte-d',CHD)};
+document.addEventListener('click',e=>{if(e.target.closest('.chLire'))openCharte('lire')});
 function openWelcome(edit){
   if(BURMODE)modeBureau(false);if(edit&&BUR)modeBureau(true);
   $('#meForm').hidden=false;$('#chStep').hidden=true;$('#welcome').classList.remove('step2');$('.wc>p').textContent='Bienvenue ! Dites-nous qui vous êtes pour répondre aux matchs, entraînements et covoiturages.';
@@ -513,8 +523,7 @@ $('#meForm').addEventListener('submit',async e=>{
     await listePrete();{const j=jumeau(p,null);if(j&&!(PRES[UID]&&Object.keys(PRES[UID].r||{}).length))reprendre(j)}
     PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
     team=q;ls.set('aslm-team',team);modeBureau(false);
-    if(!charteOK()){openCharte();return}
-    finProfil();return;
+    accepteCharte();finProfil();return;
   }
   let p=clean($('#meIn').value);
   if(!p){h.textContent='Indiquez votre prénom ou pseudo.';h.hidden=false;$('#meIn').focus();return}
@@ -549,15 +558,17 @@ function valider(p,q){
   BUR=false;ls.set('aslm-bureau','');
   PSEUDO=p;PQ=q;ls.set('aslm-pseudo',p);ls.set('aslm-q',q);VIS=false;ls.set('aslm-visiteur','');if(EPOCH)ls.set('aslm-epoch',EPOCH);
   team=q;ls.set('aslm-team',team);
-  if(!charteOK()){openCharte();return}
-  finProfil();
+  accepteCharte();finProfil();
 }
 function finProfil(){
   closeWelcome();render();if(SUPER){renderAdmin();note('')}
   if(UID){PRES[UID]={...myRec(),n:PSEUDO,q:PQ,ch:CH||myRec().ch||'',chd:CHD||myRec().chd||''};push()}
 }
-$('#chOk').addEventListener('change',()=>{$('#chGo').disabled=!$('#chOk').checked});
-$('#chGo').addEventListener('click',()=>{if(!$('#chOk').checked)return;CH=CHARTE_V;CHD=new Date().toISOString();ls.set('aslm-charte',CH);ls.set('aslm-charte-d',CHD);finProfil()});
+$('#chGo').addEventListener('click',()=>{
+  if(CHMODE!=='lire'){accepteCharte();finProfil();return}
+  if(CHFORM){$('#chStep').hidden=true;$('#meForm').hidden=false;$('#welcome').classList.remove('step2');$('.wc>p').textContent='Bienvenue ! Dites-nous qui vous êtes pour répondre aux matchs, entraînements et covoiturages.';return}
+  closeWelcome();fillMe();
+});
 $('#chBack').addEventListener('click',()=>openWelcome(false));
 $('#meCancel').addEventListener('click',closeWelcome);
 $('#meView').addEventListener('click',()=>{if(BURMODE){modeBureau(false);return}VIS=true;ls.set('aslm-visiteur','1');closeWelcome();fillPres()});

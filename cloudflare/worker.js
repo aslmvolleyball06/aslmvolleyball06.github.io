@@ -33,7 +33,7 @@ async function lire(doc) {
 const github = (env, chemin, options = {}) => fetch(DEPOT + chemin, {
   ...options,
   headers: {
-    Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+    Authorization: `Bearer ${String(env.GITHUB_TOKEN || '').replace(/\W/g, '')}`, // un jeton GitHub n'a que lettres, chiffres et _ : on enlève espaces et caractères invisibles collés avec
     Accept: 'application/vnd.github+json',
     'User-Agent': 'planning-volley-worker',
   },
