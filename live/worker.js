@@ -327,7 +327,9 @@ export class Salle {
   async score(s, par) {
     const i = await this.lisInfo(), n = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
     if (!i || i.fini || (i.ev[0] !== 'm' && !i.eq) || !s || !n(s.a, 99) || !n(s.b, 99) || !n(s.sa, 3) || !n(s.sb, 3)) return;
-    await this.gardeInfo({ ...this.info, score: { a: s.a, b: s.b, sa: s.sa, sb: s.sb, par } });
+    // Points de chaque set terminé (5 au plus)
+    const l = (Array.isArray(s.l) ? s.l : []).slice(0, 5).filter(p => Array.isArray(p) && n(p[0], 99) && n(p[1], 99)).map(p => [p[0], p[1]]);
+    await this.gardeInfo({ ...this.info, score: { a: s.a, b: s.b, sa: s.sa, sb: s.sb, l, par } });
     const m = { t: 'score', s: this.info.score, eq: this.info.eq || null };
     this.tous(m); const f = this.film(); if (f) this.dit(f, m);
     if (Date.now() - this.signe > 5e3) await this.signale();

@@ -41,8 +41,8 @@ const STYLE = `
 #lvEcran{position:relative;background:#000;border-radius:14px;overflow:hidden;border:2px solid #e0141e;display:flex;align-items:center;justify-content:center;min-height:180px}
 #lvEcran video,#lvEcran canvas{max-width:100%;max-height:68vh;display:block}
 #lvEcran.plein{position:fixed;inset:0;z-index:60;border:0;border-radius:0}#lvEcran.plein video,#lvEcran.plein canvas{width:100%;height:100%;max-height:none;object-fit:contain}
-#lvTab{position:absolute;left:8px;top:8px;background:#000b;color:#fff;border-radius:10px;padding:5px 10px;font:700 16px/1.35 "Barlow Condensed",Barlow,sans-serif;text-align:left;font-variant-numeric:tabular-nums}
-#lvTab div{display:flex;gap:10px;justify-content:space-between}#lvTab div span:last-child{color:var(--yel)}
+#lvTab{position:absolute;left:8px;top:8px;max-width:calc(100% - 100px);box-sizing:border-box;background:#000b;color:#fff;border-radius:10px;padding:5px 10px;font:700 16px/1.35 "Barlow Condensed",Barlow,sans-serif;text-align:left;font-variant-numeric:tabular-nums}
+#lvTab:not([hidden]){display:grid;column-gap:8px;align-items:baseline}#lvTab div{display:contents}#lvTab span{white-space:nowrap}#lvTab .n{min-width:0;overflow:hidden;text-overflow:ellipsis}#lvTab .p{text-align:center;color:#fffb;font-weight:600}#lvTab .p.g{color:#fff;font-weight:800}#lvTab .c{color:var(--yel);text-align:right}
 #lvNb{position:absolute;right:8px;top:8px;background:#000b;color:#fff;border-radius:10px;padding:5px 10px;font:700 16px/1.35 Barlow,sans-serif;font-variant-numeric:tabular-nums}#v-live.plein #lvNb{right:calc(62px + env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))}
 #v-live .lvMo{position:absolute;left:100%;z-index:1;white-space:nowrap;color:#fff;background:#0b3a8cd9;border-radius:14px;padding:2px 12px;font:700 17px/1.5 Barlow,sans-serif;pointer-events:none;will-change:transform}#v-live .lvMo b{color:var(--yel)}
 #v-live .lvMo.fixe{left:50%;transform:translateX(-50%);max-width:92%;overflow:hidden;text-overflow:ellipsis}
@@ -67,6 +67,7 @@ const STYLE = `
 #lvScore .gr .club{background:#ffc928;border-color:#0b3a8c;color:#0b3a8c}#lvScore .gr .club2{background:#0b3a8c;border-color:#ffc928;color:#ffc928}#lvScore .gr button:active{filter:brightness(1.35);transform:scale(.98)}
 #lvScore .gr span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:700}
 #lvScore .gr strong{font:800 58px/1 "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}#lvScore .gr small{font-size:14px;font-weight:700;opacity:.9}
+#lvScore .hs{grid-column:1/-1;margin:0;text-align:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}#v-live.plein #lvScore .hs{color:#fff;background:#000a;border-radius:10px;padding:3px 8px}
 #lvScore .bas{display:grid;grid-template-columns:50px 50px minmax(0,1fr) 50px 50px;gap:7px;margin-top:8px}
 #lvScore .bas button{min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:800;padding:0}
 #lvScore .bas .co{grid-column:1/-1;min-height:46px}
@@ -82,7 +83,7 @@ const STYLE = `
 #v-live.plein #lvScore .gr button{width:24%;min-height:118px;opacity:.88}#v-live.plein #lvScore .gr button:last-child{order:3}
 #v-live.plein #lvScore .bas{order:2;width:46%;max-width:380px;margin:0;opacity:.92}
 #v-live.plein #lvPlein{bottom:auto;top:max(8px,env(safe-area-inset-top))}
-#v-live.plein #lvMsg.ok{display:none}#v-live.plein #lvTab{position:fixed;z-index:63;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));max-width:46vw;font-size:19px;padding:6px 12px}#v-live.plein #lvTab div span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#v-live.plein #lvTab div span:last-child{flex:none;white-space:nowrap}
+#v-live.plein #lvMsg.ok{display:none}#v-live.plein #lvTab{position:fixed;z-index:63;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));max-width:calc(100vw - 160px);font-size:19px;padding:6px 12px}
 #v-live.plein #lvMsg{position:fixed;z-index:61;top:calc(max(8px,env(safe-area-inset-top)) + 70px);left:50%;transform:translateX(-50%);max-width:55%;min-height:0;margin:0;background:#000b;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px}#v-live.plein #lvMsg:empty{display:none}
 @media(orientation:portrait){#v-live.plein #lvScore{flex-wrap:wrap;gap:8px}#v-live.plein #lvScore .gr button{width:calc(50% - 4px)}#v-live.plein #lvScore .gr button:last-child{order:1}#v-live.plein #lvScore .bas{width:100%;max-width:none}}`;
 
@@ -223,15 +224,19 @@ $('lvNom').addEventListener('keydown', e => { if (e.key === 'Enter') { e.prevent
 const spectateurs = n => { $('lvNb').hidden = false; $('lvNb').textContent = '👀 ' + (+n || 0); $('lvNb').title = (+n || 0) + ' personne(s) regardent'; $('lvNb').style.cursor = X.sup() ? 'pointer' : ''; $('lvNb').style.textDecoration = X.sup() ? 'underline' : ''; };
 const tient = () => $('lvScore').dataset.ouvert === '1';
 const ZERO = { a: 0, b: 0, sa: 0, sb: 0 };
+// Points de chaque set terminé : [[25, 21], [18, 25]…], du point de vue de la première équipe
+const sets = s => (s && Array.isArray(s.l) ? s.l : []).filter(p => Array.isArray(p) && p.length === 2).slice(0, 5);
 function dessineScore() {
   const e = eqs(), s = score, t = $('lvTab'), z = $('lvScore'), tenu = !!e && tient();
   V.classList.toggle('tient', tenu);
   t.hidden = !e || !s || tenu; z.hidden = !tenu;
-  if (!t.hidden) t.innerHTML = [['sa', 'a'], ['sb', 'b']].map(([x, y], i) => `<div><span>${esc(e[i])}</span><span>${+s[x]} · ${+s[y]}</span></div>`).join('');
+  const L = sets(s);
+  // Une ligne par équipe : nom, points de chaque set terminé (le gagnant en blanc), puis sets · points du set en cours
+  if (!t.hidden) { t.style.gridTemplateColumns = `minmax(0,auto)${' 1.4em'.repeat(L.length)} auto`; t.innerHTML = [['sa', 'a'], ['sb', 'b']].map(([x, y], i) => `<div><span class="n">${esc(e[i])}</span>${L.map(p => `<span class="p${p[i] > p[1 - i] ? ' g' : ''}">${+p[i]}</span>`).join('')}<span class="c">${+s[x]} · ${+s[y]}</span></div>`).join(''); }
   if (!tenu) { z.innerHTML = ''; if ($('lvCorr').open) $('lvCorr').close(); return; }
   // Les boutons restent en place, seuls les chiffres changent : un appui rapide n'est jamais perdu
   if (!z.firstChild) z.innerHTML = '<div class="gr"><button type="button"><span></span><strong></strong><small></small></button><button type="button"><span></span><strong></strong><small></small></button></div>'
-    + '<div class="bas"><button type="button" class="mo">−1</button><button type="button" data-pt="annule" aria-label="Annuler la dernière action">↩️</button><button type="button" data-pt="set">Fin du set</button><button type="button" data-pt="cote" aria-label="Changer les équipes de côté">⇄</button><button type="button" class="mo">−1</button><button type="button" class="co" data-pt="corrige">✏️ Corriger le score et les sets</button></div>';
+    + '<div class="bas"><p class="hs" hidden></p><button type="button" class="mo">−1</button><button type="button" data-pt="annule" aria-label="Annuler la dernière action">↩️</button><button type="button" data-pt="set">Fin du set</button><button type="button" data-pt="cote" aria-label="Changer les équipes de côté">⇄</button><button type="button" class="mo">−1</button><button type="button" class="co" data-pt="corrige">✏️ Corriger le score et les sets</button></div>';
   const v = s || ZERO, gros = z.querySelectorAll('.gr button'), moins = z.querySelectorAll('.mo');
   (inverse ? ['b', 'a'] : ['a', 'b']).forEach((k, i) => {
     const n = e[k === 'a' ? 0 : 1], g = +v['s' + k], c = gros[i].children;
@@ -241,6 +246,7 @@ function dessineScore() {
     c[0].textContent = n; c[1].textContent = +v[k]; c[2].textContent = `${g} set${g > 1 ? 's' : ''} · toucher = +1`;
     moins[i].dataset.pt = k + '-'; moins[i].setAttribute('aria-label', `Enlever un point à ${n}`); moins[i].disabled = !v[k];
   });
+  const hs = z.querySelector('.hs'), H = sets(v); hs.hidden = !H.length; hs.textContent = H.length ? 'Sets : ' + H.map(p => (inverse ? [p[1], p[0]] : p).join('-')).join(' · ') : '';
   const set = z.querySelector('[data-pt=set]'), but = v.sa + v.sb > 3 ? 15 : 25;
   set.disabled = v.sa > 2 || v.sb > 2;
   set.classList.toggle('pret', !set.disabled && Math.max(v.a, v.b) >= but && Math.abs(v.a - v.b) > 1);
@@ -283,15 +289,15 @@ $('lvCorr').addEventListener('click', e => {
 function point(k, x) {
   if (k === 'corrige') return corrige();
   if (k === 'cote') { inverse = !inverse; return dessineScore(); }
-  const z = score || ZERO, n = { a: z.a, b: z.b, sa: z.sa, sb: z.sb }, vieux = { ...n };
+  const z = score || ZERO, n = { a: z.a, b: z.b, sa: z.sa, sb: z.sb, l: sets(z).map(p => [+p[0], +p[1]]) }, vieux = { ...n, l: n.l.map(p => p.slice()) };
   if (k === 'annule') { if (!avant.length) return; Object.assign(n, avant.pop()); }
   else {
     if (k === 'set') {
       // Set gagné normalement : direct. Sinon (points oubliés) : on demande qui l'a gagné.
       if (!x && !$('lvScore').querySelector('[data-pt=set]').classList.contains('pret')) return corrige('set');
-      const g = 's' + (x || (n.a > n.b ? 'a' : 'b')); if (n[g] > 2) return; n[g]++; n.a = n.b = 0;
+      const g = 's' + (x || (n.a > n.b ? 'a' : 'b')); if (n[g] > 2) return; n[g]++; n.l.push([n.a, n.b]); n.a = n.b = 0;
     }
-    else if (k === 'regle') { Object.assign(n, x); if (['a', 'b', 'sa', 'sb'].every(c => n[c] === vieux[c])) return; }
+    else if (k === 'regle') { Object.assign(n, x); if (['a', 'b', 'sa', 'sb'].every(c => n[c] === vieux[c])) return; n.l = n.l.slice(0, n.sa + n.sb); }
     else { n[k[0]] = Math.max(0, Math.min(99, n[k[0]] + (k[1] === '+' ? 1 : -1))); if (n[k[0]] === vieux[k[0]]) return; }
     avant.push(vieux); if (avant.length > 30) avant.shift();
   }
