@@ -52,7 +52,7 @@ const STYLE = `
 #lvEcrit button{min-width:54px;border:0;border-radius:12px;background:var(--yel);color:#0b3a8c;font:800 17px Barlow,sans-serif;padding:0 14px;cursor:pointer}
 #lvDem{display:grid;gap:8px;margin-top:10px}#lvDem>div{background:var(--card);border:2px solid var(--yel);border-radius:14px;padding:10px 12px;font-weight:700;color:var(--ink)}#lvDem .b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 #lvDem button{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--ink);font:800 16px Barlow,sans-serif;cursor:pointer}#lvDem .o{background:#127a3d;border-color:#127a3d;color:#fff}#lvDem .m{display:flex;align-items:center;gap:10px;border:1px solid var(--line);font-weight:600}#lvDem .m span{flex:1}#lvDem .m button{padding:0 12px;min-height:40px;font-size:14px}
-#v-live.plein #lvDem{position:fixed;z-index:62;top:calc(50px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(380px,92vw);margin:0}#v-live.plein #lvDem .m{display:none}
+#v-live.plein #lvDem{position:fixed;z-index:62;top:calc(max(8px,env(safe-area-inset-top)) + 70px);left:50%;transform:translateX(-50%);width:min(380px,92vw);margin:0}#v-live.plein #lvDem .m{display:none}
 #lvInfo{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--loss)}
 #lvFil{margin-top:8px;display:grid;gap:4px;font-size:15px}#lvFil p{margin:0;color:var(--ink);display:flex;gap:8px;align-items:center}#lvFil span{flex:1;min-width:0;overflow-wrap:anywhere}#lvFil small{color:var(--mut)}#lvFil button{flex:none;min-width:40px;min-height:36px;border:1px solid var(--line);border-radius:10px;background:none;font-size:16px;cursor:pointer}
 #v-live .lvl{display:block;border:0;background:none;color:var(--mut);font:600 14px Barlow,sans-serif;text-decoration:underline;min-height:40px;padding:0;cursor:pointer}
@@ -81,7 +81,8 @@ const STYLE = `
 #v-live.plein #lvScore .gr button{width:24%;min-height:118px;opacity:.88}#v-live.plein #lvScore .gr button:last-child{order:3}
 #v-live.plein #lvScore .bas{order:2;width:46%;max-width:380px;margin:0;opacity:.92}
 #v-live.plein #lvPlein{bottom:auto;top:max(8px,env(safe-area-inset-top))}
-#v-live.plein #lvMsg{position:fixed;z-index:61;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:55%;min-height:0;margin:0;background:#000b;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px}#v-live.plein #lvMsg:empty{display:none}
+#v-live.plein #lvMsg.ok{display:none}#v-live.plein #lvTab{position:fixed;z-index:63;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));max-width:46vw;font-size:19px;padding:6px 12px}#v-live.plein #lvTab div span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#v-live.plein #lvTab div span:last-child{flex:none;white-space:nowrap}
+#v-live.plein #lvMsg{position:fixed;z-index:61;top:calc(max(8px,env(safe-area-inset-top)) + 70px);left:50%;transform:translateX(-50%);max-width:55%;min-height:0;margin:0;background:#000b;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px}#v-live.plein #lvMsg:empty{display:none}
 @media(orientation:portrait){#v-live.plein #lvScore{flex-wrap:wrap;gap:8px}#v-live.plein #lvScore .gr button{width:calc(50% - 4px)}#v-live.plein #lvScore .gr button:last-child{order:1}#v-live.plein #lvScore .bas{width:100%;max-width:none}}`;
 
 window.LiveASLM = X => {
@@ -100,7 +101,8 @@ V.innerHTML = `<h2>🔴 Live</h2><div id="lvListe"></div>
 <button type="button" class="lvb s" id="lvRet" hidden>← Retour aux lives</button>`;
 $('lvV').muted = true;
 $('lvNb').addEventListener('click', () => { if (X.sup()) X.qui(); });   // super admin : qui regarde
-const dit = t => { $('lvMsg').textContent = t; };
+// « En direct » : inutile en plein écran (il cachait le score), les autres messages restent
+const dit = t => { $('lvMsg').textContent = t; $('lvMsg').classList.toggle('ok', /^🔴 (Vous êtes en direct|En direct)$/u.test(t)); };
 let veille = null, score = null, ev = '', avant = [], vueListe = '';
 let mots = [], modo = false, clos = false, voies = [0, 0], attenteEmo = null;
 let inverse = false, envois = [], envoiLe = 0;
