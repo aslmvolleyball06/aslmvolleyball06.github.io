@@ -45,11 +45,23 @@ const STYLE = `
 #lvTab div{display:flex;gap:10px;justify-content:space-between}#lvTab div span:last-child{color:var(--yel)}
 #lvPlein{position:absolute;right:8px;bottom:8px;min-width:46px;min-height:46px;border:0;border-radius:12px;background:#000a;color:#fff;font-size:22px;cursor:pointer}
 #lvTitre{text-align:center}#lvMsg{margin:12px 0 0;font-weight:700;text-align:center;min-height:24px}#lvEtat{margin:4px 0 0;font-size:13px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
-#lvScore{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card)}
-#lvScore .li{display:grid;grid-template-columns:minmax(0,1fr) 48px 52px 72px;gap:8px;align-items:center;margin-bottom:8px}#lvScore .li b{font-size:17px;overflow-wrap:anywhere}
-#lvScore .li small{display:block;color:var(--mut)}#lvScore .li span{font:800 30px "Barlow Condensed",Barlow,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
-#lvScore button{min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--ink);font:800 20px Barlow,sans-serif;cursor:pointer}#lvScore .p1{background:var(--yel);border-color:var(--yel);color:#0b3a8c}
-#lvScore .bas{display:grid;grid-template-columns:1fr 1fr;gap:8px}#lvScore .bas button{font-size:16px}#lvScore button:disabled{opacity:.4}`;
+#lvJeu{margin-top:12px}#lvScore{margin-top:10px}#v-live.tient #lvEcran:not(.plein) video,#v-live.tient #lvEcran:not(.plein) canvas{max-height:42vh}
+#lvScore button{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;font-family:Barlow,sans-serif}
+#lvScore .gr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#lvScore .gr button{min-height:124px;min-width:0;border:0;border-radius:18px;background:#0b3a8c;color:#fff;padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#lvScore .gr button:last-child{background:#d0101a}#lvScore .gr button:active{filter:brightness(1.35);transform:scale(.98)}
+#lvScore .gr span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:700}
+#lvScore .gr strong{font:800 58px/1 "Barlow Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums}#lvScore .gr small{font-size:14px;font-weight:700;opacity:.9}
+#lvScore .bas{display:grid;grid-template-columns:50px 50px minmax(0,1fr) 50px 50px;gap:7px;margin-top:8px}
+#lvScore .bas button{min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:800;padding:0}
+#lvScore .bas button:disabled{opacity:.4}#lvScore .bas .pret{background:var(--yel);border-color:var(--yel);color:#0b3a8c}
+#v-live.plein #lvScore{position:fixed;z-index:61;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));margin:0;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
+#v-live.plein #lvScore button{pointer-events:auto}#v-live.plein #lvScore .gr{display:contents}
+#v-live.plein #lvScore .gr button{width:24%;min-height:118px;opacity:.88}#v-live.plein #lvScore .gr button:last-child{order:3}
+#v-live.plein #lvScore .bas{order:2;width:46%;max-width:380px;margin:0;opacity:.92}
+#v-live.plein #lvPlein{bottom:auto;top:max(8px,env(safe-area-inset-top))}
+#v-live.plein #lvMsg{position:fixed;z-index:61;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:55%;min-height:0;margin:0;background:#000b;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px}#v-live.plein #lvMsg:empty{display:none}
+@media(orientation:portrait){#v-live.plein #lvScore{flex-wrap:wrap;gap:8px}#v-live.plein #lvScore .gr button{width:calc(50% - 4px)}#v-live.plein #lvScore .gr button:last-child{order:1}#v-live.plein #lvScore .bas{width:100%;max-width:none}}`;
 
 window.LiveASLM = X => {
 // X : outils donnés par app.js (serveur, jeton, titre, équipes, choix, inscrit, présente, lives, change, actualise, partage, esc)
@@ -57,8 +69,7 @@ const V = document.querySelector('#v-live'), esc = X.esc, $ = i => document.getE
 document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
 V.innerHTML = `<h2>🔴 Live</h2><div id="lvListe"></div>
 <div id="lvJeu" hidden><div id="lvEcran"><video id="lvV" playsinline autoplay muted hidden></video><canvas id="lvC" hidden></canvas><div id="lvTab" hidden></div><button type="button" id="lvPlein" aria-label="Plein écran">⛶</button></div>
-<p id="lvTitre" class="src"></p></div><p id="lvMsg" role="status"></p><p id="lvEtat"></p>
-<div id="lvScore" hidden></div>
+</div><div id="lvScore" hidden></div><p id="lvMsg" role="status"></p><p id="lvTitre" class="src"></p><p id="lvEtat"></p>
 <button type="button" class="lvb" id="lvSon" hidden>🔊 Mettre le son</button>
 <button type="button" class="lvb" id="lvPart" hidden>📲 Prévenir le groupe</button>
 <button type="button" class="lvb s" id="lvTenir" hidden>🏐 Tenir le score</button>
@@ -68,6 +79,7 @@ V.innerHTML = `<h2>🔴 Live</h2><div id="lvListe"></div>
 $('lvV').muted = true;
 const dit = t => { $('lvMsg').textContent = t; };
 let veille = null, score = null, ev = '', avant = [], vueListe = '';
+let inverse = false, envois = [], envoiLe = 0;
 let F = null, demarre = false;   // F : live que je filme
 let S = null;                    // S : live que je regarde
 async function eveil() { try { veille = await navigator.wakeLock.request('screen'); } catch (e) { veille = null; } }
@@ -82,7 +94,7 @@ function liste() {
     + (L.length ? '' : '<div class="lv"><b class="t">Aucun live en ce moment</b><p>Quand un joueur filme un match, il apparaît ici.</p></div>')
     + (X.inscrit() ? `<div class="lv"><b class="t">🎥 Filmer</b><label class="src" for="lvEv" style="display:block;margin-top:8px">Que filmez-vous ?</label><select id="lvEv">${choix.map(c => `<option value="${esc(c[0])}">${esc(c[1])}</option>`).join('')}</select>
 <p>Prévenez les deux équipes avant de filmer, et évitez les gros plans sur le public et les enfants. Tous ceux qui ouvrent l’appli peuvent regarder, et votre pseudo est affiché. Rien n’est enregistré.</p>
-<p>📱 Téléphone à l’horizontale, sur un support, avec de la batterie. En 4G/5G, comptez environ 600 Mo par heure.</p><button type="button" class="lvb" id="lvGo">🎥 Lancer le live</button></div>`
+<p>📱 Téléphone à l’horizontale, sur un support, avec de la batterie. En 4G/5G, comptez environ 1 Go par heure.</p><button type="button" class="lvb" id="lvGo">🎥 Lancer le live</button></div>`
       : '<div class="lv"><b class="t">🎥 Filmer</b><p>Pour filmer un match, dites-nous d’abord qui vous êtes.</p><button type="button" class="lvb" id="lvQui">👤 Me présenter</button></div>');
   if (vueListe === h || demarre) return;
   const garde = $('lvEv') && $('lvEv').value;
@@ -90,50 +102,77 @@ function liste() {
   if (garde && $('lvEv') && [...$('lvEv').options].some(x => x.value === garde)) $('lvEv').value = garde;
 }
 function joue(oui, role) {
-  $('lvListe').hidden = oui; $('lvJeu').hidden = !oui; $('lvEtat').textContent = '';
+  $('lvListe').hidden = oui; $('lvJeu').hidden = !oui; $('lvEtat').textContent = $('lvTitre').textContent = '';
   for (const b of ['lvSon', 'lvPart', 'lvTenir', 'lvCoupe', 'lvStop', 'lvRet', 'lvScore', 'lvTab', 'lvV', 'lvC']) $(b).hidden = true;
   if (role === 'voir') $('lvRet').hidden = false;
-  score = null; avant = [];
-  if (oui) { $('lvTitre').textContent = X.titre(ev); scrollTo(0, 0); }
+  score = null; avant = []; envois = []; inverse = false; V.classList.remove('tient'); V.querySelector('h2').hidden = oui;
+  if (oui) { $('lvTitre').textContent = X.titre(ev); scrollTo(0, 0); if (couche.matches) plein(true); }
   else { plein(false); vueListe = ''; liste(); }
   X.change();
 }
 const tient = () => $('lvScore').dataset.ouvert === '1';
+const ZERO = { a: 0, b: 0, sa: 0, sb: 0 };
 function dessineScore() {
-  const e = X.equipes(ev), s = score, t = $('lvTab');
-  t.hidden = !e || !s;
-  if (e && s) t.innerHTML = [['sa', 'a'], ['sb', 'b']].map(([x, y], i) => `<div><span>${esc(e[i])}</span><span>${+s[x]} · ${+s[y]}</span></div>`).join('');
-  $('lvScore').hidden = !e || !tient();
-  if ($('lvScore').hidden) return;
-  const z = s || { a: 0, b: 0, sa: 0, sb: 0 };
-  $('lvScore').innerHTML = e.map((n, i) => { const k = 'ab'[i], g = +z['s' + k]; return `<div class="li"><b>${esc(n)}<small>${g} set${g > 1 ? 's' : ''}</small></b><button type="button" data-pt="${k}-" aria-label="Enlever un point à ${esc(n)}">−</button><span>${+z[k]}</span><button type="button" class="p1" data-pt="${k}+" aria-label="Un point pour ${esc(n)}">+1</button></div>`; }).join('')
-    + `<div class="bas"><button type="button" data-pt="set" ${z.a === z.b || z.sa > 2 || z.sb > 2 ? 'disabled' : ''}>✔️ Fin du set</button><button type="button" data-pt="annule" ${avant.length ? '' : 'disabled'}>↩️ Annuler</button></div>`;
+  const e = X.equipes(ev), s = score, t = $('lvTab'), z = $('lvScore'), tenu = !!e && tient();
+  V.classList.toggle('tient', tenu);
+  t.hidden = !e || !s || tenu; z.hidden = !tenu;
+  if (!t.hidden) t.innerHTML = [['sa', 'a'], ['sb', 'b']].map(([x, y], i) => `<div><span>${esc(e[i])}</span><span>${+s[x]} · ${+s[y]}</span></div>`).join('');
+  if (!tenu) { z.innerHTML = ''; return; }
+  // Les boutons restent en place, seuls les chiffres changent : un appui rapide n'est jamais perdu
+  if (!z.firstChild) z.innerHTML = '<div class="gr"><button type="button"><span></span><strong></strong><small></small></button><button type="button"><span></span><strong></strong><small></small></button></div>'
+    + '<div class="bas"><button type="button" class="mo">−1</button><button type="button" data-pt="annule" aria-label="Annuler la dernière action">↩️</button><button type="button" data-pt="set">Fin du set</button><button type="button" data-pt="cote" aria-label="Changer les équipes de côté">⇄</button><button type="button" class="mo">−1</button></div>';
+  const v = s || ZERO, gros = z.querySelectorAll('.gr button'), moins = z.querySelectorAll('.mo');
+  (inverse ? ['b', 'a'] : ['a', 'b']).forEach((k, i) => {
+    const n = e[k === 'a' ? 0 : 1], g = +v['s' + k], c = gros[i].children;
+    gros[i].dataset.pt = k + '+'; gros[i].setAttribute('aria-label', `Un point pour ${n}, score ${+v[k]}`);
+    c[0].textContent = n; c[1].textContent = +v[k]; c[2].textContent = `${g} set${g > 1 ? 's' : ''} · toucher = +1`;
+    moins[i].dataset.pt = k + '-'; moins[i].setAttribute('aria-label', `Enlever un point à ${n}`); moins[i].disabled = !v[k];
+  });
+  const set = z.querySelector('[data-pt=set]'), but = v.sa + v.sb > 3 ? 15 : 25;
+  set.disabled = v.a === v.b || v.sa > 2 || v.sb > 2;
+  set.classList.toggle('pret', !set.disabled && Math.max(v.a, v.b) >= but && Math.abs(v.a - v.b) > 1);
+  z.querySelector('[data-pt=annule]').disabled = !avant.length;
 }
 function point(k) {
-  const z = score || { a: 0, b: 0, sa: 0, sb: 0 }, n = { a: z.a, b: z.b, sa: z.sa, sb: z.sb }, vieux = { ...n };
+  if (k === 'cote') { inverse = !inverse; return dessineScore(); }
+  const z = score || ZERO, n = { a: z.a, b: z.b, sa: z.sa, sb: z.sb }, vieux = { ...n };
   if (k === 'annule') { if (!avant.length) return; Object.assign(n, avant.pop()); }
   else {
     if (k === 'set') { if (n.a === n.b) return; n[n.a > n.b ? 'sa' : 'sb']++; n.a = n.b = 0; }
     else { n[k[0]] = Math.max(0, Math.min(99, n[k[0]] + (k[1] === '+' ? 1 : -1))); if (n[k[0]] === vieux[k[0]]) return; }
     avant.push(vieux); if (avant.length > 30) avant.shift();
   }
+  if (navigator.vibrate) navigator.vibrate(25);
   score = n; dessineScore();
   const w = (F || S || {}).ws;
-  if (w && w.readyState === 1) w.send(JSON.stringify({ t: 'score', s: n }));
+  if (w && w.readyState === 1) { w.send(JSON.stringify({ t: 'score', s: n })); envois.push([n.a, n.b, n.sa, n.sb].join()); envoiLe = Date.now(); }
+}
+// Le serveur renvoie chaque score à tout le monde : on ignore le retour de ses propres appuis,
+// sinon un appui rapide repartirait d'un ancien score
+function scoreRecu(s) {
+  if (Date.now() - envoiLe > 3000) envois = [];
+  if (envois.length) { if (s && envois[0] === [s.a, s.b, s.sa, s.sb].join()) envois.shift(); return; }
+  score = s; dessineScore();
 }
 function plein(o) {
   const z = $('lvEcran'); if (z.classList.contains('plein') === o) return;
-  z.classList.toggle('plein', o); document.documentElement.style.overflow = o ? 'hidden' : '';
+  z.classList.toggle('plein', o); V.classList.toggle('plein', o); document.documentElement.style.overflow = o ? 'hidden' : '';
   $('lvPlein').textContent = o ? '✕' : '⛶'; $('lvPlein').setAttribute('aria-label', o ? 'Quitter le plein écran' : 'Plein écran');
-  if (o && z.requestFullscreen) z.requestFullscreen().catch(() => {});
+  if (o && V.requestFullscreen) V.requestFullscreen().catch(() => {});
   if (!o && document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
+// Téléphone couché : plein écran tout seul
+const couche = matchMedia('(orientation:landscape) and (max-height:520px)');
+couche.addEventListener('change', () => { if (F || S) plein(couche.matches); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) plein(false); });
 
 // ---------- Filmer ----------
+const DEBIT = 2200000;             // environ 1 Go par heure
+const mauvais = new Set();         // formats refusés par ce téléphone en cours de route
 async function choisitCodec(l, h) {
-  for (const codec of ['avc1.42E01F', 'avc1.42001F', 'avc1.4D401F', 'avc1.640020', 'vp8']) {
-    const c = { codec, width: l, height: h, bitrate: 1200000, framerate: 25, latencyMode: 'realtime' };
+  for (const codec of ['avc1.64001F', 'avc1.4D401F', 'avc1.42E01F', 'avc1.42001F', 'vp8']) {
+    if (mauvais.has(codec)) continue;
+    const c = { codec, width: l, height: h, bitrate: DEBIT, framerate: 25, latencyMode: 'realtime' };
     if (codec[0] === 'a') c.avc = { format: 'annexb' };
     try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch (e) {}
   }
@@ -158,7 +197,7 @@ const nouvelEncodeur = () => new VideoEncoder({
     if (m.type === 'key') { envoie(); ecris(CONFIG, t, new TextEncoder().encode(JSON.stringify({ codec: F.conf.codec, l: F.conf.width, h: F.conf.height }))); }
     ecris(m.type === 'key' ? CLE : IMAGE, t, d);
   },
-  error: () => { if (F) { F.enc = nouvelEncodeur(); regle().catch(e => arrete(e.message)); } }
+  error: () => { if (F) { if (F.conf) mauvais.add(F.conf.codec); F.enc = nouvelEncodeur(); regle().catch(e => arrete(e.message)); } }
 });
 let enReglage = false;
 async function image() {
@@ -168,9 +207,13 @@ async function image() {
   if (!F) return;
   if (F.ws && F.ws.bufferedAmount > 400000) { F.repart = true; F.lent++; }
   else if (!enReglage && F.pret && F.enc.state === 'configured' && F.enc.encodeQueueSize < 3 && t >= F.der) {
-    const cle = F.repart || t - F.derCle > 2000;
+    const cle = F.repart || t - F.derCle > 3000;
     try {
-      const im = new VideoFrame(v, { timestamp: Math.round(t * 1000) });
+      // On passe par un dessin : il est toujours droit, alors que l'image brute de la caméra peut être couchée
+      const d = F.dessin;
+      if (d.width !== F.conf.width || d.height !== F.conf.height) { d.width = F.conf.width; d.height = F.conf.height; }
+      F.crayon.drawImage(v, 0, 0, d.width, d.height);
+      const im = new VideoFrame(d, { timestamp: Math.round(t * 1000) });
       F.enc.encode(im, { keyFrame: cle }); im.close();
       F.der = Math.max(F.der + 40, t - 10); F.images++; if (cle) { F.derCle = t; F.repart = false; }
     } catch (e) {}
@@ -202,13 +245,13 @@ function branche() {
     const m = JSON.parse(e.data);
     if (m.t === 'ok') {
       f.pret = true; f.repart = true; f.essais = 0; dit('🔴 Vous êtes en direct');
-      $('lvPart').hidden = $('lvStop').hidden = false; $('lvScore').dataset.ouvert = '1';
+      $('lvPart').hidden = $('lvStop').hidden = false; $('lvScore').dataset.ouvert = '1'; envois = [];
       // Points comptés pendant une coupure : on les renvoie
       if (score) ws.send(JSON.stringify({ t: 'score', s: score })); else score = m.score;
       dessineScore();
     }
     if (m.t === 'nb') f.nb = m.n;
-    if (m.t === 'score') { score = m.s; dessineScore(); }
+    if (m.t === 'score') scoreRecu(m.s);
     if (m.t === 'non' || m.t === 'fin') arrete(m.m);
   };
   ws.onclose = async () => {
@@ -233,8 +276,8 @@ async function filmer(quoi) {
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
     });
     ev = quoi;
-    F = { flux, audio, ev: quoi, salle: hasard(12), cle: hasard(16), file: [], octets: 0, images: 0, debit: 1200000, der: 0, derCle: 0, repart: true, pret: false, nb: 0, essais: 0, lent: 0, bloque: 0 };
-    const f = F;
+    F = { flux, audio, ev: quoi, salle: hasard(12), cle: hasard(16), file: [], octets: 0, images: 0, debit: 1500000, der: 0, derCle: 0, repart: true, pret: false, nb: 0, essais: 0, lent: 0, bloque: 0 };
+    const f = F; f.dessin = document.createElement('canvas'); f.crayon = f.dessin.getContext('2d', { alpha: false });
     joue(true, 'film'); $('lvStop').hidden = false; $('lvV').srcObject = flux; $('lvV').hidden = false; await $('lvV').play();
     for (let i = 0; F === f && !$('lvV').videoWidth; i++) { if (i > 200) throw Error('La caméra ne répond pas.'); await attend(50); }
     if (F !== f) throw Error('');
@@ -249,8 +292,8 @@ async function filmer(quoi) {
       if (F !== f) return;
       $('lvEtat').textContent = '👀 ' + f.nb + ' · ' + f.conf.width + ' × ' + f.conf.height + ' · ' + Math.round(f.images / 2) + ' images/s · ' + virgule((f.octets - o) * 8 / 2e6) + ' Mb/s · ' + Math.round(f.octets / 1e6) + ' Mo';
       const d = f.debit;
-      f.debit = f.lent ? Math.max(250000, d * 0.7) : Math.min(1200000, d * 1.05);
-      if (f.pret && !enReglage && f.enc.state === 'configured' && (f.debit < d * 0.8 || f.debit > f.conf.bitrate * 1.3)) { f.conf.bitrate = f.debit; f.enc.configure(f.conf); f.repart = true; }
+      f.debit = f.lent ? Math.max(250000, d * 0.7) : Math.min(DEBIT, d * 1.05);
+      if (f.pret && !enReglage && f.enc.state === 'configured' && (f.debit < d * 0.8 || f.debit > f.conf.bitrate * 1.2)) { f.conf.bitrate = f.debit; f.enc.configure(f.conf); f.repart = true; }
       f.bloque = f.ws.bufferedAmount > 400000 ? f.bloque + 1 : 0;
       if (f.bloque >= 4) { f.bloque = 0; const w = f.ws; branche(); w.close(); dit('⚠️ Réseau coupé, on réessaie…'); }
       o = f.octets; f.images = 0; f.lent = 0;
@@ -288,7 +331,7 @@ function recoit(b) {
   const avance = der + S.ecart - t;
   if (avance < 100) { S.ecart += MARGE - avance; S.suite = 0; }
   S.min = Math.min(S.min, avance);
-  if (L[0].y === CONFIG && ++S.groupes % 2) S.ws.send('a' + L[0].t);
+  if (L[0].y === CONFIG) S.ws.send('a' + L[0].t);
   for (const e of L) { if (e.y === SON) entend(e); else S.file.push(e); }
 }
 function entend(e) {
@@ -337,7 +380,7 @@ function tourne() {
 }
 function ecoute() {
   const s = S, ws = new WebSocket(adresse(s.salle, 'voir'));
-  ws.binaryType = 'arraybuffer'; s.ws = ws;
+  ws.binaryType = 'arraybuffer'; s.ws = ws; envois = [];
   ws.onopen = async () => { if (X.inscrit()) try { const j = await X.jeton(); if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'droits', jeton: j })); } catch (e) {} };
   ws.onmessage = e => {
     if (S !== s || s.ws !== ws) return;
@@ -345,7 +388,7 @@ function ecoute() {
     const m = JSON.parse(e.data);
     if (m.t === 'live') { s.live = true; s.essais = 0; dit('🔴 En direct'); }
     if (m.t === 'attente') { s.live = false; dit('⏳ Le réseau de la personne qui filme a coupé. Ça reprendra tout seul.'); }
-    if (m.t === 'score') { score = m.s; dessineScore(); }
+    if (m.t === 'score') scoreRecu(m.s);
     if (m.t === 'droits') { $('lvTenir').hidden = !X.equipes(ev) || tient(); $('lvCoupe').hidden = !m.admin; }
     if (m.t === 'fin' || m.t === 'non') quitte(m.m);
   };
@@ -361,7 +404,7 @@ function regarder(id) {
   if (F || S || demarre || !l) return;
   if (!window.VideoDecoder) return dit('Ce navigateur est trop ancien pour regarder le live. Mettez-le à jour.');
   ev = l.ev;
-  S = { salle: id, file: [], images: [], ecart: null, min: 1e9, suite: 0, octets: 0, vues: 0, groupes: 0, essais: 0, codec: '', dec: null, derniere: 0, recu: performance.now() };
+  S = { salle: id, file: [], images: [], ecart: null, min: 1e9, suite: 0, octets: 0, vues: 0, essais: 0, codec: '', dec: null, derniere: 0, recu: performance.now() };
   joue(true, 'voir'); $('lvSon').hidden = false; dit('Connexion au live…');
   ecoute(); tourne(); eveil();
   let n = 0;
