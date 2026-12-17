@@ -46,8 +46,8 @@ const STYLE = `
 #lvNb{position:absolute;right:8px;top:8px;background:#000b;color:#fff;border-radius:10px;padding:5px 10px;font:700 16px/1.35 Barlow,sans-serif;font-variant-numeric:tabular-nums}#v-live.plein #lvNb{right:calc(62px + env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))}
 #v-live .lvMo{position:absolute;left:100%;z-index:1;white-space:nowrap;color:#fff;background:#0b3a8cd9;border-radius:14px;padding:2px 12px;font:700 17px/1.5 Barlow,sans-serif;pointer-events:none;will-change:transform}#v-live .lvMo b{color:var(--yel)}
 #v-live .lvMo.fixe{left:50%;transform:translateX(-50%);max-width:92%;overflow:hidden;text-overflow:ellipsis}
-#v-live .lvFl{position:absolute;bottom:0;z-index:1;font-size:34px;line-height:1;pointer-events:none;will-change:transform}
-#lvEmo{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:10px}#lvEmo button{min-height:46px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:24px;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}#lvEmo button:active{transform:scale(1.25)}
+#v-live .lvFl{position:absolute;bottom:0;z-index:1;font-size:28px;line-height:1;pointer-events:none;will-change:transform}
+#lvEmo{display:grid;grid-template-columns:repeat(8,minmax(0,42px));justify-content:center;gap:5px;margin-top:10px}#lvEmo button{min-height:38px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:19px;line-height:1;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}#lvEmo button:active{transform:scale(1.25)}
 #lvEcrit{margin-top:8px;display:grid;gap:6px}#lvEcrit div{display:flex;gap:6px}#lvEcrit input{flex:1;min-width:0;min-height:48px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 16px Barlow,sans-serif;padding:0 12px}
 #lvEcrit button{min-width:54px;border:0;border-radius:12px;background:var(--yel);color:#0b3a8c;font:800 17px Barlow,sans-serif;padding:0 14px;cursor:pointer}
 #lvDem{display:grid;gap:8px;margin-top:10px}#lvDem>div{background:var(--card);border:2px solid var(--yel);border-radius:14px;padding:10px 12px;font-weight:700;color:var(--ink)}#lvDem .b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -56,7 +56,7 @@ const STYLE = `
 #lvInfo{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--loss)}
 #lvFil{margin-top:8px;display:grid;gap:4px;font-size:15px}#lvFil p{margin:0;color:var(--ink);display:flex;gap:8px;align-items:center}#lvFil span{flex:1;min-width:0;overflow-wrap:anywhere}#lvFil small{color:var(--mut)}#lvFil button{flex:none;min-width:40px;min-height:36px;border:1px solid var(--line);border-radius:10px;background:none;font-size:16px;cursor:pointer}
 #v-live .lvl{display:block;border:0;background:none;color:var(--mut);font:600 14px Barlow,sans-serif;text-decoration:underline;min-height:40px;padding:0;cursor:pointer}
-#v-live.plein #lvEmo{position:fixed;z-index:61;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));width:min(420px,92vw);margin:0;opacity:.85}#v-live.plein.tient #lvEmo{bottom:var(--bas,130px);gap:2px}#v-live.plein.tient #lvEmo button{min-height:42px;background:#0006;border-color:#0000}
+#v-live.plein #lvEmo{position:fixed;z-index:61;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));width:min(360px,92vw);margin:0;opacity:.85}#v-live.plein.tient #lvEmo{bottom:var(--bas,130px);gap:2px}#v-live.plein.tient #lvEmo button{min-height:36px;background:#0006;border-color:#0000}
 #lvPlein{position:absolute;z-index:2;right:8px;bottom:8px;min-width:46px;min-height:46px;border:0;border-radius:12px;background:#000a;color:#fff;font-size:22px;cursor:pointer}
 #lvNoms .nm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#lvNoms input{font:inherit;font-size:17px;min-height:46px;padding:0 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
 #lvTitre{text-align:center}#lvMsg{margin:12px 0 0;font-weight:700;text-align:center;min-height:24px}#lvEtat{margin:4px 0 0;font-size:13px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
@@ -74,6 +74,7 @@ const STYLE = `
 #lvCorr:not([open]),#lvLa:not([open]){display:none}#lvLa .q{grid-template-columns:1fr}#lvCorr,#lvLa{border:0;border-radius:18px;padding:16px;width:min(400px,calc(100vw - 24px));max-height:92vh;overflow:auto;background:var(--card);color:var(--ink);box-shadow:0 12px 40px #0006;font-family:Barlow,sans-serif}#lvCorr::backdrop,#lvLa::backdrop{background:#0009}
 #lvCorr h2,#lvLa h2{margin:0 0 10px;font-size:22px}#lvCorr p,#lvLa p{margin:0 0 12px;font-size:16px}#lvCorr button,#lvLa button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--ink);font:800 17px Barlow,sans-serif;cursor:pointer;touch-action:manipulation}
 #lvCorr .eq{display:grid;grid-template-columns:minmax(0,1fr) 46px 62px 46px;gap:6px;align-items:center;margin-bottom:12px}#lvCorr .eq b{grid-column:1/-1;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lvCorr h3{margin:4px 0 6px;font-size:17px}#lvSl .slr{display:grid;grid-template-columns:52px minmax(0,1fr) 14px minmax(0,1fr);gap:6px;align-items:center;margin-bottom:6px}#lvSl .slr.t b{font-size:14px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lvSl .slr span{font-weight:700;text-align:center}#lvSl .slr span:first-child{text-align:left}
 #lvCorr input{min-width:0;width:100%;box-sizing:border-box;min-height:48px;text-align:center;font:800 22px Barlow,sans-serif;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 #lvCorr .q,#lvLa .q{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#lvCorr .ok,#lvLa .ok{background:var(--yel);border-color:var(--yel);color:#0b3a8c}#lvCorr .q button{overflow-wrap:anywhere}
 @media(orientation:landscape) and (max-height:520px){#lvCorr.deux{width:min(680px,94vw)}#lvCorr .cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}#lvCorr .eq{margin-bottom:4px}}
@@ -232,7 +233,7 @@ function dessineScore() {
   t.hidden = !e || !s || tenu; z.hidden = !tenu;
   const L = sets(s);
   // Une ligne par équipe : nom, points de chaque set terminé (le gagnant en blanc), puis sets · points du set en cours
-  if (!t.hidden) { t.style.gridTemplateColumns = `minmax(0,auto)${' 1.4em'.repeat(L.length)} auto`; t.innerHTML = [['sa', 'a'], ['sb', 'b']].map(([x, y], i) => `<div><span class="n">${esc(e[i])}</span>${L.map(p => `<span class="p${p[i] > p[1 - i] ? ' g' : ''}">${+p[i]}</span>`).join('')}<span class="c">${+s[x]} · ${+s[y]}</span></div>`).join(''); }
+  if (!t.hidden) { t.style.gridTemplateColumns = `minmax(0,auto)${' 1.4em'.repeat(L.length)} auto`; t.innerHTML = [['sa', 'a'], ['sb', 'b']].map(([x, y], i) => `<div><span class="n">${esc(e[i])}</span>${L.map(p => `<span class="p${p[i] > p[1 - i] ? ' g' : ''}">${p[0] || p[1] ? +p[i] : '–'}</span>`).join('')}<span class="c">${+s[x]} · ${+s[y]}</span></div>`).join(''); }
   if (!tenu) { z.innerHTML = ''; if ($('lvCorr').open) $('lvCorr').close(); return; }
   // Les boutons restent en place, seuls les chiffres changent : un appui rapide n'est jamais perdu
   if (!z.firstChild) z.innerHTML = '<div class="gr"><button type="button"><span></span><strong></strong><small></small></button><button type="button"><span></span><strong></strong><small></small></button></div>'
@@ -246,7 +247,7 @@ function dessineScore() {
     c[0].textContent = n; c[1].textContent = +v[k]; c[2].textContent = `${g} set${g > 1 ? 's' : ''} · toucher = +1`;
     moins[i].dataset.pt = k + '-'; moins[i].setAttribute('aria-label', `Enlever un point à ${n}`); moins[i].disabled = !v[k];
   });
-  const hs = z.querySelector('.hs'), H = sets(v); hs.hidden = !H.length; hs.textContent = H.length ? 'Sets : ' + H.map(p => (inverse ? [p[1], p[0]] : p).join('-')).join(' · ') : '';
+  const hs = z.querySelector('.hs'), H = sets(v); hs.hidden = !H.length; hs.textContent = H.length ? 'Sets : ' + H.map(p => p[0] || p[1] ? (inverse ? [p[1], p[0]] : p).join('-') : '?').join(' · ') : '';
   const set = z.querySelector('[data-pt=set]'), but = v.sa + v.sb > 3 ? 15 : 25;
   set.disabled = v.sa > 2 || v.sb > 2;
   set.classList.toggle('pret', !set.disabled && Math.max(v.a, v.b) >= but && Math.abs(v.a - v.b) > 1);
@@ -275,15 +276,27 @@ function corrige(mode) {
   const pas = (nom, c, max) => `<span>${nom}</span><button type="button" data-pas="${c}-" aria-label="${nom} moins un">−</button><input id="lvK${c}" type="number" inputmode="numeric" min="0" max="${max}" value="${+v[c]}" aria-label="${nom}"><button type="button" data-pas="${c}+" aria-label="${nom} plus un">+</button>`;
   d.innerHTML = mode === 'set'
     ? `<h2>Fin du set</h2><p>${esc(e[0])} ${+v.a} – ${+v.b} ${esc(e[1])}<br>Qui a gagné ce set ?</p><div class="q"><button type="button" class="ok" data-gagne="a">${esc(e[0])}</button><button type="button" class="ok" data-gagne="b">${esc(e[1])}</button></div><div class="q" style="grid-template-columns:1fr"><button type="button" data-ferme>Pas encore fini</button></div>`
-    : `<h2>Corriger le score</h2><div class="cols">${['a', 'b'].map((k, i) => `<div class="eq"><b>${esc(e[i])}</b>${pas('Points du set', k, 99)}${pas('Sets gagnés', 's' + k, 3)}</div>`).join('')}</div><div class="q"><button type="button" data-ferme>Annuler</button><button type="button" class="ok" data-valide>Enregistrer</button></div>`;
+    : `<h2>Corriger le score</h2><div class="cols">${['a', 'b'].map((k, i) => `<div class="eq"><b>${esc(e[i])}</b>${pas('Points du set', k, 99)}${pas('Sets gagnés', 's' + k, 3)}</div>`).join('')}</div><h3>Points de chaque set</h3><div id="lvSl"></div><div class="q"><button type="button" data-ferme>Annuler</button><button type="button" class="ok" data-valide>Enregistrer</button></div>`;
+  if (mode !== 'set') lignesSets(e, sets(v));
   d.classList.toggle('deux', mode !== 'set');
   if (!d.open) d.showModal();
 }
+// Une ligne par set gagné (sets des deux équipes), pour noter ou corriger ses points ; ce qui est tapé est gardé
+function lignesSets(e, l) {
+  const z = $('lvSl'); if (!z) return;
+  const n = Math.min(5, (Math.floor(+$('lvKsa').value) || 0) + (Math.floor(+$('lvKsb').value) || 0)), val = (k, j) => { const i = $(`lvP${j}_${k}`); return i ? i.value : l && l[k] ? +l[k][j] : ''; };
+  const garde = Array.from({ length: n }, (_, k) => [val(k, 0), val(k, 1)]);
+  z.innerHTML = n ? `<div class="slr t"><span></span><b>${esc(e[0])}</b><span></span><b>${esc(e[1])}</b></div>` + garde.map((p, k) => `<div class="slr"><span>Set ${k + 1}</span><input id="lvP0_${k}" type="number" inputmode="numeric" min="0" max="99" value="${p[0] === '' ? '' : +p[0]}" placeholder="–" aria-label="Set ${k + 1}, ${esc(e[0])}"><span>–</span><input id="lvP1_${k}" type="number" inputmode="numeric" min="0" max="99" value="${p[1] === '' ? '' : +p[1]}" placeholder="–" aria-label="Set ${k + 1}, ${esc(e[1])}"></div>`).join('')
+    : '<p><small>Aucun set terminé pour l’instant.</small></p>';
+}
+$('lvCorr').addEventListener('input', e => { if (/^lvKs[ab]$/.test(e.target.id)) lignesSets(eqs(), sets(score)); });
 $('lvCorr').addEventListener('click', e => {
   const d = $('lvCorr'), b = e.target.closest('button'); if (e.target === d) return d.close(); if (!b) return;
-  if (b.dataset.pas) { const c = b.dataset.pas.slice(0, -1), i = $('lvK' + c); i.value = Math.max(0, Math.min(+i.max, (Math.floor(+i.value) || 0) + (b.dataset.pas.endsWith('+') ? 1 : -1))); return; }
+  if (b.dataset.pas) { const c = b.dataset.pas.slice(0, -1), i = $('lvK' + c); i.value = Math.max(0, Math.min(+i.max, (Math.floor(+i.value) || 0) + (b.dataset.pas.endsWith('+') ? 1 : -1))); if (c[0] === 's') lignesSets(eqs(), sets(score)); return; }
   if (b.dataset.gagne) point('set', b.dataset.gagne);
-  if ('valide' in b.dataset) { const n = {}; for (const c of ['a', 'b', 'sa', 'sb']) { const i = $('lvK' + c); n[c] = Math.max(0, Math.min(+i.max, Math.floor(+i.value) || 0)); } point('regle', n); }
+  if ('valide' in b.dataset) { const n = {}; for (const c of ['a', 'b', 'sa', 'sb']) { const i = $('lvK' + c); n[c] = Math.max(0, Math.min(+i.max, Math.floor(+i.value) || 0)); }
+    const p = (k, j) => Math.max(0, Math.min(99, Math.floor(+$(`lvP${j}_${k}`).value) || 0)); n.l = []; for (let k = 0; $(`lvP0_${k}`); k++) n.l.push([p(k, 0), p(k, 1)]);
+    point('regle', n); }
   d.close();
 });
 function point(k, x) {
@@ -297,7 +310,7 @@ function point(k, x) {
       if (!x && !$('lvScore').querySelector('[data-pt=set]').classList.contains('pret')) return corrige('set');
       const g = 's' + (x || (n.a > n.b ? 'a' : 'b')); if (n[g] > 2) return; n[g]++; n.l.push([n.a, n.b]); n.a = n.b = 0;
     }
-    else if (k === 'regle') { Object.assign(n, x); if (['a', 'b', 'sa', 'sb'].every(c => n[c] === vieux[c])) return; n.l = n.l.slice(0, n.sa + n.sb); }
+    else if (k === 'regle') { Object.assign(n, x); n.l = n.l.slice(0, n.sa + n.sb); if (['a', 'b', 'sa', 'sb'].every(c => n[c] === vieux[c]) && JSON.stringify(n.l) === JSON.stringify(vieux.l)) return; }
     else { n[k[0]] = Math.max(0, Math.min(99, n[k[0]] + (k[1] === '+' ? 1 : -1))); if (n[k[0]] === vieux[k[0]]) return; }
     avant.push(vieux); if (avant.length > 30) avant.shift();
   }
