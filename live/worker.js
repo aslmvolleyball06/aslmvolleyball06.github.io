@@ -13,6 +13,11 @@ const ABSENCE = 3 * 60e3;            // filmeur disparu : le live se ferme aprè
 const PRESENCE = 100e3;              // appli ouverte : nouvelles toutes les 60 secondes au plus
 const PAUSE = 3600e3;                // live coupé par un admin : pas de nouveau live pendant 1 heure
 
+const EMOJIS = 8;                    // nombre d'emojis proposés dans live.js
+// Messages : une ligne, sans lien ni insulte évidente (les personnes qui filment et les admins peuvent aussi supprimer)
+const GROS = /\b(putes?|putains?|salopes?|salauds?|connards?|connasses?|encules?|enfoires?|batards?|pd|pedes?|tapettes?|gouines?|negres?|negros?|bougnoules?|bicots?|youpins?|chintoks?|fdp|ntm|ta gueule|nique|niquer|nazis?|bites?|couilles?|chattes?|porno|sexe|suicide)\b/;
+const propre = (x, max) => [...String(x ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069]/g, ' ').replace(/\s+/g, ' ').trim()].slice(0, max).join('').trim();
+const deplace = x => { const s = x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return GROS.test(s) || /https?:|www\.|\b[\w-]+\.(com|fr|net|org|io|me|tv|gg|ru|xyz|link|ly)\b/.test(s); };
 const panne = t => Object.assign(Error(t), { clair: true });
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const lis = s => JSON.parse(new TextDecoder().decode(b64(s)));
@@ -47,8 +52,8 @@ async function joueur(uid) {
   return nom;
 }
 // Le téléphone ne peut lire que sa propre fiche admin ; le masque évite de recevoir son contenu
-async function estAdmin(uid, jeton) {
-  for (const c of ['supers/', 'admins/']) {
+async function estAdmin(uid, jeton, ou = ['supers/', 'admins/']) {
+  for (const c of ou) {
     const r = await fetch(FICHES + c + uid + '?mask.fieldPaths=aucun', { headers: { Authorization: 'Bearer ' + jeton } });
     if (r.status === 200) return true;
   }
@@ -68,13 +73,14 @@ export class Tableau {
     const enCours = () => Object.entries(x.lives).map(([id, l]) => ({ id, ev: l.ev, nom: l.nom, nb: l.nb, score: l.score, debut: l.debut })).sort((a, b) => a.debut - b.debut);
     if (req.method !== 'POST') return rep(enCours());
     const b = await req.json();
+    if (chemin === '/qui') return rep(Object.values((await this.etat.storage.get('en')) || {}).filter(x => t - x.t < PRESENCE).map(x => x.u || ''));
     // Nombre d'applis ouvertes : un numéro au hasard par ouverture, oublié au bout de 100 secondes sans nouvelles
     if (chemin === '/etat' || chemin === '/parti') {
       const en = (await this.etat.storage.get('en')) || {};
-      for (const [i, vu] of Object.entries(en)) if (t - vu > PRESENCE) delete en[i];
-      if (chemin === '/parti') delete en[b.i]; else if (en[b.i] || Object.keys(en).length < 1000) en[b.i] = t;
+      for (const [i, x] of Object.entries(en)) if (!(t - x.t < PRESENCE)) delete en[i];
+      if (chemin === '/parti') delete en[b.i]; else if (en[b.i] || Object.keys(en).length < 1000) en[b.i] = { t, u: b.u || (en[b.i] || {}).u || '' };
       await this.etat.storage.put('en', en);
-      return rep({ lives: enCours(), enligne: Object.keys(en).length });
+      return rep({ lives: enCours(), enligne: Object.keys(en).length, connu: !!(en[b.i] || {}).u });
     }
     let non = '';
     if (chemin === '/ouvre') {
@@ -94,7 +100,7 @@ export class Tableau {
 
 // ---------- Une salle = un live ----------
 export class Salle {
-  constructor(etat, env) { this.etat = etat; this.env = env; this.groupe = []; this.vus = new Map(); this.heure = 0; this.signe = 0; this.info = null; }
+  constructor(etat, env) { this.etat = etat; this.env = env; this.groupe = []; this.vus = new Map(); this.heure = 0; this.signe = 0; this.info = null; this.mots = []; this.bloques = new Set(); this.rythme = new WeakMap(); this.num = 0; this.ferme = false; }
   async lisInfo() { return this.info || (this.info = (await this.etat.storage.get('salle')) || null); }
   async gardeInfo(i) { this.info = i; await this.etat.storage.put('salle', i); }
   async fetch(req) {
@@ -107,6 +113,7 @@ export class Salle {
       else {
         this.dit(b, { t: this.film() ? 'live' : 'attente' });
         this.dit(b, { t: 'score', s: i.score });
+        this.dit(b, { t: 'mots', l: this.vusMots(), ferme: this.ferme });
         if (this.groupe.length) b.send(this.colle());
         this.vus.set(b, { recu: this.heure, saute: false });
         this.compte();
@@ -118,6 +125,39 @@ export class Salle {
   film() { return this.etat.getWebSockets('film').find(w => w.readyState < 2 && (w.deserializeAttachment() || {}).ok); }
   dit(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   tous(o) { for (const w of this.voir()) this.dit(w, o); }
+  vusMots() { return this.mots.map(({ id, n, m, inv }) => ({ id, n, m, inv })); }
+  partout(o, sauf) { for (const w of [this.film(), ...this.voir()]) if (w && w !== sauf) this.dit(w, o); }
+  // Messages et emojis : gardés en mémoire le temps du live, jamais enregistrés
+  parle(ws, o, modo) {
+    const droit = ws.deserializeAttachment() || {}, r = this.rythme.get(ws) || { mot: 0, emo: 0 }, t = Date.now();
+    this.rythme.set(ws, r);
+    if (o.t === 'cache' || o.t === 'bloque' || o.t === 'ferme') {
+      if (!modo) return;
+      if (o.t === 'ferme') { this.ferme = !!o.v; return this.partout({ t: 'ferme', v: this.ferme }); }
+      const x = this.mots.find(e => e.id === o.id); if (!x) return;
+      const ids = o.t === 'bloque' ? this.mots.filter(e => e.qui === x.qui).map(e => e.id) : [x.id];
+      if (o.t === 'bloque') this.bloques.add(x.qui);
+      this.mots = this.mots.filter(e => !ids.includes(e.id));
+      return this.partout({ t: 'cache', ids });
+    }
+    const qui = droit.uid || (/^[0-9a-f]{16}$/.test(o.i) ? 'i' + o.i : '');
+    if (!qui || (this.ferme && !modo)) return;
+    if (this.bloques.has(qui) && !modo) return o.t === 'mot' && this.dit(ws, { t: 'info', m: 'Vous ne pouvez plus écrire sur ce live.' });
+    if (o.t === 'emoji') {
+      const n = Array.from({ length: EMOJIS }, (_, k) => Math.max(0, Math.min(5, Math.floor(+(o.n || [])[k]) || 0)));
+      if (t - r.emo < 900 || !n.some(Boolean)) return;
+      r.emo = t; return this.partout({ t: 'emoji', n }, ws);
+    }
+    const m = propre(o.m, 100), n = droit.nom || propre(o.n, 20);
+    if (!m) return;
+    if (!n) return this.dit(ws, { t: 'info', m: 'Écrivez d’abord votre prénom.' });
+    if (t - r.mot < 3000) return this.dit(ws, { t: 'info', m: 'Pas si vite : attendez quelques secondes.' });
+    if (deplace(m) || (!droit.nom && deplace(n))) return this.dit(ws, { t: 'info', m: 'Message non envoyé : pas d’insulte ni de lien.' });
+    r.mot = t;
+    const e = { id: ++this.num, n, m, inv: droit.nom ? 0 : 1, qui };
+    this.mots.push(e); if (this.mots.length > 30) this.mots.shift();
+    this.partout({ t: 'mot', id: e.id, n, m, inv: e.inv });
+  }
   compte() { const f = this.film(), m = { t: 'nb', n: this.voir().length }; if (f) this.dit(f, m); this.tous(m); }
   async signale() {
     const i = this.info;
@@ -168,7 +208,7 @@ export class Salle {
     if (droit && droit.ok) {
       if (o.t === 'fin') return this.finit('Le live est terminé.');
       if (o.t === 'score') return this.score(o.s, droit.nom);
-      return;
+      return this.parle(ws, o, true);
     }
     if (o.t !== 'film') return;
     if (!/^[0-9a-f]{32}$/.test(o.cle) || !/^(m[\w-]{1,30}|entrainement|autre)$/.test(o.ev)) throw panne('Demande incorrecte.');
@@ -182,19 +222,20 @@ export class Salle {
     if (!i) await this.gardeInfo(neuf);
     await this.etat.storage.deleteAlarm();
     for (const w of this.etat.getWebSockets('film')) if (w !== ws && w.readyState < 2) { w.serializeAttachment(null); try { w.close(1000); } catch (e) {} }
-    ws.serializeAttachment({ ok: 1, debut: neuf.debut, nom });
+    ws.serializeAttachment({ ok: 1, debut: neuf.debut, nom, uid });
     this.groupe = []; this.signe = Date.now();
-    this.dit(ws, { t: 'ok', score: neuf.score }); this.tous({ t: 'live' }); this.compte();
+    this.dit(ws, { t: 'ok', score: neuf.score }); this.dit(ws, { t: 'mots', l: this.vusMots(), ferme: this.ferme }); this.tous({ t: 'live' }); this.compte();
   }
   async ordreVoir(ws, o) {
     const droit = ws.deserializeAttachment() || {};
     if (o.t === 'droits') {
       const uid = await identifie(o.jeton), nom = await joueur(uid), admin = await estAdmin(uid, o.jeton);
-      ws.serializeAttachment({ nom, admin });
+      ws.serializeAttachment({ nom, admin, uid });
       return this.dit(ws, { t: 'droits', admin });
     }
     if (o.t === 'score' && droit.nom) return this.score(o.s, droit.nom);
     if (o.t === 'coupe' && droit.admin) return this.finit('Le live a été coupé par un admin.', true);
+    if (['mot', 'emoji', 'cache', 'bloque', 'ferme'].includes(o.t)) return this.parle(ws, o, !!droit.admin);
   }
   // a, b : points du set ; sa, sb : sets gagnés
   async score(s, par) {
@@ -234,8 +275,18 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     const i = u.searchParams.get('i') || '';
+    const json = o => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': APPLI } });
+    const corps = req.method === 'POST' && u.pathname !== '/parti' ? (await req.text()).slice(0, 5000) : '';
+    // Qui est en ligne : réservé au super admin, vérifié ici avec sa connexion Firebase
+    if (u.pathname === '/qui') {
+      try { const uid = await identifie(corps); return json((await estAdmin(uid, corps, ['supers/'])) ? { l: await tableau(env, 'qui', {}) } : { non: 1 }); }
+      catch (e) { return json({ non: 1 }); }
+    }
     if ((u.pathname === '/etat' || (u.pathname === '/parti' && req.method === 'POST')) && /^[0-9a-f]{16}$/.test(i))
-      return new Response(JSON.stringify(await tableau(env, u.pathname.slice(1), { i })), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': APPLI } });
+    {
+      let qui = ''; if (corps) try { qui = await identifie(corps); } catch (e) {}
+      return json(await tableau(env, u.pathname.slice(1), { i, u: qui }));
+    }
     if (u.pathname === '/lives') return new Response(JSON.stringify(await tableau(env, '')), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': APPLI } });
     if (u.pathname === '/salle') {
       const r = u.searchParams.get('r') || '';

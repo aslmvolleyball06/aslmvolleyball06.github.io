@@ -168,6 +168,9 @@ h1 span{color:var(--yel)}
 .chip{flex:1 1 0;justify-content:center;white-space:nowrap;min-height:40px;padding:0 4px;font-size:15px;border-radius:20px;border:2px solid #e0141e;background:var(--yel);color:#14213d;font-weight:700;display:flex;align-items:center;gap:8px;position:relative;overflow:hidden}
 .chip i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c,#fff)}@media(max-width:420px){.chip i{display:none}.chip{font-size:14px}}
 .chip[aria-pressed=true]{background:#d0101a;color:#fff;border-color:#fff}.chip[aria-pressed=true] i{background:#fff}
+#enligne button{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;position:relative}#enligne button::before{content:"";position:absolute;inset:-8px -8px -4px -14px}
+#qui:not([open]){display:none}#qui{border:0;border-radius:18px;padding:18px;width:min(380px,calc(100vw - 32px));max-height:80vh;background:var(--card);color:var(--ink);box-shadow:0 12px 40px #0006}#qui::backdrop{background:#0008}#qui h2{margin:0 0 10px;font-size:22px}#qui ul{list-style:none;margin:0;padding:0}#qui li{padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}#qui li small,#qui p{color:var(--mut)}#qui p{margin:10px 0 0;font-size:14px}#qui .bt{display:flex;gap:8px;margin-top:14px}#qui .bt button{flex:1;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--ink);font:700 16px Barlow,sans-serif;cursor:pointer}
+.sunb{margin:0 0 10px;font-size:17px;font-weight:700}.sunb b{font-size:26px;color:var(--e1)}.sunb small{display:block;font-weight:500;font-size:14px;color:var(--mut);line-height:1.5}
 .enligne{position:absolute;right:0;top:calc(100% + 5px);z-index:1;display:grid;gap:3px;justify-items:end;font-size:12px;font-weight:700;line-height:1.2;color:#fff;font-variant-numeric:tabular-nums}.enligne[hidden]{display:none}.enligne span{white-space:nowrap}.enligne i{font-style:normal}@media(max-width:359px){.enligne i{display:none}}
 /* Les boutons scintillent : un reflet qui passe, une étoile qui s'allume, chacun son tour */
 .chip::after{content:"";position:absolute;inset:0 auto 0 0;width:45%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.9),transparent);transform:translateX(-110%);animation:chShine 4s ease-in-out var(--d,0s) infinite;pointer-events:none}
@@ -277,6 +280,7 @@ main{padding:18px 0 48px}
 .foot{margin:30px 0 0;text-align:center}.foot a{color:var(--mut);font-size:13px}
 #prNote{font-size:14px;color:var(--mut);background:var(--card);border-radius:12px;padding:10px 14px;margin:0 0 16px}
 </style>
+<dialog id="qui" aria-label="Personnes en ligne"><h2>🟢 En ligne maintenant</h2><div id="quiListe"></div><div class="bt"><button type="button" id="quiR">Actualiser</button><button type="button" id="quiX">Fermer</button></div></dialog>
 <main class="wrap">
   <a href="#live" id="enLive" class="enlive" hidden></a>
   <section id="v-agenda">
@@ -386,6 +390,7 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
     </form>
     <div id="suPanel" class="su" hidden>
       <h2>Super admin · Joueurs</h2>
+      <p id="suNb" class="sunb"></p>
       <div class="box"><p class="src" style="margin-top:0">Supprimer un joueur efface son pseudo, son équipe, toutes ses réponses et ses covoiturages.</p><ul id="suPlayers" class="sul"></ul></div>
       <h2>Super admin · Sondages</h2>
       <div class="box">
@@ -402,6 +407,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   <p class="copy"><button type="button" class="chLire">📄 Lire la charte du club</button>© 2026 MGI · Application ASLM Volley · Tous droits réservés</p>
 </main>
 
-<script src="app.js?v=59"></script>
+<script src="app.js?v=60"></script>
 </body>
 </html>

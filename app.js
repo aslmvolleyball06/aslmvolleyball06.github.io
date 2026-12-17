@@ -223,21 +223,37 @@ function majLive(){
   $('#livePt').hidden=!l;b.hidden=!l||!$('#v-live').hidden;
   if(l)b.innerHTML=`<b>🔴 En direct · ${esc(LIVES.length>1?LIVES.length+' lives en cours':titreLive(l.ev))}</b><span>Regarder</span>`;
 }
-// Compteur des admins, sous le cadenas. Numéro au hasard à chaque ouverture : il ne dit pas qui est là.
+// Compteur sous le cadenas, visible par tous (numéro au hasard à chaque ouverture).
+// Le serveur ne donne la liste des personnes qu'au super admin : il touche le rond vert.
 const MOI=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
 function majEnLigne(){
-  const b=$('#enligne'),n=LIVES.reduce((s,l)=>s+(+l.nb||0),0);b.hidden=!(ADMIN||SUPER)||!ENLIGNE;if(b.hidden)return;
-  b.innerHTML=`<span title="Applis ouvertes en ce moment">🟢 ${+ENLIGNE}<i> en ligne</i></span>${LIVES.length?`<span title="Personnes qui regardent le live">👀 ${n}<i> sur le live</i></span>`:''}`;
+  const b=$('#enligne'),n=LIVES.reduce((s,l)=>s+(+l.nb||0),0);b.hidden=!ENLIGNE;if(b.hidden)return;
+  const g=`🟢 ${+ENLIGNE}<i> en ligne</i>`;b.innerHTML=`${SUPER?`<button type="button" id="quiBtn" aria-label="Voir qui est en ligne">${g}</button>`:`<span title="Applis ouvertes en ce moment">${g}</span>`}${LIVES.length?`<span title="Personnes qui regardent le live">👀 ${n}<i> sur le live</i></span>`:''}`;
 }
 async function chercheLives(){
   chercheLives.t=Date.now();
-  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI,{cache:'no-store'});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;ENLIGNE=+x.enligne||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
+  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI,{cache:'no-store',...(UID&&!chercheLives.connu?{method:'POST',body:await firebase.auth().currentUser.getIdToken()}:{})});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;chercheLives.connu=!!x.connu;ENLIGNE=+x.enligne||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
   catch(_){LIVES=[];ENLIGNE=0}
   majLive();majEnLigne();if(LIVE)LIVE.liste();
 }
 chercheLives.t=0;setTimeout(chercheLives,1200);
 setInterval(()=>{if(document.hidden)return;const d=!$('#v-live').hidden&&!(LIVE&&LIVE.actif())?15e3:ADMIN?2e4:6e4;if(Date.now()-chercheLives.t>=d)chercheLives()},5e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chercheLives();else if(navigator.sendBeacon)navigator.sendBeacon(LIVE_URL+'/parti?i='+MOI)});
+async function quiEstLa(){
+  const d=$('#qui'),c=$('#quiListe');if(!SUPER)return;
+  if(!d.open)d.showModal();c.innerHTML='<p>Chargement…</p>';
+  try{
+    const r=await fetch(LIVE_URL+'/qui',{method:'POST',cache:'no-store',body:await firebase.auth().currentUser.getIdToken()}),x=await r.json();
+    if(!Array.isArray(x.l))throw 0;
+    // Une personne avec deux téléphones n'apparaît qu'une fois
+    const P=new Map();let sans=0;
+    for(const u of x.l){const p=PALL[u];if(p&&clean(p.n)){const k=cle(u),e=P.get(k)||{n:clean(p.n),t:[TL[p.q],p.b?'Bureau':''].filter(Boolean).join(' · '),k:0,moi:false};e.k++;e.moi=e.moi||u===UID;P.set(k,e)}else sans++}
+    const L=[...P.values()].sort((a,b)=>a.n.localeCompare(b.n,'fr'));
+    c.innerHTML=`<ul>${L.map(e=>`<li>🟢 <b>${esc(e.n)}</b> <small>${esc(e.t)}${e.k>1?` · ${e.k} appareils`:''}${e.moi?' · vous':''}</small></li>`).join('')}</ul>${sans?`<p>👀 ${sans} personne${sans>1?'s':''} sans profil (visiteur, ou appli pas encore à jour)</p>`:''}${L.length||sans?'':'<p>Personne pour l’instant.</p>'}`;
+  }catch(_){c.innerHTML='<p>Liste indisponible. Vérifiez votre connexion, puis réessayez.</p>'}
+}
+$('#enligne').addEventListener('click',e=>{if(e.target.closest('#quiBtn'))quiEstLa()});
+$('#qui').addEventListener('click',e=>{if(e.target===$('#qui')||e.target.closest('#quiX'))$('#qui').close();else if(e.target.closest('#quiR'))quiEstLa()});
 let livePret=null;
 function ouvreLive(){
   chercheLives();if(LIVE)return;
@@ -245,7 +261,7 @@ function ouvreLive(){
     LIVE=window.LiveASLM({serveur:LIVE_URL,esc,lives:()=>LIVES,titre:titreLive,equipes:ev=>{const m=matchDe(ev);return m?[m.a,m.b]:null},
       choix:()=>{const vu=new Set(),L=[];for(const m of M)if(!m.x&&m.d===TODAY&&!vu.has(mid(m))){vu.add(mid(m));L.push([mid(m),`${m.a} – ${m.b}${m.h?' ('+m.h.replace(':','h')+')':''}`,m.e===myQ()?0:1])}
         return[...L.sort((a,b)=>a[2]-b[2]),['entrainement','Entraînement'],['autre','Autre (tournoi, essai…)']]},
-      inscrit:()=>!!UID&&profilOK(),jeton:()=>firebase.auth().currentUser.getIdToken(),presente:()=>openWelcome(false),
+      inscrit:()=>!!UID&&profilOK(),pseudo:()=>clean(myRec().n||PSEUDO),jeton:()=>firebase.auth().currentUser.getIdToken(),presente:()=>openWelcome(false),
       change:majLive,actualise:()=>setTimeout(chercheLives,600),
       partage:async(ev,dit)=>{const text=`🔴 ${titreLive(ev)} en direct dans l’appli ASLM Volley : https://aslmvolleyball06.github.io/#live`;
         try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);dit('Message copié : collez-le dans WhatsApp.')}}catch(_){}}});
@@ -724,6 +740,8 @@ function evLabels(){
 function renderSuper(){
   if(!SUPER)return;
   const ids=Object.keys(PRES).sort((a,b)=>clean(PRES[a].n).localeCompare(clean(PRES[b].n),'fr'));
+  const ins=ids.filter(u=>clean(PRES[u].n)),nb=f=>ins.filter(u=>f(PRES[u])).length,val=nb(x=>x.ch===CHARTE_V);
+  $('#suNb').innerHTML=`<b>${ins.length}</b> inscrit${ins.length>1?'s':''}<small>${[1,2,3,4].map(q=>`${esc(TL[q])} : ${nb(x=>+x.q===q)}`).join(' · ')}${nb(x=>!+x.q)?` · Sans équipe (bureau) : ${nb(x=>!+x.q)}`:''}<br>Charte validée : ${val}/${ins.length}</small>`;
   $('#suPlayers').innerHTML=ids.length?ids.map(u=>{const x=PRES[u];const n=Object.keys(x.r||{}).length+Object.keys(x.c||{}).length;
     const dbl=fichesDe(u).length-1;
     return `<li><span>${who(u)} <small>· ${n} réponse${n>1?'s':''}${dbl?` · ${dbl} ancienne${dbl>1?'s':''} fiche${dbl>1?'s':''} en double`:''} · ${x.ch===CHARTE_V?'✅ charte validée'+(x.chd&&!isNaN(new Date(x.chd))?' le '+new Date(x.chd).toLocaleString('fr-FR',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(' ',' à ').replace(':','h'):' (date non connue)'):'⚠️ charte non validée'}</small></span>${dbl?`<button type="button" class="dbl" data-sudbl="${esc(u)}">🧹 Supprimer les doublons</button>`:''}<button type="button" data-sudel="${esc(u)}">Supprimer</button></li>`}).join(''):'<li>Aucun joueur.</li>';
@@ -836,7 +854,7 @@ $('#pushBtn').addEventListener('click',async()=>{
     firebase.initializeApp(cfg);
     FS=firebase.firestore();
     try{await FS.enablePersistence({synchronizeTabs:true})}catch(_){}
-    const cred=await firebase.auth().signInAnonymously();UID=cred.user.uid;
+    const cred=await firebase.auth().signInAnonymously();UID=cred.user.uid;chercheLives();
     // Réinitialisation des comptes par un admin : on oublie le profil enregistré sur ce téléphone
     const raz=v=>{EPOCH=v;if((+ls.get('aslm-epoch')||0)>=v)return;PSEUDO='';PQ=0;VIS=false;for(const k of['aslm-pseudo','aslm-q','aslm-visiteur','aslm-charte','aslm-charte-d','aslm-bureau'])ls.set(k,'');CH='';CHD='';BUR=false;ls.set('aslm-epoch',v);syncDone=true};
     try{const d=await FS.collection('config').doc('reset').get();raz(d.exists?(+d.data().v||0):0)}catch(_){}
