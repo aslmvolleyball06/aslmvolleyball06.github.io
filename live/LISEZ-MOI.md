@@ -13,6 +13,7 @@ Rien n'est enregistré. Cloudflare installe ce dossier (programme `aslm-live`) �
 - `/etat` : lives en cours et nombre d'applis ouvertes Affiché à tous sous le cadenas.
 - `/qui` : identifiants des personnes en ligne, donnés seulement au super admin (connexion vérifiée). Oubliés après 100 secondes.
 - `/sors` : déconnecter une ouverture de l'appli (super admin). La personne peut rouvrir l'appli ; pour l'empêcher d'être inscrite, supprimer sa fiche.
+- `/actualise` : recharge l'appli sur tous les téléphones ouverts (super admin), en une minute environ, jamais pendant un live.
 - Même personne qui relance un live : le nouveau remplace l'ancien et les spectateurs suivent.
 - Limites : 4 lives en même temps, 100 spectateurs par live, 3 heures, un seul live par match.
 - Offre gratuite, sans carte bancaire : si la limite du jour est dépassée, le live s'arrête, sans facture.

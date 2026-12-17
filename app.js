@@ -230,11 +230,12 @@ function majEnLigne(){
   const b=$('#enligne'),n=LIVES.reduce((s,l)=>s+(+l.nb||0),0);b.hidden=!ENLIGNE;if(b.hidden)return;
   const g=`🟢 ${+ENLIGNE}<i> en ligne</i>`;b.innerHTML=`${SUPER?`<button type="button" id="quiBtn" aria-label="Voir qui est en ligne">${g}</button>`:`<span title="Applis ouvertes en ce moment">${g}</span>`}${LIVES.length?`<span title="Personnes qui regardent le live">👀 ${n}<i> sur le live</i></span>`:''}`;
 }
+let MAJT=null;    // dernière demande « Actualiser tous les téléphones » déjà connue
 let HORS=false;   // déconnecté par le super admin, jusqu'à la prochaine ouverture
 async function chercheLives(){
   if(HORS)return;
   chercheLives.t=Date.now();
-  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI,{cache:'no-store',...(UID&&!chercheLives.connu?{method:'POST',body:await firebase.auth().currentUser.getIdToken()}:{})});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;if(x.dehors){HORS=true;LIVES=[];ENLIGNE=0;if(LIVE)LIVE.sors();for(const d of document.querySelectorAll('dialog[open]'))d.close();$('#dehors').showModal();majLive();return}chercheLives.connu=!!x.connu;ENLIGNE=+x.enligne||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
+  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI,{cache:'no-store',...(UID&&!chercheLives.connu?{method:'POST',body:await firebase.auth().currentUser.getIdToken()}:{})});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;if(x.dehors){HORS=true;LIVES=[];ENLIGNE=0;if(LIVE)LIVE.sors();for(const d of document.querySelectorAll('dialog[open]'))d.close();$('#dehors').showModal();majLive();return}chercheLives.connu=!!x.connu;const mj=+x.maj||0;if(MAJT===null)MAJT=mj;else if(mj>MAJT){MAJT=mj;AUTO.pret='f'+mj;AUTO.geste=0;setTimeout(appliqueMaj,500)}ENLIGNE=+x.enligne||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
   catch(_){LIVES=[];ENLIGNE=0}
   majLive();majEnLigne();if(LIVE)LIVE.liste();
 }
@@ -262,6 +263,13 @@ async function deconnecte(b){
   try{const r=await fetch(LIVE_URL+'/sors',{method:'POST',cache:'no-store',body:JSON.stringify({j:await firebase.auth().currentUser.getIdToken(),l:b.dataset.hors.split(',')})});if(!(await r.json()).ok)throw 0;toast('Déconnexion envoyée.');quiEstLa();chercheLives()}
   catch(_){b.disabled=false;toast('Déconnexion impossible. Réessayez.')}
 }
+$('#quiMaj').addEventListener('click',async()=>{
+  const b=$('#quiMaj');if(!SUPER||!confirm('Actualiser l’appli sur tous les téléphones ouverts ?\n\nElle se recharge en une minute environ. Ceux qui filment, regardent un live ou remplissent quelque chose ne sont pas coupés : leur appli se recharge après.'))return;
+  b.disabled=true;
+  try{const r=await(await fetch(LIVE_URL+'/actualise',{method:'POST',cache:'no-store',body:await firebase.auth().currentUser.getIdToken()})).json();if(!r.ok)throw 0;MAJT=r.maj;b.textContent='✅ Demande envoyée'}
+  catch(_){b.textContent='Impossible, réessayez'}
+  setTimeout(()=>{b.disabled=false;b.textContent='🔄 Actualiser tous les téléphones'},6000);
+});
 $('#dehorsGo').addEventListener('click',()=>location.reload());
 $('#dehors').addEventListener('cancel',e=>e.preventDefault());
 $('#qui').addEventListener('click',e=>{const h=e.target.closest('[data-hors]');if(h)return deconnecte(h);if(e.target===$('#qui')||e.target.closest('#quiX'))$('#qui').close();else if(e.target.closest('#quiR'))quiEstLa()});

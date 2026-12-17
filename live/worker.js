@@ -76,6 +76,8 @@ export class Tableau {
     if (req.method !== 'POST') return rep(enCours());
     const b = await req.json();
     if (chemin === '/qui') return rep(Object.entries((await this.etat.storage.get('en')) || {}).filter(([, x]) => t - x.t < PRESENCE).map(([i, x]) => ({ i, u: x.u || '' })));
+    // Actualiser tous les téléphones : chaque appli ouverte le voit à son prochain signe de vie
+    if (chemin === '/actualise') { await this.etat.storage.put('maj', t); return rep({ ok: 1, maj: t }); }
     // Déconnecter : ces ouvertures de l'appli reçoivent « dehors » à leur prochain signe de vie
     if (chemin === '/sors') {
       const en = (await this.etat.storage.get('en')) || {}, hors = (await this.etat.storage.get('hors')) || {};
@@ -91,7 +93,7 @@ export class Tableau {
       for (const [i, x] of Object.entries(en)) if (!(t - x.t < PRESENCE)) delete en[i];
       if (chemin === '/parti') delete en[b.i]; else if (en[b.i] || Object.keys(en).length < 1000) en[b.i] = { t, u: b.u || (en[b.i] || {}).u || '' };
       await this.etat.storage.put('en', en);
-      return rep({ lives: enCours(), enligne: Object.keys(en).length, connu: !!(en[b.i] || {}).u });
+      return rep({ lives: enCours(), enligne: Object.keys(en).length, connu: !!(en[b.i] || {}).u, maj: (await this.etat.storage.get('maj')) || 0 });
     }
     let non = '', remplace = [];
     if (chemin === '/ouvre') {
@@ -338,6 +340,10 @@ export default {
     // Qui est en ligne : réservé au super admin, vérifié ici avec sa connexion Firebase
     if (u.pathname === '/qui') {
       try { const uid = await identifie(corps); return json((await estAdmin(uid, corps, ['supers/'])) ? { l: await tableau(env, 'qui', {}) } : { non: 1 }); }
+      catch (e) { return json({ non: 1 }); }
+    }
+    if (u.pathname === '/actualise') {
+      try { const uid = await identifie(corps); return json((await estAdmin(uid, corps, ['supers/'])) ? await tableau(env, 'actualise', {}) : { non: 1 }); }
       catch (e) { return json({ non: 1 }); }
     }
     if (u.pathname === '/sors') {
