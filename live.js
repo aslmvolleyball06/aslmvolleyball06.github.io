@@ -72,6 +72,7 @@ V.innerHTML = `<h2>🔴 Live</h2><div id="lvListe"></div>
 <div id="lvJeu" hidden><div id="lvEcran"><video id="lvV" playsinline autoplay muted hidden></video><canvas id="lvC" hidden></canvas><div id="lvTab" hidden></div><div id="lvNb" hidden></div><button type="button" id="lvPlein" aria-label="Plein écran">⛶</button></div>
 </div><div id="lvScore" hidden></div><p id="lvMsg" role="status"></p><p id="lvTitre" class="src"></p><p id="lvEtat"></p>
 <button type="button" class="lvb" id="lvSon" hidden>🔊 Mettre le son</button>
+<button type="button" class="lvb" id="lvMic" hidden>🎙️ Remettre le son</button>
 <button type="button" class="lvb" id="lvPart" hidden>📲 Prévenir le groupe</button>
 <button type="button" class="lvb s" id="lvTenir" hidden>🏐 Tenir le score</button>
 <button type="button" class="lvb r" id="lvCoupe" hidden>⛔ Couper ce live (admin)</button>
@@ -104,7 +105,7 @@ function liste() {
 }
 function joue(oui, role) {
   $('lvListe').hidden = oui; $('lvJeu').hidden = !oui; $('lvEtat').textContent = $('lvTitre').textContent = '';
-  for (const b of ['lvSon', 'lvPart', 'lvTenir', 'lvCoupe', 'lvStop', 'lvRet', 'lvScore', 'lvTab', 'lvNb', 'lvV', 'lvC']) $(b).hidden = true;
+  for (const b of ['lvSon', 'lvMic', 'lvPart', 'lvTenir', 'lvCoupe', 'lvStop', 'lvRet', 'lvScore', 'lvTab', 'lvNb', 'lvV', 'lvC']) $(b).hidden = true;
   if (role === 'voir') $('lvRet').hidden = false;
   score = null; avant = []; envois = []; inverse = false; V.classList.remove('tient'); V.querySelector('h2').hidden = oui;
   if (oui) { $('lvTitre').textContent = X.titre(ev); scrollTo(0, 0); if (couche.matches) plein(true); }
@@ -203,7 +204,7 @@ const nouvelEncodeur = () => new VideoEncoder({
 });
 let enReglage = false;
 async function image() {
-  if (!F) return;
+  if (!F || !F.conf) return;
   const v = $('lvV'), t = performance.now();
   if (!enReglage && v.videoWidth && ((v.videoWidth & ~1) !== F.conf.width || (v.videoHeight & ~1) !== F.conf.height)) { enReglage = true; try { await regle(); } catch (e) { arrete(e.message); } finally { enReglage = false; } }
   if (!F) return;
@@ -226,15 +227,37 @@ function suivante() {
   if (!F) return;
   if ($('lvV').requestVideoFrameCallback) $('lvV').requestVideoFrameCallback(image); else setTimeout(image, 40);
 }
-async function micro(flux) {
-  const a = F.audio; await a.resume();
-  const code = 'registerProcessor("m",class extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/' + HZ + ';this.s=0;this.n=0;this.p=0;this.b=[]}process(i){const c=i[0][0];if(c)for(const x of c){this.s+=x;this.n++;this.p++;if(this.p>=this.r){this.p-=this.r;this.b.push(this.s/this.n);this.s=0;this.n=0;if(this.b.length>=1600){const f=Float32Array.from(this.b);this.port.postMessage(f,[f.buffer]);this.b=[]}}}return true}})';
-  const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
-  await a.audioWorklet.addModule(url); URL.revokeObjectURL(url);
-  const n = new AudioWorkletNode(a, 'm');
-  n.port.onmessage = e => { if (F && F.pret) ecris(SON, performance.now() - 1000 * e.data.length / HZ, serre(e.data)); };
+async function micro(f, flux) {
+  if (!flux.getAudioTracks().length) return false;
+  const a = f.audio, tour = f.tour = (f.tour || 0) + 1; await a.resume();
+  if (!f.module) {
+    const code = 'registerProcessor("m",class extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/' + HZ + ';this.s=0;this.n=0;this.p=0;this.b=[]}process(i){const c=i[0][0];if(c)for(const x of c){this.s+=x;this.n++;this.p++;if(this.p>=this.r){this.p-=this.r;this.b.push(this.s/this.n);this.s=0;this.n=0;if(this.b.length>=1600){const f=Float32Array.from(this.b);this.port.postMessage(f,[f.buffer]);this.b=[]}}}return true}})';
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    f.module = a.audioWorklet.addModule(url);
+  }
+  await f.module;
+  if (F !== f || f.tour !== tour) return false;
+  if (f.noeud) { f.noeud.port.onmessage = null; f.noeud.disconnect(); }
+  const n = f.noeud = new AudioWorkletNode(a, 'm');
+  n.port.onmessage = e => { if (F === f && f.pret) ecris(SON, performance.now() - 1000 * e.data.length / HZ, serre(e.data)); };
   const muet = a.createGain(); muet.gain.value = 0;
   a.createMediaStreamSource(flux).connect(n); n.connect(muet); muet.connect(a.destination);
+  return true;
+}
+// Le son ne doit jamais empêcher l'image de partir
+const essaieMicro = (f, flux) => Promise.race([micro(f, flux).catch(() => false), attend(4000)]).then(x => !!x && flux.getAudioTracks().some(p => p.readyState === 'live' && !p.muted));
+function enDirect(f) { dit('🔴 Vous êtes en direct' + (f.muet ? ' (sans le son)' : '')); $('lvMic').hidden = !f.muet; }
+async function remetSon() {
+  const f = F; if (!f) return;
+  $('lvMic').disabled = true;
+  let s = null;
+  try {
+    s = await navigator.mediaDevices.getUserMedia({ audio: AUDIO });
+    if (F === f && await essaieMicro(f, s)) { if (f.son) f.son.getTracks().forEach(x => x.stop()); f.son = s; s = null; f.muet = false; enDirect(f); }
+  } catch (e) {}
+  if (s) s.getTracks().forEach(x => x.stop());
+  if (F === f && f.muet) dit('Le micro est encore occupé. Réessayez une fois l’appel terminé.');
+  $('lvMic').disabled = false;
 }
 function branche() {
   const f = F, ws = new WebSocket(adresse(f.salle, 'film'));
@@ -246,7 +269,7 @@ function branche() {
     if (F !== f || f.ws !== ws) return;
     const m = JSON.parse(e.data);
     if (m.t === 'ok') {
-      f.pret = true; f.repart = true; f.essais = 0; dit('🔴 Vous êtes en direct');
+      f.pret = true; f.repart = true; f.essais = 0; enDirect(f);
       $('lvPart').hidden = $('lvStop').hidden = false; $('lvScore').dataset.ouvert = '1'; envois = [];
       // Points comptés pendant une coupure : on les renvoie
       if (score) ws.send(JSON.stringify({ t: 'score', s: score })); else score = m.score;
@@ -265,6 +288,58 @@ function branche() {
     if (F === f && f.ws === ws) branche();
   };
 }
+// Pendant un appel, le téléphone garde le micro et la caméra peut rester noire : on n'attend jamais sans limite,
+// on referme et on rouvre sans le micro, puis avec des réglages plus simples
+const AUDIO = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
+const HD = { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } };
+const CAMERAS = [
+  { video: { ...HD, frameRate: { ideal: 25, max: 30 } }, audio: AUDIO }, { video: HD }, { video: { facingMode: 'environment' } }, { video: true, audio: AUDIO }
+];
+async function premiereImage(f, flux) {
+  const v = $('lvV'), p = flux.getVideoTracks()[0];
+  v.srcObject = flux; v.hidden = false;
+  const lance = () => { const x = v.play(); if (x) x.catch(() => {}); };
+  lance();
+  for (let i = 0; F === f && i < 90; i++) {
+    if (v.videoWidth && v.readyState >= 2 && !p.muted) return true;
+    if (i > 40 && p.muted) return false;
+    if (i % 20 === 19) lance();
+    await attend(50);
+  }
+  return false;
+}
+const ferme = flux => flux && flux.getTracks().forEach(x => x.stop());
+// Caméra coupée en plein live (appel reçu, autre appli) : on la reprend, sans le son s'il le faut
+function surveille(f) {
+  const p = f.flux.getVideoTracks()[0], moi = () => F === f && f.flux.getVideoTracks()[0] === p;
+  p.addEventListener('mute', () => { if (moi()) { dit('📞 Caméra en pause (appel en cours ?)…'); setTimeout(() => { if (moi()) secours(f); }, 3000); } });
+  p.addEventListener('unmute', () => { if (moi() && !f.secours) { f.audio.resume().catch(() => {}); $('lvV').play().catch(() => {}); enDirect(f); } });
+  p.addEventListener('ended', () => { if (moi()) secours(f); });
+}
+async function secours(f) {
+  if (f.secours) return;
+  f.secours = true;
+  const bonne = () => { const p = f.flux.getVideoTracks()[0]; return p.readyState === 'live' && !p.muted; };
+  for (let n = 0; F === f && !bonne(); n++) {
+    if (n > 30) return arrete('La caméra est restée coupée. Relancez le live.');
+    if (document.hidden) { n--; await attend(1000); continue; }
+    dit('📞 Caméra coupée (appel en cours ?), on la relance…');
+    let neuf = null;
+    try {
+      neuf = await navigator.mediaDevices.getUserMedia({ video: HD });
+      if (F === f && await premiereImage(f, neuf)) { ferme(f.flux); f.flux = neuf; neuf = null; f.muet = true; surveille(f); }
+    } catch (e) { if (e.name === 'NotAllowedError') { if (F === f) arrete('La caméra n’est plus autorisée. Relancez le live.'); return; } }
+    ferme(neuf);
+    if (F === f && !bonne()) { $('lvV').srcObject = f.flux; await attend(4000); }
+  }
+  f.secours = false;
+  if (F === f) { $('lvV').play().catch(() => {}); f.repart = true; if (f.pret) enDirect(f); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !F || !F.enc) return;
+  const p = F.flux.getVideoTracks()[0]; F.audio.resume().catch(() => {});
+  if (p.muted || p.readyState !== 'live') secours(F);
+});
 async function filmer(quoi) {
   if (demarre || F || S) return;
   demarre = true; $('lvGo').disabled = true;
@@ -272,21 +347,37 @@ async function filmer(quoi) {
   let flux = null;
   try {
     if (!window.VideoEncoder || !window.AudioWorkletNode || !navigator.mediaDevices) throw Error('Ce navigateur ne sait pas filmer en direct. Mettez le téléphone à jour, ou ouvrez l’appli dans Chrome ou Safari.');
-    dit('Ouverture de la caméra…');
-    flux = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 25, max: 30 } },
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
-    });
+    dit('Ouverture de la caméra… Si le téléphone le demande, touchez « Autoriser ».');
+    let n = 0;
+    const prend = async () => {
+      for (;;) {
+        try { return await navigator.mediaDevices.getUserMedia(CAMERAS[n++]); }
+        catch (e) { if (n >= CAMERAS.length || (n > 1 && e.name === 'NotAllowedError')) throw e; }
+      }
+    };
+    flux = await prend();
     ev = quoi;
     F = { flux, audio, ev: quoi, salle: hasard(12), cle: hasard(16), file: [], octets: 0, images: 0, debit: 1500000, der: 0, derCle: 0, repart: true, pret: false, nb: 0, essais: 0, lent: 0, bloque: 0 };
     const f = F; f.dessin = document.createElement('canvas'); f.crayon = f.dessin.getContext('2d', { alpha: false });
-    joue(true, 'film'); $('lvStop').hidden = false; $('lvV').srcObject = flux; $('lvV').hidden = false; await $('lvV').play();
-    for (let i = 0; F === f && !$('lvV').videoWidth; i++) { if (i > 200) throw Error('La caméra ne répond pas.'); await attend(50); }
+    joue(true, 'film'); $('lvStop').hidden = false;
+    while (!await premiereImage(f, flux)) {
+      if (F !== f) throw Error('');
+      const p = flux.getVideoTracks()[0], etat = (p.muted ? 'bloquée' : 'muette') + ' · ' + p.readyState;
+      ferme(flux); $('lvV').srcObject = null;
+      if (n >= CAMERAS.length) throw Error(`La caméra ne donne pas d’image. Si vous êtes en appel, raccrochez. Sinon fermez les autres applis qui utilisent la caméra, puis réessayez. (${etat})`);
+      dit('La caméra ne répond pas (appel en cours ?). Nouvel essai sans le son…');
+      await attend(500); if (F !== f) throw Error('');
+      const neuf = await prend();
+      if (F !== f) { ferme(neuf); throw Error(''); }
+      f.flux = flux = neuf;
+    }
     if (F !== f) throw Error('');
     dit('Connexion…');
-    f.enc = nouvelEncodeur(); await regle(); if (F === f) await micro(flux);
+    f.enc = nouvelEncodeur(); await regle(); 
     if (F !== f) throw Error('');
-    flux.getVideoTracks()[0].addEventListener('ended', () => { if (F === f) arrete('La caméra s’est arrêtée. Relancez le live.'); });
+    f.muet = !await essaieMicro(f, flux);
+    if (F !== f) throw Error('');
+    surveille(f);
     branche(); suivante(); eveil();
     f.horloge = setInterval(envoie, 250);
     let o = 0;
@@ -302,7 +393,7 @@ async function filmer(quoi) {
     }, 2000);
   } catch (e) {
     const t = e.name === 'NotAllowedError' ? 'Il faut autoriser la caméra et le micro.' : e.name === 'NotFoundError' ? 'Aucune caméra trouvée.' : e.message;
-    if (F) arrete(t); else { if (flux) flux.getTracks().forEach(x => x.stop()); if (audio.state !== 'closed') audio.close(); if (t) dit(t); }
+    if (F) arrete(t); else { ferme(flux); if (audio.state !== 'closed') audio.close(); if (t) dit(t); }
   }
   demarre = false; if ($('lvGo')) $('lvGo').disabled = false; liste();
 }
@@ -311,7 +402,7 @@ function arrete(t) {
   if (!f) return;
   clearInterval(f.horloge); clearInterval(f.mesure);
   if (f.ws && f.ws.readyState === 1) { f.ws.send('{"t":"fin"}'); f.ws.close(); }
-  f.flux.getTracks().forEach(x => x.stop());
+  ferme(f.flux); ferme(f.son);
   if (f.enc && f.enc.state !== 'closed') f.enc.close();
   if (f.audio.state !== 'closed') f.audio.close();
   fini(t);
@@ -436,6 +527,7 @@ V.addEventListener('click', async e => {
   if (b.dataset.pt) return point(b.dataset.pt);
   if (b.id === 'lvGo') return filmer($('lvEv').value);
   if (b.id === 'lvQui') return X.presente();
+  if (b.id === 'lvMic') return remetSon();
   if (b.id === 'lvPlein') return plein(!$('lvEcran').classList.contains('plein'));
   if (b.id === 'lvStop') { if (confirm('Arrêter le live pour tout le monde ?')) arrete('Live arrêté. Merci d’avoir filmé !'); return; }
   if (b.id === 'lvRet') return quitte('');
