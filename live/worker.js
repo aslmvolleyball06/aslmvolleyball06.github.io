@@ -124,6 +124,7 @@ export class Salle {
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === '/remplace') { await this.finit('Le live a été relancé.', url.searchParams.get('vers')); return new Response('{}'); }
+    if (url.pathname === '/qui') return new Response(JSON.stringify({ film: ((await this.lisInfo()) || {}).uid || '', voir: this.voir().map(w => (w.deserializeAttachment() || {}).uid || '') }));
     const role = url.searchParams.get('role'), [a, b] = Object.values(new WebSocketPair());
     this.etat.acceptWebSocket(b, [role]);
     if (role === 'voir') {
@@ -339,7 +340,11 @@ export default {
     const corps = req.method === 'POST' && u.pathname !== '/parti' ? (await req.text()).slice(0, 5000) : '';
     // Qui est en ligne : réservé au super admin, vérifié ici avec sa connexion Firebase
     if (u.pathname === '/qui') {
-      try { const uid = await identifie(corps); return json((await estAdmin(uid, corps, ['supers/'])) ? { l: await tableau(env, 'qui', {}) } : { non: 1 }); }
+      try { const uid = await identifie(corps); if (!(await estAdmin(uid, corps, ['supers/']))) return json({ non: 1 });
+        const [l, lives] = await Promise.all([tableau(env, 'qui', {}), tableau(env, '')]);
+        // Pour chaque live : qui filme et qui regarde
+        const enLive = await Promise.all(lives.map(async v => { try { return { ev: v.ev, nom: v.nom, ...(await (await env.SALLES.get(env.SALLES.idFromName(v.id)).fetch('https://salle/qui')).json()) }; } catch (e) { return { ev: v.ev, nom: v.nom, film: '', voir: [] }; } }));
+        return json({ l, lives: enLive }); }
       catch (e) { return json({ non: 1 }); }
     }
     if (u.pathname === '/actualise') {

@@ -99,6 +99,7 @@ V.innerHTML = `<h2>🔴 Live</h2><div id="lvListe"></div>
 <button type="button" class="lvb r" id="lvStop" hidden>■ Arrêter le live</button>
 <button type="button" class="lvb s" id="lvRet" hidden>← Retour aux lives</button>`;
 $('lvV').muted = true;
+$('lvNb').addEventListener('click', () => { if (X.sup()) X.qui(); });   // super admin : qui regarde
 const dit = t => { $('lvMsg').textContent = t; };
 let veille = null, score = null, ev = '', avant = [], vueListe = '';
 let mots = [], modo = false, clos = false, voies = [0, 0], attenteEmo = null;
@@ -207,7 +208,7 @@ function bavarde(m) {
 }
 $('lvMot').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ecrit(); } });
 $('lvNom').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('lvMot').focus(); } });
-const spectateurs = n => { $('lvNb').hidden = false; $('lvNb').textContent = '👀 ' + (+n || 0); $('lvNb').title = (+n || 0) + ' personne(s) regardent'; };
+const spectateurs = n => { $('lvNb').hidden = false; $('lvNb').textContent = '👀 ' + (+n || 0); $('lvNb').title = (+n || 0) + ' personne(s) regardent'; $('lvNb').style.cursor = X.sup() ? 'pointer' : ''; $('lvNb').style.textDecoration = X.sup() ? 'underline' : ''; };
 const tient = () => $('lvScore').dataset.ouvert === '1';
 const ZERO = { a: 0, b: 0, sa: 0, sb: 0 };
 function dessineScore() {

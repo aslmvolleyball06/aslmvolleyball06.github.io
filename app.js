@@ -253,7 +253,11 @@ async function quiEstLa(){
     const inc=[],bt=(l,n)=>`<button type="button" data-hors="${esc(l.join())}" data-n="${esc(n)}">Déconnecter</button>`;
     for(const{i,u}of x.l){const p=PALL[u];if(p&&clean(p.n)){const k=cle(u),e=P.get(k)||{n:clean(p.n),t:[TL[p.q],p.b?'Bureau':''].filter(Boolean).join(' · '),k:0,moi:false,l:[]};e.k++;e.l.push(i);e.moi=e.moi||u===UID;P.set(k,e)}else{sans++;if(i!==MOI)inc.push(i)}}
     const L=[...P.values()].sort((a,b)=>a.n.localeCompare(b.n,'fr'));
-    c.innerHTML=`<ul>${L.map(e=>`<li><span>🟢 <b>${esc(e.n)}</b> <small>${esc(e.t)}${e.k>1?` · ${e.k} appareils`:''}${e.moi?' · vous':''}</small></span>${e.moi?'':bt(e.l,e.n)}</li>`).join('')}${sans?`<li><span>👀 ${sans} personne${sans>1?'s':''} sans profil <small>visiteur, ou appli pas encore à jour</small></span>${inc.length?bt(inc,'toutes les personnes sans profil'):''}</li>`:''}</ul>${L.length||sans?'':'<p>Personne pour l’instant.</p>'}`;
+    const nomDe=u=>{const p=PALL[u];return p&&clean(p.n)||''};
+    const enLive=(Array.isArray(x.lives)?x.lives:[]).map(v=>{const N=[...new Set(v.voir.map(nomDe).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr')),s=v.voir.filter(u=>!nomDe(u)).length;
+      if(s)N.push(`${s} sans profil`);
+      return`<div class="qlv"><b>🔴 ${esc(titreLive(v.ev))}</b><p>🎥 Filme : <b>${esc(v.nom)}</b></p><p>👀 Regarde${v.voir.length>1?'nt':''} (${v.voir.length}) : ${N.length?`<b>${N.map(esc).join(', ')}</b>`:'personne'}</p></div>`}).join('');
+    c.innerHTML=`${enLive}<ul>${L.map(e=>`<li><span>🟢 <b>${esc(e.n)}</b> <small>${esc(e.t)}${e.k>1?` · ${e.k} appareils`:''}${e.moi?' · vous':''}</small></span>${e.moi?'':bt(e.l,e.n)}</li>`).join('')}${sans?`<li><span>👀 ${sans} personne${sans>1?'s':''} sans profil <small>visiteur, ou appli pas encore à jour</small></span>${inc.length?bt(inc,'toutes les personnes sans profil'):''}</li>`:''}</ul>${L.length||sans?'':'<p>Personne pour l’instant.</p>'}`;
   }catch(_){c.innerHTML='<p>Liste indisponible. Vérifiez votre connexion, puis réessayez.</p>'}
 }
 $('#enligne').addEventListener('click',e=>{if(e.target.closest('#quiBtn'))quiEstLa()});
@@ -280,7 +284,7 @@ function ouvreLive(){
     LIVE=window.LiveASLM({serveur:LIVE_URL,esc,lives:()=>LIVES,titre:titreLive,equipes:ev=>{const m=matchDe(ev);return m?[m.a,m.b]:null},
       choix:()=>{const vu=new Set(),L=[];for(const m of M)if(!m.x&&m.d===TODAY&&!vu.has(mid(m))){vu.add(mid(m));L.push([mid(m),`${m.a} – ${m.b}${m.h?' ('+m.h.replace(':','h')+')':''}`,m.e===myQ()?0:1])}
         return[...L.sort((a,b)=>a[2]-b[2]),['entrainement','Entraînement'],['autre','Autre (tournoi, essai…)']]},
-      inscrit:()=>!!UID&&profilOK(),pseudo:()=>clean(myRec().n||PSEUDO),jeton:()=>firebase.auth().currentUser.getIdToken(),presente:()=>openWelcome(false),
+      sup:()=>SUPER,qui:()=>quiEstLa(),inscrit:()=>!!UID&&profilOK(),pseudo:()=>clean(myRec().n||PSEUDO),jeton:()=>firebase.auth().currentUser.getIdToken(),presente:()=>openWelcome(false),
       change:majLive,actualise:()=>setTimeout(chercheLives,600),
       partage:async(ev,dit)=>{const text=`🔴 ${titreLive(ev)} en direct dans l’appli ASLM Volley : https://aslmvolleyball06.github.io/#live`;
         try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);dit('Message copié : collez-le dans WhatsApp.')}}catch(_){}}});
