@@ -73,7 +73,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset
 .chAcc{margin:4px 0 12px;font-size:14px;line-height:1.4;opacity:.92}.chLire{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--yel);text-decoration:underline;cursor:pointer}
 #chGo{width:100%;min-height:56px;margin-top:16px;border:0;border-radius:14px;background:var(--yel);color:#0b3a8c;font:800 22px "Barlow Condensed",Barlow,sans-serif}
 #chBack{display:block;margin:12px auto 0;background:none;border:0;color:#fff;opacity:.85;min-height:44px;font-weight:600}#meView{display:block;margin:16px auto 0;background:none;border:0;color:#fff;text-decoration:underline;opacity:.85;min-height:44px;font-weight:600;font-size:15px}
-#meCancel[hidden]{display:none}#meCancel{display:block;margin:12px auto 0;background:none;border:0;color:#fff;opacity:.8;min-height:44px;font-weight:600}
+#meCancel[hidden],#meSort[hidden]{display:none}#meSort{display:block;margin:10px auto 0;background:none;border:1.5px solid #ffffff80;border-radius:12px;color:#fff;min-height:46px;padding:0 18px;font-weight:700;font-size:16px}#meCancel{display:block;margin:12px auto 0;background:none;border:0;color:#fff;opacity:.8;min-height:44px;font-weight:600}
 </style>
 <div id="welcome" hidden>
   <div class="wc">
@@ -147,6 +147,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--yel);outline-offset
       <p id="meHint" hidden></p>
       <div id="inApp" hidden><b>📱 Vous êtes dans WhatsApp.</b> Pour garder votre profil, ouvrez l’appli dans Chrome ou Safari (menu ⋮ ou ⋯ → « Ouvrir dans le navigateur »), puis installez l’icône sur l’écran d’accueil.<a id="inAppGo" hidden>Ouvrir dans Chrome</a></div>
       <button type="button" id="meCancel" hidden>Annuler</button>
+      <button type="button" id="meSort" hidden>🚪 Se déconnecter</button>
       <button type="button" id="meBur">🔐 Je fais partie du bureau</button>
       <button type="button" id="meView">Juste consulter le planning</button>
     </form>
@@ -409,6 +410,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   <p class="copy"><button type="button" class="chLire">📄 Lire la charte du club</button>© 2026 MGI · Application ASLM Volley · Tous droits réservés</p>
 </main>
 
-<script src="app.js?v=64"></script>
+<script src="app.js?v=65"></script>
 </body>
 </html>

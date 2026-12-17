@@ -333,6 +333,9 @@ function setPres(){
   for(const[u,x]of Object.entries(PALL)){const k=cle(u),c=best[k];
     if(!c||u===UID||(c!==UID&&x.tm>PALL[c].tm))best[k]=u}
   PRES={};for(const u of Object.values(best))PRES[u]=PALL[u];
+  // Conducteur revenu avec une nouvelle fiche (déconnexion, autre téléphone) : ses passagers restent dans sa voiture
+  for(const x of Object.values(PRES))for(const[k,v]of Object.entries(x.c||{})){const u=typeof v==='string'&&v.length>1&&v[0]==='V'&&!k.includes('#')?v.slice(1):'';
+    if(u&&!PRES[u]&&PALL[u]&&best[cle(u)])x.c={...x.c,[k]:'V'+best[cle(u)]}}
 }
 const jumeau=(p,q)=>Object.keys(PALL).find(u=>u!==UID&&norm(PALL[u].n)===norm(p)&&(q===null||PALL[u].q===q)&&Object.keys(PALL[u].r||{}).length+Object.keys(PALL[u].c||{}).length+(PALL[u].ch?1:0)>0);
 // Fiche la plus récente portant ce prénom dans cette équipe (autre navigateur du même joueur, ou homonyme).
@@ -373,7 +376,7 @@ function openWelcome(edit){
   $('#meIn').value=clean(myRec().n||PSEUDO);
   const q=String(myRec().q||PQ||'');for(const r of document.querySelectorAll('input[name=eq]'))r.checked=r.value===q;
   $('#mePwBox').hidden=!estSuper(clean($('#meIn').value))||SUPER;$('#mePw').value='';
-  $('#meCancel').hidden=!(edit||VIS);$('#meView').hidden=!!edit||VIS;$('#meHint').hidden=true;$('#dejaBox').hidden=true;$('#welcome').hidden=false;
+  $('#meCancel').hidden=!(edit||VIS);$('#meSort').hidden=!edit||!UID||!clean(myRec().n||PSEUDO);$('#meView').hidden=!!edit||VIS;$('#meHint').hidden=true;$('#dejaBox').hidden=true;$('#welcome').hidden=false;
   document.documentElement.style.overflow='hidden';
   if(!edit)setTimeout(()=>$('#meIn').focus(),50);
 }
@@ -625,6 +628,8 @@ $('#meForm').addEventListener('submit',async e=>{
   if(!SUPER&&homonyme(p,q)){
     $('#dejaTxt').textContent=`Le prénom « ${p} » est déjà inscrit dans ${TL[q]}. C’est vous ?`;
     $('#dejaBox').hidden=false;$('#dejaBox').scrollIntoView({block:'center'});return}
+  // Super admin qui revient : son mot de passe prouve que c'est lui, il retrouve ses réponses sans question
+  if(SUPER){await listePrete();const j=homonyme(p,q);if(j&&!Object.keys(myRec().r||{}).length)reprendre(j)}
   valider(p,q);
 });
 for(const el of[$('#meIn'),...document.querySelectorAll('input[name=eq]')])el.addEventListener('input',()=>{$('#dejaBox').hidden=true});
@@ -654,6 +659,24 @@ $('#chGo').addEventListener('click',()=>{
 });
 $('#chBack').addEventListener('click',()=>openWelcome(false));
 $('#meCancel').addEventListener('click',closeWelcome);
+// Se déconnecter : ce téléphone oublie le profil. La fiche et les réponses restent ; en revenant avec le même prénom
+// et la même équipe, l'appli demande « C'est vous ? » et les retrouve.
+$('#meSort').addEventListener('click',async()=>{
+  if(LIVE&&LIVE.filme()){closeWelcome();toast('Arrêtez d’abord votre live.');return}
+  const n=clean(myRec().n||PSEUDO);
+  if(!confirm(`Se déconnecter de « ${n} » sur ce téléphone ?\n\nVos réponses sont gardées. Pour les retrouver, remettez le même prénom et la même équipe.${ADMIN||SUPER||BUR?'\n\nVotre accès admin est aussi fermé sur ce téléphone : il faudra retaper le mot de passe.':''}`))return;
+  const b=$('#meSort'),h=$('#meHint');b.disabled=true;b.textContent='Déconnexion…';h.hidden=true;
+  try{
+    // On attend la dernière réponse, puis on retire les accès et les notifications de ce téléphone (il faut du réseau)
+    await Promise.race([(async()=>{
+      await writing;
+      for(const c of['supers','admins','tokens'])await FS.collection(c).doc(UID).delete();
+    })(),new Promise((_,r)=>setTimeout(()=>r(Error('réseau')),8000))]);
+    syncDone=true;await firebase.auth().signOut();
+    for(const k of['aslm-pseudo','aslm-q','aslm-visiteur','aslm-charte','aslm-charte-d','aslm-bureau','aslm-admin','aslm-super','aslm-push','aslm-live-nom'])ls.set(k,'');
+    location.reload();
+  }catch(_){b.disabled=false;b.textContent='🚪 Se déconnecter';h.textContent='Déconnexion impossible pour le moment. Vérifiez votre connexion, puis réessayez.';h.hidden=false}
+});
 $('#meView').addEventListener('click',()=>{if(BURMODE){modeBureau(false);return}VIS=true;ls.set('aslm-visiteur','1');closeWelcome();fillPres()});
 $('#meJoin').addEventListener('click',()=>openWelcome(false));
 $('#meEdit').addEventListener('click',()=>openWelcome(true));
