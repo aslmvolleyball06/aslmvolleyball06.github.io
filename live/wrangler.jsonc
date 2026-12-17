@@ -1,11 +1,11 @@
 {
-	// Essai de live vidéo, sans carte bancaire (offre gratuite de Cloudflare).
+	// Lives du Planning ASLM Volley, sans carte bancaire (offre gratuite de Cloudflare).
 	"name": "aslm-live",
 	"main": "worker.js",
 	"compatibility_date": "2026-12-01",
 	"workers_dev": true,
 	"preview_urls": false,
 	"observability": { "enabled": true },
-	"durable_objects": { "bindings": [{ "name": "SALLES", "class_name": "Salle" }] },
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salle"] }]
+	"durable_objects": { "bindings": [{ "name": "SALLES", "class_name": "Salle" }, { "name": "TABLEAU", "class_name": "Tableau" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salle"] }, { "tag": "v2", "new_sqlite_classes": ["Tableau"] }]
 }

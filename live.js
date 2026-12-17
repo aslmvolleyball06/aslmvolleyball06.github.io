@@ -1,0 +1,411 @@
+// Onglet Live : filmer un match avec le téléphone et le regarder dans l'appli.
+// Chargé seulement quand on ouvre l'onglet. Serveur : dossier live/ (Cloudflare).
+// L'image est compressée par le téléphone (H.264), envoyée par petits paquets, et affichée avec environ 1 seconde de retard.
+(() => {
+const CONFIG = 0, CLE = 1, IMAGE = 2, SON = 3, HZ = 16000, MARGE = 700;
+const attend = ms => new Promise(r => setTimeout(r, ms));
+const hasard = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
+const virgule = x => x.toFixed(1).replace('.', ',');
+
+// Paquet : suite de [type 1 octet][heure 8 octets][taille 4 octets][données]
+function assemble(L) {
+  const u = new Uint8Array(L.reduce((s, e) => s + 13 + e.d.byteLength, 0)), w = new DataView(u.buffer);
+  let p = 0;
+  for (const e of L) { u[p] = e.y; w.setFloat64(p + 1, e.t); w.setUint32(p + 9, e.d.byteLength); u.set(e.d, p + 13); p += 13 + e.d.byteLength; }
+  return u;
+}
+function ouvre(b) {
+  const u = new Uint8Array(b), w = new DataView(b), L = [];
+  for (let p = 0; p + 13 <= u.length;) { const n = w.getUint32(p + 9); L.push({ y: u[p], t: w.getFloat64(p + 1), d: u.subarray(p + 13, p + 13 + n) }); p += 13 + n; }
+  return L;
+}
+// Son en µ-law 8 bits : 128 kb/s, lisible par tous les téléphones
+function serre(f) {
+  const o = new Uint8Array(f.length);
+  for (let i = 0; i < f.length; i++) { const x = Math.max(-1, Math.min(1, f[i])); o[i] = 128 + Math.round(Math.sign(x) * Math.log(1 + 255 * Math.abs(x)) / Math.log(256) * 127); }
+  return o;
+}
+function desserre(u) {
+  const o = new Float32Array(u.length);
+  for (let i = 0; i < u.length; i++) { const y = (u[i] - 128) / 127; o[i] = Math.sign(y) * (Math.pow(256, Math.abs(y)) - 1) / 255; }
+  return o;
+}
+
+const STYLE = `
+#v-live h2{margin:14px 0 12px}#v-live .lv{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+#v-live .lv.dir{border:2px solid #e0141e}#v-live .lv b.t{display:block;font:800 24px/1.1 "Barlow Condensed",Barlow,sans-serif}#v-live .lv p{margin:6px 0 0;color:var(--mut);font-size:15px}
+#v-live .lvb{display:block;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:var(--yel);color:#0b3a8c;font:800 19px Barlow,sans-serif;cursor:pointer}
+#v-live .lvb:disabled{opacity:.5}#v-live .lvb.r{background:#d0101a;color:#fff}#v-live .lvb.s{background:none;border:1.5px solid var(--line);color:var(--ink);font-weight:700;font-size:17px}
+#v-live select{width:100%;min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 17px Barlow,sans-serif;padding:0 12px;margin-top:6px}
+#v-live [hidden]{display:none!important}
+#lvEcran{position:relative;background:#000;border-radius:14px;overflow:hidden;border:2px solid #e0141e;display:flex;align-items:center;justify-content:center;min-height:180px}
+#lvEcran video,#lvEcran canvas{max-width:100%;max-height:68vh;display:block}
+#lvEcran.plein{position:fixed;inset:0;z-index:60;border:0;border-radius:0}#lvEcran.plein video,#lvEcran.plein canvas{width:100%;height:100%;max-height:none;object-fit:contain}
+#lvTab{position:absolute;left:8px;top:8px;background:#000b;color:#fff;border-radius:10px;padding:5px 10px;font:700 16px/1.35 "Barlow Condensed",Barlow,sans-serif;text-align:left;font-variant-numeric:tabular-nums}
+#lvTab div{display:flex;gap:10px;justify-content:space-between}#lvTab div span:last-child{color:var(--yel)}
+#lvPlein{position:absolute;right:8px;bottom:8px;min-width:46px;min-height:46px;border:0;border-radius:12px;background:#000a;color:#fff;font-size:22px;cursor:pointer}
+#lvTitre{text-align:center}#lvMsg{margin:12px 0 0;font-weight:700;text-align:center;min-height:24px}#lvEtat{margin:4px 0 0;font-size:13px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
+#lvScore{margin-top:12px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card)}
+#lvScore .li{display:grid;grid-template-columns:minmax(0,1fr) 48px 52px 72px;gap:8px;align-items:center;margin-bottom:8px}#lvScore .li b{font-size:17px;overflow-wrap:anywhere}
+#lvScore .li small{display:block;color:var(--mut)}#lvScore .li span{font:800 30px "Barlow Condensed",Barlow,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
+#lvScore button{min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--ink);font:800 20px Barlow,sans-serif;cursor:pointer}#lvScore .p1{background:var(--yel);border-color:var(--yel);color:#0b3a8c}
+#lvScore .bas{display:grid;grid-template-columns:1fr 1fr;gap:8px}#lvScore .bas button{font-size:16px}#lvScore button:disabled{opacity:.4}`;
+
+window.LiveASLM = X => {
+// X : outils donnés par app.js (serveur, jeton, titre, équipes, choix, inscrit, présente, lives, change, actualise, partage, esc)
+const V = document.querySelector('#v-live'), esc = X.esc, $ = i => document.getElementById(i);
+document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
+V.innerHTML = `<h2>🔴 Live</h2><div id="lvListe"></div>
+<div id="lvJeu" hidden><div id="lvEcran"><video id="lvV" playsinline autoplay muted hidden></video><canvas id="lvC" hidden></canvas><div id="lvTab" hidden></div><button type="button" id="lvPlein" aria-label="Plein écran">⛶</button></div>
+<p id="lvTitre" class="src"></p></div><p id="lvMsg" role="status"></p><p id="lvEtat"></p>
+<div id="lvScore" hidden></div>
+<button type="button" class="lvb" id="lvSon" hidden>🔊 Mettre le son</button>
+<button type="button" class="lvb" id="lvPart" hidden>📲 Prévenir le groupe</button>
+<button type="button" class="lvb s" id="lvTenir" hidden>🏐 Tenir le score</button>
+<button type="button" class="lvb r" id="lvCoupe" hidden>⛔ Couper ce live (admin)</button>
+<button type="button" class="lvb r" id="lvStop" hidden>■ Arrêter le live</button>
+<button type="button" class="lvb s" id="lvRet" hidden>← Retour aux lives</button>`;
+$('lvV').muted = true;
+const dit = t => { $('lvMsg').textContent = t; };
+let veille = null, score = null, ev = '', avant = [], vueListe = '';
+let F = null, demarre = false;   // F : live que je filme
+let S = null;                    // S : live que je regarde
+async function eveil() { try { veille = await navigator.wakeLock.request('screen'); } catch (e) { veille = null; } }
+document.addEventListener('visibilitychange', () => { if ((F || S) && document.visibilityState === 'visible') eveil(); });
+const adresse = (salle, role) => X.serveur.replace(/^http/, 'ws') + '/salle?r=' + salle + '&role=' + role;
+
+// ---------- Écran ----------
+function liste() {
+  if (F || S) return;
+  const L = X.lives(), choix = X.choix();
+  const h = L.map(l => `<div class="lv dir"><b class="t">🔴 ${esc(X.titre(l.ev))}</b><p>Filmé par ${esc(l.nom)}${l.nb ? ` · 👀 ${+l.nb}` : ''}${l.score ? ` · sets ${+l.score.sa}-${+l.score.sb} (${+l.score.a}-${+l.score.b})` : ''}</p><button type="button" class="lvb" data-voir="${esc(l.id)}">▶️ Regarder</button></div>`).join('')
+    + (L.length ? '' : '<div class="lv"><b class="t">Aucun live en ce moment</b><p>Quand un joueur filme un match, il apparaît ici.</p></div>')
+    + (X.inscrit() ? `<div class="lv"><b class="t">🎥 Filmer</b><label class="src" for="lvEv" style="display:block;margin-top:8px">Que filmez-vous ?</label><select id="lvEv">${choix.map(c => `<option value="${esc(c[0])}">${esc(c[1])}</option>`).join('')}</select>
+<p>Prévenez les deux équipes avant de filmer, et évitez les gros plans sur le public et les enfants. Tous ceux qui ouvrent l’appli peuvent regarder, et votre pseudo est affiché. Rien n’est enregistré.</p>
+<p>📱 Téléphone à l’horizontale, sur un support, avec de la batterie. En 4G/5G, comptez environ 600 Mo par heure.</p><button type="button" class="lvb" id="lvGo">🎥 Lancer le live</button></div>`
+      : '<div class="lv"><b class="t">🎥 Filmer</b><p>Pour filmer un match, dites-nous d’abord qui vous êtes.</p><button type="button" class="lvb" id="lvQui">👤 Me présenter</button></div>');
+  if (vueListe === h || demarre) return;
+  const garde = $('lvEv') && $('lvEv').value;
+  vueListe = h; $('lvListe').innerHTML = h;
+  if (garde && $('lvEv') && [...$('lvEv').options].some(x => x.value === garde)) $('lvEv').value = garde;
+}
+function joue(oui, role) {
+  $('lvListe').hidden = oui; $('lvJeu').hidden = !oui; $('lvEtat').textContent = '';
+  for (const b of ['lvSon', 'lvPart', 'lvTenir', 'lvCoupe', 'lvStop', 'lvRet', 'lvScore', 'lvTab', 'lvV', 'lvC']) $(b).hidden = true;
+  if (role === 'voir') $('lvRet').hidden = false;
+  score = null; avant = [];
+  if (oui) { $('lvTitre').textContent = X.titre(ev); scrollTo(0, 0); }
+  else { plein(false); vueListe = ''; liste(); }
+  X.change();
+}
+const tient = () => $('lvScore').dataset.ouvert === '1';
+function dessineScore() {
+  const e = X.equipes(ev), s = score, t = $('lvTab');
+  t.hidden = !e || !s;
+  if (e && s) t.innerHTML = [['sa', 'a'], ['sb', 'b']].map(([x, y], i) => `<div><span>${esc(e[i])}</span><span>${+s[x]} · ${+s[y]}</span></div>`).join('');
+  $('lvScore').hidden = !e || !tient();
+  if ($('lvScore').hidden) return;
+  const z = s || { a: 0, b: 0, sa: 0, sb: 0 };
+  $('lvScore').innerHTML = e.map((n, i) => { const k = 'ab'[i], g = +z['s' + k]; return `<div class="li"><b>${esc(n)}<small>${g} set${g > 1 ? 's' : ''}</small></b><button type="button" data-pt="${k}-" aria-label="Enlever un point à ${esc(n)}">−</button><span>${+z[k]}</span><button type="button" class="p1" data-pt="${k}+" aria-label="Un point pour ${esc(n)}">+1</button></div>`; }).join('')
+    + `<div class="bas"><button type="button" data-pt="set" ${z.a === z.b || z.sa > 2 || z.sb > 2 ? 'disabled' : ''}>✔️ Fin du set</button><button type="button" data-pt="annule" ${avant.length ? '' : 'disabled'}>↩️ Annuler</button></div>`;
+}
+function point(k) {
+  const z = score || { a: 0, b: 0, sa: 0, sb: 0 }, n = { a: z.a, b: z.b, sa: z.sa, sb: z.sb }, vieux = { ...n };
+  if (k === 'annule') { if (!avant.length) return; Object.assign(n, avant.pop()); }
+  else {
+    if (k === 'set') { if (n.a === n.b) return; n[n.a > n.b ? 'sa' : 'sb']++; n.a = n.b = 0; }
+    else { n[k[0]] = Math.max(0, Math.min(99, n[k[0]] + (k[1] === '+' ? 1 : -1))); if (n[k[0]] === vieux[k[0]]) return; }
+    avant.push(vieux); if (avant.length > 30) avant.shift();
+  }
+  score = n; dessineScore();
+  const w = (F || S || {}).ws;
+  if (w && w.readyState === 1) w.send(JSON.stringify({ t: 'score', s: n }));
+}
+function plein(o) {
+  const z = $('lvEcran'); if (z.classList.contains('plein') === o) return;
+  z.classList.toggle('plein', o); document.documentElement.style.overflow = o ? 'hidden' : '';
+  $('lvPlein').textContent = o ? '✕' : '⛶'; $('lvPlein').setAttribute('aria-label', o ? 'Quitter le plein écran' : 'Plein écran');
+  if (o && z.requestFullscreen) z.requestFullscreen().catch(() => {});
+  if (!o && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) plein(false); });
+
+// ---------- Filmer ----------
+async function choisitCodec(l, h) {
+  for (const codec of ['avc1.42E01F', 'avc1.42001F', 'avc1.4D401F', 'avc1.640020', 'vp8']) {
+    const c = { codec, width: l, height: h, bitrate: 1200000, framerate: 25, latencyMode: 'realtime' };
+    if (codec[0] === 'a') c.avc = { format: 'annexb' };
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch (e) {}
+  }
+  throw Error('Ce téléphone ne sait pas envoyer la vidéo. Mettez à jour le navigateur.');
+}
+const ecris = (y, t, d) => { if (F) F.file.push({ y, t, d }); };
+function envoie() {
+  if (!F || !F.file.length) return;
+  const L = F.file; F.file = [];
+  if (!F.ws || F.ws.readyState !== 1 || !F.pret) { F.repart = true; return; }
+  const u = assemble(L); F.octets += u.length; F.ws.send(u);
+}
+async function regle() {
+  const c = await choisitCodec($('lvV').videoWidth & ~1, $('lvV').videoHeight & ~1);
+  if (!F) return;
+  c.bitrate = F.debit; F.conf = c; F.enc.configure(c); F.repart = true;
+}
+const nouvelEncodeur = () => new VideoEncoder({
+  output: m => {
+    if (!F) return;
+    const d = new Uint8Array(m.byteLength), t = m.timestamp / 1000; m.copyTo(d);
+    if (m.type === 'key') { envoie(); ecris(CONFIG, t, new TextEncoder().encode(JSON.stringify({ codec: F.conf.codec, l: F.conf.width, h: F.conf.height }))); }
+    ecris(m.type === 'key' ? CLE : IMAGE, t, d);
+  },
+  error: () => { if (F) { F.enc = nouvelEncodeur(); regle().catch(e => arrete(e.message)); } }
+});
+let enReglage = false;
+async function image() {
+  if (!F) return;
+  const v = $('lvV'), t = performance.now();
+  if (!enReglage && v.videoWidth && ((v.videoWidth & ~1) !== F.conf.width || (v.videoHeight & ~1) !== F.conf.height)) { enReglage = true; try { await regle(); } catch (e) { arrete(e.message); } finally { enReglage = false; } }
+  if (!F) return;
+  if (F.ws && F.ws.bufferedAmount > 400000) { F.repart = true; F.lent++; }
+  else if (!enReglage && F.pret && F.enc.state === 'configured' && F.enc.encodeQueueSize < 3 && t >= F.der) {
+    const cle = F.repart || t - F.derCle > 2000;
+    try {
+      const im = new VideoFrame(v, { timestamp: Math.round(t * 1000) });
+      F.enc.encode(im, { keyFrame: cle }); im.close();
+      F.der = Math.max(F.der + 40, t - 10); F.images++; if (cle) { F.derCle = t; F.repart = false; }
+    } catch (e) {}
+  }
+  suivante();
+}
+function suivante() {
+  if (!F) return;
+  if ($('lvV').requestVideoFrameCallback) $('lvV').requestVideoFrameCallback(image); else setTimeout(image, 40);
+}
+async function micro(flux) {
+  const a = F.audio; await a.resume();
+  const code = 'registerProcessor("m",class extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/' + HZ + ';this.s=0;this.n=0;this.p=0;this.b=[]}process(i){const c=i[0][0];if(c)for(const x of c){this.s+=x;this.n++;this.p++;if(this.p>=this.r){this.p-=this.r;this.b.push(this.s/this.n);this.s=0;this.n=0;if(this.b.length>=1600){const f=Float32Array.from(this.b);this.port.postMessage(f,[f.buffer]);this.b=[]}}}return true}})';
+  const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+  await a.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+  const n = new AudioWorkletNode(a, 'm');
+  n.port.onmessage = e => { if (F && F.pret) ecris(SON, performance.now() - 1000 * e.data.length / HZ, serre(e.data)); };
+  const muet = a.createGain(); muet.gain.value = 0;
+  a.createMediaStreamSource(flux).connect(n); n.connect(muet); muet.connect(a.destination);
+}
+function branche() {
+  const f = F, ws = new WebSocket(adresse(f.salle, 'film'));
+  ws.binaryType = 'arraybuffer'; f.ws = ws; f.pret = false;
+  ws.onopen = async () => {
+    try { ws.send(JSON.stringify({ t: 'film', id: f.salle, cle: f.cle, ev: f.ev, jeton: await X.jeton() })); } catch (e) { ws.close(); }
+  };
+  ws.onmessage = e => {
+    if (F !== f || f.ws !== ws) return;
+    const m = JSON.parse(e.data);
+    if (m.t === 'ok') {
+      f.pret = true; f.repart = true; f.essais = 0; dit('🔴 Vous êtes en direct');
+      $('lvPart').hidden = $('lvStop').hidden = false; $('lvScore').dataset.ouvert = '1';
+      // Points comptés pendant une coupure : on les renvoie
+      if (score) ws.send(JSON.stringify({ t: 'score', s: score })); else score = m.score;
+      dessineScore();
+    }
+    if (m.t === 'nb') f.nb = m.n;
+    if (m.t === 'score') { score = m.s; dessineScore(); }
+    if (m.t === 'non' || m.t === 'fin') arrete(m.m);
+  };
+  ws.onclose = async () => {
+    if (F !== f || f.ws !== ws) return;
+    f.pret = false;
+    if (++f.essais > 40) return arrete('Le réseau a coupé trop longtemps. Relancez le live.');
+    dit('⚠️ Réseau coupé, on réessaie…');
+    await attend(Math.min(5000, 500 * f.essais));
+    if (F === f && f.ws === ws) branche();
+  };
+}
+async function filmer(quoi) {
+  if (demarre || F || S) return;
+  demarre = true; $('lvGo').disabled = true;
+  const audio = new (window.AudioContext || window.webkitAudioContext)();
+  let flux = null;
+  try {
+    if (!window.VideoEncoder || !window.AudioWorkletNode || !navigator.mediaDevices) throw Error('Ce navigateur ne sait pas filmer en direct. Mettez le téléphone à jour, ou ouvrez l’appli dans Chrome ou Safari.');
+    dit('Ouverture de la caméra…');
+    flux = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 25, max: 30 } },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
+    });
+    ev = quoi;
+    F = { flux, audio, ev: quoi, salle: hasard(12), cle: hasard(16), file: [], octets: 0, images: 0, debit: 1200000, der: 0, derCle: 0, repart: true, pret: false, nb: 0, essais: 0, lent: 0, bloque: 0 };
+    const f = F;
+    joue(true, 'film'); $('lvStop').hidden = false; $('lvV').srcObject = flux; $('lvV').hidden = false; await $('lvV').play();
+    for (let i = 0; F === f && !$('lvV').videoWidth; i++) { if (i > 200) throw Error('La caméra ne répond pas.'); await attend(50); }
+    if (F !== f) throw Error('');
+    dit('Connexion…');
+    f.enc = nouvelEncodeur(); await regle(); if (F === f) await micro(flux);
+    if (F !== f) throw Error('');
+    flux.getVideoTracks()[0].addEventListener('ended', () => { if (F === f) arrete('La caméra s’est arrêtée. Relancez le live.'); });
+    branche(); suivante(); eveil();
+    f.horloge = setInterval(envoie, 250);
+    let o = 0;
+    f.mesure = setInterval(() => {
+      if (F !== f) return;
+      $('lvEtat').textContent = '👀 ' + f.nb + ' · ' + f.conf.width + ' × ' + f.conf.height + ' · ' + Math.round(f.images / 2) + ' images/s · ' + virgule((f.octets - o) * 8 / 2e6) + ' Mb/s · ' + Math.round(f.octets / 1e6) + ' Mo';
+      const d = f.debit;
+      f.debit = f.lent ? Math.max(250000, d * 0.7) : Math.min(1200000, d * 1.05);
+      if (f.pret && !enReglage && f.enc.state === 'configured' && (f.debit < d * 0.8 || f.debit > f.conf.bitrate * 1.3)) { f.conf.bitrate = f.debit; f.enc.configure(f.conf); f.repart = true; }
+      f.bloque = f.ws.bufferedAmount > 400000 ? f.bloque + 1 : 0;
+      if (f.bloque >= 4) { f.bloque = 0; const w = f.ws; branche(); w.close(); dit('⚠️ Réseau coupé, on réessaie…'); }
+      o = f.octets; f.images = 0; f.lent = 0;
+    }, 2000);
+  } catch (e) {
+    const t = e.name === 'NotAllowedError' ? 'Il faut autoriser la caméra et le micro.' : e.name === 'NotFoundError' ? 'Aucune caméra trouvée.' : e.message;
+    if (F) arrete(t); else { if (flux) flux.getTracks().forEach(x => x.stop()); if (audio.state !== 'closed') audio.close(); if (t) dit(t); }
+  }
+  demarre = false; if ($('lvGo')) $('lvGo').disabled = false; liste();
+}
+function arrete(t) {
+  const f = F; F = null;
+  if (!f) return;
+  clearInterval(f.horloge); clearInterval(f.mesure);
+  if (f.ws && f.ws.readyState === 1) { f.ws.send('{"t":"fin"}'); f.ws.close(); }
+  f.flux.getTracks().forEach(x => x.stop());
+  if (f.enc && f.enc.state !== 'closed') f.enc.close();
+  if (f.audio.state !== 'closed') f.audio.close();
+  fini(t);
+}
+function fini(t) {
+  if (veille) veille.release().catch(() => {});
+  veille = null; $('lvV').srcObject = null; $('lvScore').dataset.ouvert = '';
+  $('lvSon').dataset.on = ''; $('lvSon').textContent = '🔊 Mettre le son';
+  joue(false); dit(t); X.actualise();
+}
+
+// ---------- Regarder ----------
+function recoit(b) {
+  const L = ouvre(b), t = performance.now();
+  if (!L.length) return;
+  S.octets += b.byteLength; S.recu = t;
+  const der = L.reduce((m, e) => Math.max(m, e.t), 0);
+  if (S.ecart === null || Math.abs(t - der - S.ecart) > 20000) { S.ecart = t - der + MARGE; S.suite = 0; S.file = []; }
+  const avance = der + S.ecart - t;
+  if (avance < 100) { S.ecart += MARGE - avance; S.suite = 0; }
+  S.min = Math.min(S.min, avance);
+  if (L[0].y === CONFIG && ++S.groupes % 2) S.ws.send('a' + L[0].t);
+  for (const e of L) { if (e.y === SON) entend(e); else S.file.push(e); }
+}
+function entend(e) {
+  const a = S.audio;
+  if (!a || a.state !== 'running') return;
+  const f = desserre(e.d), quand = a.currentTime + (e.t + S.ecart - performance.now()) / 1000;
+  if (quand < a.currentTime) return;
+  const debut = Math.abs(quand - S.suite) < 0.15 && S.suite > a.currentTime ? S.suite : quand;
+  const b = a.createBuffer(1, f.length, HZ); b.getChannelData(0).set(f);
+  const n = a.createBufferSource(); n.buffer = b; n.connect(a.destination); n.start(debut);
+  S.suite = debut + f.length / HZ;
+}
+const decodeur = s => new VideoDecoder({
+  output: im => { if (S !== s) return im.close(); s.images.push(im); },
+  error: () => { s.dec = null; s.codec = ''; }
+});
+function tourne() {
+  if (!S) return;
+  const t = performance.now();
+  // Retour après une mise en veille : on repart à la dernière image complète
+  let i = -1;
+  for (let j = S.file.length - 1; j > 0; j--) if (S.file[j].y === CONFIG && S.file[j].t + S.ecart <= t + 150) { i = j; break; }
+  if (i > 0 && S.file[0].t + S.ecart < t - 1500) S.file.splice(0, i);
+  while (S.file.length && S.file[0].t + S.ecart <= t + 150) {
+    const e = S.file.shift();
+    if (e.y === CONFIG) {
+      const j = new TextDecoder().decode(e.d);
+      if (j !== S.codec || !S.dec) {
+        if (!S.dec) S.dec = decodeur(S);
+        S.dec.configure({ codec: JSON.parse(j).codec, optimizeForLatency: true }); S.codec = j; S.cle = false;
+      }
+    } else if (S.dec && S.dec.state === 'configured') {
+      if (e.y === CLE) S.cle = true;
+      if (S.cle) S.dec.decode(new EncodedVideoChunk({ type: e.y === CLE ? 'key' : 'delta', timestamp: Math.round(e.t * 1000), data: e.d }));
+    }
+  }
+  let im = null;
+  while (S.images.length && S.images[0].timestamp / 1000 + S.ecart <= t) { if (im) im.close(); im = S.images.shift(); }
+  if (im) {
+    const c = $('lvC');
+    if (c.width !== im.displayWidth || c.height !== im.displayHeight) { c.width = im.displayWidth; c.height = im.displayHeight; }
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    S.vues++; S.derniere = t; im.close(); c.hidden = false;
+  }
+  requestAnimationFrame(tourne);
+}
+function ecoute() {
+  const s = S, ws = new WebSocket(adresse(s.salle, 'voir'));
+  ws.binaryType = 'arraybuffer'; s.ws = ws;
+  ws.onopen = async () => { if (X.inscrit()) try { const j = await X.jeton(); if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'droits', jeton: j })); } catch (e) {} };
+  ws.onmessage = e => {
+    if (S !== s || s.ws !== ws) return;
+    if (typeof e.data !== 'string') return recoit(e.data);
+    const m = JSON.parse(e.data);
+    if (m.t === 'live') { s.live = true; s.essais = 0; dit('🔴 En direct'); }
+    if (m.t === 'attente') { s.live = false; dit('⏳ Le réseau de la personne qui filme a coupé. Ça reprendra tout seul.'); }
+    if (m.t === 'score') { score = m.s; dessineScore(); }
+    if (m.t === 'droits') { $('lvTenir').hidden = !X.equipes(ev) || tient(); $('lvCoupe').hidden = !m.admin; }
+    if (m.t === 'fin' || m.t === 'non') quitte(m.m);
+  };
+  ws.onclose = async () => {
+    if (S !== s || s.ws !== ws) return;
+    dit('⚠️ Réseau coupé, on réessaie…');
+    await attend(Math.min(5000, 700 * ++s.essais));
+    if (S === s && s.ws === ws) ecoute();
+  };
+}
+function regarder(id) {
+  const l = X.lives().find(x => x.id === id);
+  if (F || S || demarre || !l) return;
+  if (!window.VideoDecoder) return dit('Ce navigateur est trop ancien pour regarder le live. Mettez-le à jour.');
+  ev = l.ev;
+  S = { salle: id, file: [], images: [], ecart: null, min: 1e9, suite: 0, octets: 0, vues: 0, groupes: 0, essais: 0, codec: '', dec: null, derniere: 0, recu: performance.now() };
+  joue(true, 'voir'); $('lvSon').hidden = false; dit('Connexion au live…');
+  ecoute(); tourne(); eveil();
+  let n = 0;
+  S.mesure = setInterval(() => {
+    if (!S) return;
+    if (!$('lvC').hidden) $('lvEtat').textContent = Math.round(S.octets / 1e6) + ' Mo utilisés';
+    if (S.live) dit(performance.now() - S.derniere > 4000 && S.derniere ? '⏸ L’image est en pause, ça va reprendre.' : '🔴 En direct');
+    if (S.live && performance.now() - S.recu > 8000) { S.recu = performance.now(); const w = S.ws; ecoute(); w.close(); }
+    // Trop de réserve : on se rapproche du direct
+    if (++n % 10 === 0 || (S.min < 1e9 && S.min > 4000)) { if (S.min < 1e9 && S.min > 1500) { S.ecart -= S.min - MARGE; S.suite = 0; } S.min = 1e9; }
+  }, 2000);
+}
+function quitte(t) {
+  const s = S; S = null;
+  if (!s) return;
+  clearInterval(s.mesure); if (s.ws) s.ws.close(); s.images.forEach(i => i.close());
+  if (s.dec && s.dec.state !== 'closed') s.dec.close();
+  if (s.audio) s.audio.close();
+  fini(t);
+}
+
+// ---------- Boutons ----------
+V.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.voir) return regarder(b.dataset.voir);
+  if (b.dataset.pt) return point(b.dataset.pt);
+  if (b.id === 'lvGo') return filmer($('lvEv').value);
+  if (b.id === 'lvQui') return X.presente();
+  if (b.id === 'lvPlein') return plein(!$('lvEcran').classList.contains('plein'));
+  if (b.id === 'lvStop') { if (confirm('Arrêter le live pour tout le monde ?')) arrete('Live arrêté. Merci d’avoir filmé !'); return; }
+  if (b.id === 'lvRet') return quitte('');
+  if (b.id === 'lvCoupe') { if (S && confirm('Couper ce live pour tout le monde ? La personne ne pourra pas en relancer un pendant 1 heure.')) S.ws.send('{"t":"coupe"}'); return; }
+  if (b.id === 'lvTenir') { $('lvScore').dataset.ouvert = '1'; b.hidden = true; return dessineScore(); }
+  if (b.id === 'lvPart') return X.partage(ev, dit);
+  if (b.id === 'lvSon' && S) {
+    const s = S; if (!s.audio) s.audio = new (window.AudioContext || window.webkitAudioContext)();
+    const on = b.dataset.on !== '1';
+    try { await (on ? s.audio.resume() : s.audio.suspend()); } catch (x) {}
+    if (S !== s) return;
+    s.suite = 0; b.dataset.on = on ? '1' : ''; b.textContent = on ? '🔇 Couper le son' : '🔊 Mettre le son';
+  }
+});
+addEventListener('beforeunload', e => { if (F) e.preventDefault(); });
+liste();
+return { liste, actif: () => !!(F || S || demarre), filme: () => !!(F || demarre), part: () => quitte('') };
+};
+})();

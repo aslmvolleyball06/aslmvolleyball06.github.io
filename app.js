@@ -196,18 +196,54 @@ const renderMatchs=()=>{
   if(team===4){$('#matchList').innerHTML='<p class="empty">L’équipe Loisir n’a pas de match de championnat.<br>Touchez « Tous » pour voir ceux du club.</p>';return}
   $('#matchList').innerHTML=`<h2 class="mt">À venir (${av.length})</h2>${liste(av)||'<p class="empty">Aucun match à venir.</p>'}<h2 class="mt">Déjà joués (${ap.length})</h2>${liste(ap)||'<p class="empty">Aucun match joué.</p>'}`;
 };
-const VIEWS=['agenda','matchs','resultats','classements','presences','responsable'];
+const VER=+(/app\.js\?v=(\d+)/.exec((document.querySelector('script[src*="app.js"]')||{}).src)||[])[1]||0;
+const VIEWS=['agenda','matchs','resultats','classements','presences','live','responsable'];
+let LIVE=null,LIVES=[];   // onglet Live (live.js) et lives en cours
 const render=()=>{
   for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',+b.dataset.t===team);
   renderAgenda();renderMatchs();renderRes();renderTables();renderStats();renderAnnonce();
 };
 const route=()=>{
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'agenda';
+  if(LIVE&&LIVE.actif()&&v!=='live'){if(LIVE.filme()){toast('Vous êtes en direct : arrêtez d’abord le live.');location.hash='#live';return}LIVE.part()}
   for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
   for(const a of document.querySelectorAll('nav a')){if(a.hash==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   if(v==='responsable')renderAdmin();
-  window.scrollTo(0,0);
+  if(v==='live')ouvreLive();
+  majLive();window.scrollTo(0,0);
 };
+
+// ---------- Lives ----------
+// Vidéo : live.js (chargé à l'ouverture de l'onglet) et serveur Cloudflare (dossier live/). Ici : liste des lives en cours.
+const LIVE_URL='https://aslm-live.mikaelgillet81.workers.dev';
+const titreLive=ev=>{const m=matchDe(ev);return m?`${m.a} – ${m.b}`:ev==='entrainement'?'Entraînement ASLM':'ASLM en direct'};
+function majLive(){
+  const b=$('#enLive'),l=LIVES[0];
+  $('#livePt').hidden=!l;b.hidden=!l||!$('#v-live').hidden;
+  if(l)b.innerHTML=`<b>🔴 En direct · ${esc(LIVES.length>1?LIVES.length+' lives en cours':titreLive(l.ev))}</b><span>Regarder</span>`;
+}
+async function chercheLives(){
+  chercheLives.t=Date.now();
+  try{const r=await fetch(LIVE_URL+'/lives',{cache:'no-store'});if(!r.ok)throw 0;const L=await r.json();LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
+  catch(_){LIVES=[]}
+  majLive();if(LIVE)LIVE.liste();
+}
+chercheLives.t=0;setTimeout(chercheLives,1200);
+setInterval(()=>{if(document.hidden||(LIVE&&LIVE.actif()))return;if(Date.now()-chercheLives.t>=($('#v-live').hidden?6e4:15e3))chercheLives()},5e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!(LIVE&&LIVE.actif())&&Date.now()-chercheLives.t>1e4)chercheLives()});
+let livePret=null;
+function ouvreLive(){
+  chercheLives();if(LIVE)return;
+  livePret=livePret||loadJS('live.js?v='+VER).then(()=>{
+    LIVE=window.LiveASLM({serveur:LIVE_URL,esc,lives:()=>LIVES,titre:titreLive,equipes:ev=>{const m=matchDe(ev);return m?[m.a,m.b]:null},
+      choix:()=>{const vu=new Set(),L=[];for(const m of M)if(!m.x&&m.d===TODAY&&!vu.has(mid(m))){vu.add(mid(m));L.push([mid(m),`${m.a} – ${m.b}${m.h?' ('+m.h.replace(':','h')+')':''}`,m.e===myQ()?0:1])}
+        return[...L.sort((a,b)=>a[2]-b[2]),['entrainement','Entraînement'],['autre','Autre (tournoi, essai…)']]},
+      inscrit:()=>!!UID&&profilOK(),jeton:()=>firebase.auth().currentUser.getIdToken(),presente:()=>openWelcome(false),
+      change:majLive,actualise:()=>setTimeout(chercheLives,600),
+      partage:async(ev,dit)=>{const text=`🔴 ${titreLive(ev)} en direct dans l’appli ASLM Volley : https://aslmvolleyball06.github.io/#live`;
+        try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);dit('Message copié : collez-le dans WhatsApp.')}}catch(_){}}});
+  }).catch(()=>{livePret=null;$('#v-live').innerHTML='<p class="empty">Impossible d’ouvrir le live. Vérifiez votre connexion puis revenez sur l’onglet.</p>'});
+}
 
 // ---------- Ajouter à l'agenda (.ics) ----------
 document.addEventListener('click',e=>{
@@ -267,6 +303,7 @@ function fillMe(){
   $('#me').hidden=!(okp||VIS);$('#meShow').hidden=!okp;$('#meVis').hidden=okp||!VIS;
   $('#meName').textContent=p+(TL[q]?' · '+TL[q]:bu?' · Bureau':'');$('#meEdit').title=p+(TL[q]?' · '+TL[q]:'')+(bu?' · Bureau':'')+' — toucher pour modifier';
   if(!okp&&!VIS&&$('#welcome').hidden){if(p&&(q||bu))openCharte('continuer');else openWelcome(false)}
+  if(LIVE)LIVE.liste();
 }
 // La charte est acceptée en continuant (plus de case à cocher : « l'adhésion au club vaut acceptation de la charte »).
 // openCharte('continuer') : profil déjà rempli mais charte pas encore acceptée (ou nouvelle version) ;
@@ -863,10 +900,9 @@ render();route();
 // ---------- Actualisation automatique ----------
 // Présences, annonces et scores arrivent déjà en direct (Firebase). Ici : résultats FFVB, créneaux, nouvelle version, changement de jour.
 // Vérification au retour dans l'appli et toutes les 10 minutes ; on ne recharge jamais pendant que la personne s'en sert.
-const VER=+(/app\.js\?v=(\d+)/.exec((document.querySelector('script[src*="app.js"]')||{}).src)||[])[1]||0;
 const AUTO={vu:Date.now(),geste:0,retour:0,pret:''};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(_){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v);return true}catch(_){return false}}};
-const occupe=()=>!$('#welcome').hidden||!$('#v-responsable').hidden||EDIT||SCOPEN.size||PEND.size||($('#toast')||{}).className==='on'||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName);
+const occupe=()=>(LIVE&&LIVE.actif())||!$('#welcome').hidden||!$('#v-responsable').hidden||EDIT||SCOPEN.size||PEND.size||($('#toast')||{}).className==='on'||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName);
 async function chercheMaj(){
   AUTO.vu=Date.now();
   try{

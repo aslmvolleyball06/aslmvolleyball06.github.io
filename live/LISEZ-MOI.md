@@ -1,9 +1,12 @@
-# Essai de live vidéo
+# Serveur des lives
 
-Page d'essai séparée de l'appli : un téléphone filme, les autres regardent dans leur navigateur.
-Rien n'est enregistré. Cloudflare publie ce dossier sous le nom `aslm-live` à chaque envoi sur GitHub.
+Onglet « Live » de l'appli : un joueur filme avec son téléphone, les autres regardent dans l'appli.
+Rien n'est enregistré. Cloudflare installe ce dossier (programme `aslm-live`) à chaque envoi sur GitHub.
 
-- `LIVE_CODE` : code demandé pour filmer. À créer dans Cloudflare (Settings > Variables and Secrets, type Secret).
-  Ne jamais l'écrire ici. Tant qu'il n'existe pas, personne ne peut filmer.
-- Limites : 60 spectateurs par live, 15 minutes par essai.
-- Offre gratuite : si la limite du jour est dépassée, le live s'arrête, sans facture.
+- `worker.js` : une « Salle » par live (elle renvoie les images à ceux qui regardent) et un « Tableau » (liste des lives).
+- L'écran est dans `live.js`, à la racine.
+- Filmer et tenir le score : joueurs inscrits (connexion Firebase vérifiée + fiche avec pseudo et charte).
+- Couper un live : admins. La personne ne peut pas en relancer un pendant 1 heure.
+- Limites : 4 lives en même temps, 100 spectateurs par live, 3 heures, un seul live par match.
+- Offre gratuite, sans carte bancaire : si la limite du jour est dépassée, le live s'arrête, sans facture.
+- Aucun secret : `LIVE_CODE` (premier essai) ne sert plus et peut être supprimé dans Cloudflare.
