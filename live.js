@@ -93,7 +93,7 @@ V.innerHTML = `<h2>🔴 Live</h2><div id="lvListe"></div>
 </div><div id="lvDem" hidden></div><div id="lvScore" hidden></div><dialog id="lvCorr" aria-label="Corriger le score"></dialog><dialog id="lvLa" aria-label="Toujours là ?"></dialog><div id="lvEmo" hidden></div><div id="lvEcrit" hidden><div><input id="lvNom" maxlength="20" placeholder="Votre prénom" autocomplete="given-name" aria-label="Votre prénom" hidden></div><div><input id="lvMot" maxlength="100" placeholder="Écrire un message…" autocomplete="off" enterkeyhint="send" aria-label="Votre message"><button type="button" id="lvEnv">Envoyer</button></div></div><p id="lvInfo" role="status"></p><div id="lvFil"></div><button type="button" class="lvl" id="lvFerme" hidden></button><p id="lvMsg" role="status"></p><p id="lvTitre" class="src"></p><p id="lvEtat"></p>
 <button type="button" class="lvb" id="lvSon" hidden>🔊 Mettre le son</button>
 <button type="button" class="lvb" id="lvMic" hidden>🎙️ Remettre le son</button>
-<button type="button" class="lvb" id="lvPart" hidden>📲 Prévenir le groupe</button>
+<button type="button" class="lvb" id="lvPart" hidden>💬 Partager sur WhatsApp</button>
 <button type="button" class="lvb s" id="lvTenir" hidden></button>
 <button type="button" class="lvb r" id="lvCoupe" hidden>⛔ Arrêter ce live (super admin)</button>
 <button type="button" class="lvb r" id="lvStop" hidden>■ Arrêter le live</button>
@@ -118,11 +118,11 @@ function liste() {
   if (suite && Date.now() - suite.t > 600e3) suite = null;
   const relance = suite && !demarre && !V.hidden && L.find(l => l.id !== suite.salle && l.ev === suite.ev && (l.ev[0] === 'm' || l.nom === suite.nom));
   if (relance) return regarder(relance.id);
-  const h = L.map(l => `<div class="lv dir"><b class="t">🔴 ${esc(X.titre(l.ev))}</b><p>Filmé par ${esc(l.nom)}${l.nb ? ` · 👀 ${+l.nb}` : ''}${l.score ? ` · sets ${+l.score.sa}-${+l.score.sb} (${+l.score.a}-${+l.score.b})` : ''}</p><button type="button" class="lvb" data-voir="${esc(l.id)}">▶️ Regarder</button></div>`).join('')
+  const h = L.map(l => `<div class="lv dir"><b class="t">🔴 ${esc(X.titre(l.ev))}</b><p>Filmé par ${esc(l.nom)}${l.nb ? ` · 👀 ${+l.nb}` : ''}${l.score ? ` · sets ${+l.score.sa}-${+l.score.sb} (${+l.score.a}-${+l.score.b})` : ''}</p><button type="button" class="lvb" data-voir="${esc(l.id)}">▶️ Regarder</button><button type="button" class="lvb s" data-wl="${esc(l.ev)}">💬 Partager sur WhatsApp</button></div>`).join('')
     + (L.length ? '' : '<div class="lv"><b class="t">Aucun live en ce moment</b><p>Quand un joueur filme un match, il apparaît ici.</p></div>')
     + (X.inscrit() ? `<div class="lv"><b class="t">🎥 Filmer</b><label class="src" for="lvEv" style="display:block;margin-top:8px">Que filmez-vous ?</label><select id="lvEv">${choix.map(c => `<option value="${esc(c[0])}">${esc(c[1])}</option>`).join('')}</select>
 <p>Prévenez les deux équipes avant de filmer, et évitez les gros plans sur le public et les enfants. Tous ceux qui ouvrent l’appli peuvent regarder, et votre pseudo est affiché. Ils peuvent aussi écrire des messages : vous pouvez les supprimer (🗑️) ou bloquer une personne (🚫). Rien n’est enregistré. Vous choisissez qui tient le score. Seuls vous et le super admin pouvez arrêter votre live.</p>
-<p>📱 Téléphone à l’horizontale, sur un support, avec de la batterie. En 4G/5G, comptez environ 1 Go par heure.</p><button type="button" class="lvb" id="lvGo">🎥 Lancer le live</button></div>`
+<p>📱 Téléphone à l’horizontale, sur un support, avec de la batterie. En 4G/5G, comptez environ 1 Go par heure.</p><button type="button" class="lvb s" id="lvAvant">💬 Annoncer sur WhatsApp</button><button type="button" class="lvb" id="lvGo">🎥 Lancer le live</button></div>`
       : '<div class="lv"><b class="t">🎥 Filmer</b><p>Pour filmer un match, dites-nous d’abord qui vous êtes.</p><button type="button" class="lvb" id="lvQui">👤 Me présenter</button></div>');
   if (vueListe === h || demarre) return;
   const garde = $('lvEv') && $('lvEv').value;
@@ -133,7 +133,7 @@ function joue(oui, role) {
   finQuestion(); signe();
   $('lvListe').hidden = oui; $('lvJeu').hidden = !oui; $('lvEtat').textContent = $('lvTitre').textContent = '';
   for (const b of ['lvSon', 'lvMic', 'lvPart', 'lvTenir', 'lvCoupe', 'lvDem', 'lvStop', 'lvRet', 'lvScore', 'lvTab', 'lvNb', 'lvV', 'lvC', 'lvEmo', 'lvEcrit', 'lvFerme']) $(b).hidden = true;
-  if (role === 'voir') $('lvRet').hidden = false;
+  if (role === 'voir') $('lvRet').hidden = $('lvPart').hidden = false;
   mots = []; modo = role === 'film'; clos = false; voies = [0, 0]; info(''); $('lvFil').innerHTML = ''; for (const x of V.querySelectorAll('.lvMo,.lvFl')) x.remove();
   score = null; avant = []; envois = []; inverse = false; V.classList.remove('tient'); V.querySelector('h2').hidden = oui;
   if (oui) { $('lvTitre').textContent = X.titre(ev); scrollTo(0, 0); if (couche.matches) plein(true); }
@@ -747,7 +747,9 @@ V.addEventListener('click', async e => {
   if (b.dataset.oui) return envoieOrdre({ t: 'repond', uid: b.dataset.oui, ok: true });
   if (b.dataset.non) return envoieOrdre({ t: 'repond', uid: b.dataset.non, ok: false });
   if (b.id === 'lvReprend') return envoieOrdre({ t: 'repond', retire: true });
-  if (b.id === 'lvPart') return X.partage(ev, dit);
+  if (b.id === 'lvPart') { if (F && !confirm('La vidéo se met en pause pendant que vous êtes dans WhatsApp. Revenez vite : après 1 minute, le live peut s’arrêter.')) return; return X.partage(ev); }
+  if (b.id === 'lvAvant') return X.partage($('lvEv').value, true);
+  if (b.dataset.wl) return X.partage(b.dataset.wl);
   if (b.id === 'lvSon' && S) {
     const s = S; if (!s.audio) s.audio = new (window.AudioContext || window.webkitAudioContext)();
     const on = b.dataset.on !== '1';

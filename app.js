@@ -286,8 +286,15 @@ function ouvreLive(){
         return[...L.sort((a,b)=>a[2]-b[2]),['entrainement','Entraînement'],['autre','Autre (tournoi, essai…)']]},
       sup:()=>SUPER,qui:()=>quiEstLa(),inscrit:()=>!!UID&&profilOK(),pseudo:()=>clean(myRec().n||PSEUDO),jeton:()=>firebase.auth().currentUser.getIdToken(),presente:()=>openWelcome(false),
       change:majLive,actualise:()=>setTimeout(chercheLives,600),
-      partage:async(ev,dit)=>{const text=`🔴 ${titreLive(ev)} en direct dans l’appli ASLM Volley : https://aslmvolleyball06.github.io/#live`;
-        try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);dit('Message copié : collez-le dans WhatsApp.')}}catch(_){}}});
+      partage:async(ev,avant)=>{
+        const m=matchDe(ev),l=LIVES.find(x=>x.ev===ev),par=LIVE.filme()?clean(myRec().n||PSEUDO):l?clean(l.nom):'',L=[];
+        if(avant&&!l){L.push(`🔴 *LIVE ${m?(+(m.h||'').slice(0,2)>=18?'CE SOIR':'AUJOURD’HUI'):'BIENTÔT'} : ${titreLive(ev)}*`);if(m&&m.h)L.push(`🕗 Match à ${m.h.replace(':','h')}`);if(m&&m.l)L.push(`📍 ${m.l}`)}
+        else{L.push(`🔴 *EN DIRECT : ${titreLive(ev)}*`);if(par)L.push(`🎥 Filmé par ${par}`)}
+        L.push('',`👉 Regardez ici : ${location.origin}/#live`,'👀 Sans inscription : touchez « Regarder le live »');
+        const text=L.join('\n');
+        // Celui qui filme garde sa page ouverte : on passe par le menu de partage du téléphone
+        if(LIVE.filme()&&navigator.share){try{await navigator.share({text})}catch(_){}return}
+        window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')}});
   }).catch(()=>{livePret=null;$('#v-live').innerHTML='<p class="empty">Impossible d’ouvrir le live. Vérifiez votre connexion puis revenez sur l’onglet.</p>'});
 }
 
@@ -370,7 +377,9 @@ function openCharte(mode){
 }
 const accepteCharte=()=>{if(charteOK())return;CH=CHARTE_V;CHD=new Date().toISOString();ls.set('aslm-charte',CH);ls.set('aslm-charte-d',CHD)};
 document.addEventListener('click',e=>{if(e.target.closest('.chLire'))openCharte('lire')});
+const vueTxt=()=>location.hash==='#live'?'👀 Regarder le live':'Juste consulter le planning';
 function openWelcome(edit){
+  $('#meView').textContent=vueTxt();
   if(BURMODE)modeBureau(false);if(edit&&BUR)modeBureau(true);
   $('#meForm').hidden=false;$('#chStep').hidden=true;$('#welcome').classList.remove('step2');$('.wc>p').textContent='Bienvenue ! Dites-nous qui vous êtes pour répondre aux matchs, entraînements et covoiturages.';
   $('#meIn').value=clean(myRec().n||PSEUDO);
@@ -591,7 +600,7 @@ function modeBureau(on){
   BURMODE=on;$('#burBox').hidden=!on;$('#joueurBox').hidden=on;$('#eq0').hidden=!on;$('#meBur').hidden=on;
   $('#meBur').textContent='🔐 Je fais partie du bureau';$('#meHint').hidden=true;$('#dejaBox').hidden=true;
   if(on){$('#meView').textContent='← Je suis joueur, pas du bureau';$('#burNom').value=BUREAU.find(b=>norm(b)===norm(PSEUDO))||''}
-  else{$('#meView').textContent='Juste consulter le planning';const z=document.querySelector('input[name=eq][value="0"]');if(z.checked)z.checked=false}
+  else{$('#meView').textContent=vueTxt();const z=document.querySelector('input[name=eq][value="0"]');if(z.checked)z.checked=false}
 }
 $('#meBur').addEventListener('click',()=>modeBureau(true));
 $('#meForm').addEventListener('submit',async e=>{
