@@ -56,7 +56,7 @@ const STYLE = `
 #lvInfo{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--loss)}
 #lvFil{margin-top:8px;display:grid;gap:4px;font-size:15px}#lvFil p{margin:0;color:var(--ink);display:flex;gap:8px;align-items:center}#lvFil span{flex:1;min-width:0;overflow-wrap:anywhere}#lvFil small{color:var(--mut)}#lvFil button{flex:none;min-width:40px;min-height:36px;border:1px solid var(--line);border-radius:10px;background:none;font-size:16px;cursor:pointer}
 #v-live .lvl{display:block;border:0;background:none;color:var(--mut);font:600 14px Barlow,sans-serif;text-decoration:underline;min-height:40px;padding:0;cursor:pointer}
-#v-live.plein #lvEmo{position:fixed;z-index:61;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));width:min(420px,92vw);margin:0;opacity:.85}#v-live.plein.tient #lvEmo{display:none}
+#v-live.plein #lvEmo{position:fixed;z-index:61;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));width:min(420px,92vw);margin:0;opacity:.85}#v-live.plein.tient #lvEmo{bottom:var(--bas,130px);gap:2px}#v-live.plein.tient #lvEmo button{min-height:42px;background:#0006;border-color:#0000}
 #lvPlein{position:absolute;z-index:2;right:8px;bottom:8px;min-width:46px;min-height:46px;border:0;border-radius:12px;background:#000a;color:#fff;font-size:22px;cursor:pointer}
 #lvTitre{text-align:center}#lvMsg{margin:12px 0 0;font-weight:700;text-align:center;min-height:24px}#lvEtat{margin:4px 0 0;font-size:13px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
 #lvJeu{margin-top:12px}#lvScore{margin-top:10px}#v-live.tient #lvEcran:not(.plein) video,#v-live.tient #lvEcran:not(.plein) canvas{max-height:42vh}
@@ -69,11 +69,11 @@ const STYLE = `
 #lvScore .bas{display:grid;grid-template-columns:50px 50px minmax(0,1fr) 50px 50px;gap:7px;margin-top:8px}
 #lvScore .bas button{min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:800;padding:0}
 #lvScore .bas .co{grid-column:1/-1;min-height:46px}
-#lvCorr:not([open]){display:none}#lvCorr{border:0;border-radius:18px;padding:16px;width:min(400px,calc(100vw - 24px));max-height:92vh;overflow:auto;background:var(--card);color:var(--ink);box-shadow:0 12px 40px #0006;font-family:Barlow,sans-serif}#lvCorr::backdrop{background:#0009}
-#lvCorr h2{margin:0 0 10px;font-size:22px}#lvCorr p{margin:0 0 12px;font-size:16px}#lvCorr button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--ink);font:800 17px Barlow,sans-serif;cursor:pointer;touch-action:manipulation}
+#lvCorr:not([open]),#lvLa:not([open]){display:none}#lvLa .q{grid-template-columns:1fr}#lvCorr,#lvLa{border:0;border-radius:18px;padding:16px;width:min(400px,calc(100vw - 24px));max-height:92vh;overflow:auto;background:var(--card);color:var(--ink);box-shadow:0 12px 40px #0006;font-family:Barlow,sans-serif}#lvCorr::backdrop,#lvLa::backdrop{background:#0009}
+#lvCorr h2,#lvLa h2{margin:0 0 10px;font-size:22px}#lvCorr p,#lvLa p{margin:0 0 12px;font-size:16px}#lvCorr button,#lvLa button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--ink);font:800 17px Barlow,sans-serif;cursor:pointer;touch-action:manipulation}
 #lvCorr .eq{display:grid;grid-template-columns:minmax(0,1fr) 46px 62px 46px;gap:6px;align-items:center;margin-bottom:12px}#lvCorr .eq b{grid-column:1/-1;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lvCorr input{min-width:0;width:100%;box-sizing:border-box;min-height:48px;text-align:center;font:800 22px Barlow,sans-serif;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
-#lvCorr .q{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#lvCorr .ok{background:var(--yel);border-color:var(--yel);color:#0b3a8c}#lvCorr .q button{overflow-wrap:anywhere}
+#lvCorr .q,#lvLa .q{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#lvCorr .ok,#lvLa .ok{background:var(--yel);border-color:var(--yel);color:#0b3a8c}#lvCorr .q button{overflow-wrap:anywhere}
 @media(orientation:landscape) and (max-height:520px){#lvCorr.deux{width:min(680px,94vw)}#lvCorr .cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}#lvCorr .eq{margin-bottom:4px}}
 #lvScore .bas button:disabled{opacity:.4}#lvScore .bas .pret{background:var(--yel);border-color:var(--yel);color:#0b3a8c}
 #v-live.plein #lvScore{position:fixed;z-index:61;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));margin:0;display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
@@ -90,7 +90,7 @@ const V = document.querySelector('#v-live'), esc = X.esc, $ = i => document.getE
 document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
 V.innerHTML = `<h2>🔴 Live</h2><div id="lvListe"></div>
 <div id="lvJeu" hidden><div id="lvEcran"><video id="lvV" playsinline autoplay muted hidden></video><canvas id="lvC" hidden></canvas><div id="lvTab" hidden></div><div id="lvNb" hidden></div><button type="button" id="lvPlein" aria-label="Plein écran">⛶</button></div>
-</div><div id="lvDem" hidden></div><div id="lvScore" hidden></div><dialog id="lvCorr" aria-label="Corriger le score"></dialog><div id="lvEmo" hidden></div><div id="lvEcrit" hidden><div><input id="lvNom" maxlength="20" placeholder="Votre prénom" autocomplete="given-name" aria-label="Votre prénom" hidden></div><div><input id="lvMot" maxlength="100" placeholder="Écrire un message…" autocomplete="off" enterkeyhint="send" aria-label="Votre message"><button type="button" id="lvEnv">Envoyer</button></div></div><p id="lvInfo" role="status"></p><div id="lvFil"></div><button type="button" class="lvl" id="lvFerme" hidden></button><p id="lvMsg" role="status"></p><p id="lvTitre" class="src"></p><p id="lvEtat"></p>
+</div><div id="lvDem" hidden></div><div id="lvScore" hidden></div><dialog id="lvCorr" aria-label="Corriger le score"></dialog><dialog id="lvLa" aria-label="Toujours là ?"></dialog><div id="lvEmo" hidden></div><div id="lvEcrit" hidden><div><input id="lvNom" maxlength="20" placeholder="Votre prénom" autocomplete="given-name" aria-label="Votre prénom" hidden></div><div><input id="lvMot" maxlength="100" placeholder="Écrire un message…" autocomplete="off" enterkeyhint="send" aria-label="Votre message"><button type="button" id="lvEnv">Envoyer</button></div></div><p id="lvInfo" role="status"></p><div id="lvFil"></div><button type="button" class="lvl" id="lvFerme" hidden></button><p id="lvMsg" role="status"></p><p id="lvTitre" class="src"></p><p id="lvEtat"></p>
 <button type="button" class="lvb" id="lvSon" hidden>🔊 Mettre le son</button>
 <button type="button" class="lvb" id="lvMic" hidden>🎙️ Remettre le son</button>
 <button type="button" class="lvb" id="lvPart" hidden>📲 Prévenir le groupe</button>
@@ -129,6 +129,7 @@ function liste() {
   if (garde && $('lvEv') && [...$('lvEv').options].some(x => x.value === garde)) $('lvEv').value = garde;
 }
 function joue(oui, role) {
+  finQuestion(); signe();
   $('lvListe').hidden = oui; $('lvJeu').hidden = !oui; $('lvEtat').textContent = $('lvTitre').textContent = '';
   for (const b of ['lvSon', 'lvMic', 'lvPart', 'lvTenir', 'lvCoupe', 'lvDem', 'lvStop', 'lvRet', 'lvScore', 'lvTab', 'lvNb', 'lvV', 'lvC', 'lvEmo', 'lvEcrit', 'lvFerme']) $(b).hidden = true;
   if (role === 'voir') $('lvRet').hidden = false;
@@ -155,11 +156,18 @@ function montreMots() {
   $('lvFil').innerHTML = (clos ? '<p><small>💬 Les messages sont fermés sur ce live.</small></p>' : '') + mots.slice(-6).reverse().map(x => `<p><span><b>${esc(x.n)}</b>${x.inv ? ' <small>(invité)</small>' : ''} : ${esc(x.m)}</span>${modo ? `<button type="button" data-cache="${+x.id}" aria-label="Supprimer ce message">🗑️</button><button type="button" data-bloque="${+x.id}" aria-label="Bloquer cette personne">🚫</button>` : ''}</p>`).join('');
 }
 // Le message traverse la vidéo, sur la première ligne libre
+// Plein écran : hauteur prise en bas par le score, pour que messages et emojis passent toujours au-dessus
+function bas() {
+  const z = $('lvEcran'); if (!z.classList.contains('plein')) return 0;
+  const p = tient() ? Math.max(8, z.clientHeight - $('lvScore').getBoundingClientRect().top + 6) : 8;
+  V.style.setProperty('--bas', p + 'px'); return p;
+}
+addEventListener('resize', () => requestAnimationFrame(bas));
 function defile(x) {
   const z = $('lvEcran'), W = z.clientWidth, t = performance.now(), d = document.createElement('div');
   if (!W || document.hidden) return;
   const b = document.createElement('b'); b.textContent = x.n + (x.inv ? ' (invité)' : ''); d.append(b, ' ' + x.m); d.className = 'lvMo'; d.dataset.id = x.id;
-  const l = voies[0] <= voies[1] ? 0 : 1, pl = z.classList.contains('plein'), base = !pl ? 8 : tient() ? z.clientHeight - $('lvScore').getBoundingClientRect().top + 8 : 64;
+  const l = voies[0] <= voies[1] ? 0 : 1, p = bas(), base = p ? p + 54 : 8;
   d.style.bottom = base + l * 36 + 'px';
   if (calme.matches) { d.classList.add('fixe'); z.append(d); voies[l] = t + 5000; setTimeout(() => d.remove(), 5000); return; }
   const debut = Math.max(0, voies[l] - t); if (debut > 9000) return;   // trop de messages : il reste lisible sous la vidéo
@@ -170,8 +178,9 @@ function defile(x) {
 }
 function monte(i) {
   const z = $('lvEcran'); if (document.hidden || z.querySelectorAll('.lvFl').length > 30) return;
-  const d = document.createElement('div'); d.className = 'lvFl'; d.textContent = EMOJIS[i]; d.style.right = 12 + Math.random() * Math.min(160, z.clientWidth * 0.35) + 'px'; z.append(d);
-  const h = Math.min(z.clientHeight * 0.75, 320), x = Math.random() * 40 - 20;
+  const d = document.createElement('div'); d.className = 'lvFl'; d.textContent = EMOJIS[i]; d.style.right = 12 + Math.random() * Math.min(160, z.clientWidth * 0.35) + 'px';
+  const p = bas(), base = p ? p + 48 : 0; d.style.bottom = base + 'px'; z.append(d);
+  const h = Math.min((z.clientHeight - base) * 0.8, 320), x = Math.random() * 40 - 20;
   d.animate(calme.matches ? [{ opacity: 1, transform: 'translateY(-60px)' }, { opacity: 0, transform: 'translateY(-60px)' }]
     : [{ transform: 'translate(0,0) scale(.5)', opacity: 0 }, { transform: `translate(${x}px,-${h * 0.25}px) scale(1.15)`, opacity: 1, offset: 0.2 }, { transform: `translate(${-x}px,-${h}px) scale(1)`, opacity: 0 }], { duration: 2400, easing: 'ease-out' }).onfinish = () => d.remove();
 }
@@ -223,6 +232,7 @@ function dessineScore() {
   set.disabled = v.sa > 2 || v.sb > 2;
   set.classList.toggle('pret', !set.disabled && Math.max(v.a, v.b) >= but && Math.abs(v.a - v.b) > 1);
   z.querySelector('[data-pt=annule]').disabled = !avant.length;
+  bas();
 }
 // Tenir le score quand on regarde : il faut l'accord de la personne qui filme
 function boutonScore(tenu, attente) {
@@ -273,7 +283,7 @@ function point(k, x) {
     avant.push(vieux); if (avant.length > 30) avant.shift();
   }
   if (navigator.vibrate) navigator.vibrate(25);
-  score = n; dessineScore();
+  score = n; signe(); dessineScore();
   const w = (F || S || {}).ws;
   if (w && w.readyState === 1) { w.send(JSON.stringify({ t: 'score', s: n })); envois.push([n.a, n.b, n.sa, n.sb].join()); envoiLe = Date.now(); }
 }
@@ -282,11 +292,13 @@ function point(k, x) {
 function scoreRecu(s) {
   if (Date.now() - envoiLe > 3000) envois = [];
   if (envois.length) { if (s && envois[0] === [s.a, s.b, s.sa, s.sb].join()) envois.shift(); return; }
+  if (F) signe();
   score = s; dessineScore();
 }
 function plein(o) {
   const z = $('lvEcran'); if (z.classList.contains('plein') === o) return;
   z.classList.toggle('plein', o); V.classList.toggle('plein', o); document.documentElement.style.overflow = o ? 'hidden' : '';
+  bas(); requestAnimationFrame(bas);
   $('lvPlein').textContent = o ? '✕' : '⛶'; $('lvPlein').setAttribute('aria-label', o ? 'Quitter le plein écran' : 'Plein écran');
   if (o && V.requestFullscreen) V.requestFullscreen().catch(() => {});
   if (!o && document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -296,7 +308,43 @@ const couche = matchMedia('(orientation:landscape) and (max-height:520px)');
 couche.addEventListener('change', () => { if ((F || S) && !/^INPUT$/.test(document.activeElement.tagName)) plein(couche.matches); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) plein(false); });
 
+// ---------- Toujours là ? ----------
+// Celui qui filme : seulement si le live a l'air oublié (ni point, ni toucher, ni spectateur). Celui qui regarde : s'il n'a rien touché.
+const LA = window.LA_LIVE || { film: 20 * 60e3, ferme: 5 * 60e3, voir: 90 * 60e3, coupe: 2 * 60e3 };
+let actif = 0, demande = 0;       // dernière activité, heure de la question (0 : pas posée)
+const signe = () => { actif = Date.now(); };
+for (const x of ['pointerdown', 'keydown']) document.addEventListener(x, signe, { capture: true, passive: true });
+function finQuestion() { demande = 0; if ($('lvLa').open) $('lvLa').close(); }
+function question(titre, texte, oui, non) {
+  demande = Date.now(); if ($('lvCorr').open) $('lvCorr').close();
+  $('lvLa').innerHTML = `<h2>${titre}</h2><p>${texte}</p><div class="q"><button type="button" class="ok" data-la="oui">${oui}</button><button type="button" data-la="non">${non}</button></div>`;
+  if (!$('lvLa').open) $('lvLa').showModal();
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+}
+function toujoursLa() {
+  const t = Date.now();
+  if (F) {
+    if (F.nb > 0) actif = t;
+    if (demande && actif > demande) return finQuestion();          // un point ou un spectateur : le live n'est pas oublié
+    if (demande) { if (t - demande > LA.ferme) arrete('Live fermé : il n’y avait ni spectateur ni réponse. Vous pouvez le relancer.'); }
+    else if (t - actif > LA.film) question('🎥 Vous filmez toujours ?', `Personne ne regarde et le score ne bouge pas. Sans réponse, le live se ferme dans ${Math.round(LA.ferme / 60e3)} minutes.`, 'Oui, je continue', '■ Arrêter le live');
+  } else if (S && !S.pause) {
+    if (demande && actif > demande) return finQuestion();
+    if (demande) { if (t - demande > LA.coupe) { S.pause = true; S.ws.close(); question('⏸ Vidéo en pause', 'Elle est arrêtée pour économiser votre forfait.', '▶️ Reprendre', 'Quitter le live'); } }
+    else if (t - actif > LA.voir) question('👀 Vous regardez toujours ?', `Sans réponse, la vidéo se met en pause dans ${Math.round(LA.coupe / 60e3)} minutes pour économiser votre forfait.`, 'Oui, je regarde', 'Quitter le live');
+  }
+}
+function reprendVue() { S.pause = false; S.recu = performance.now(); dit('Connexion au live…'); ecoute(); }
+$('lvLa').addEventListener('cancel', e => e.preventDefault());
+$('lvLa').addEventListener('click', e => {
+  const b = e.target.closest('[data-la]'); if (!b) return;
+  finQuestion(); signe();
+  if (b.dataset.la === 'non') { if (F) arrete('Live arrêté. Merci d’avoir filmé !'); else quitte(''); }
+  else if (S && S.pause) reprendVue();
+});
+
 // ---------- Filmer ----------
+const PAUSE = window.PAUSE_LIVE || 60e3;   // spectateur en arrière-plan
 const DEBIT = 2200000;             // environ 1 Go par heure
 const mauvais = new Set();         // formats refusés par ce téléphone en cours de route
 async function choisitCodec(l, h) {
@@ -336,7 +384,7 @@ async function image() {
   if (!enReglage && v.videoWidth && ((v.videoWidth & ~1) !== F.conf.width || (v.videoHeight & ~1) !== F.conf.height)) { enReglage = true; try { await regle(); } catch (e) { arrete(e.message); } finally { enReglage = false; } }
   if (!F) return;
   if (F.ws && F.ws.bufferedAmount > 400000) { F.repart = true; F.lent++; }
-  else if (!enReglage && F.pret && F.enc.state === 'configured' && F.enc.encodeQueueSize < 3 && t >= F.der) {
+  else if (!enReglage && F.pret && !document.hidden && F.enc.state === 'configured' && F.enc.encodeQueueSize < 3 && t >= F.der) {
     const cle = F.repart || t - F.derCle > 3000;
     try {
       // On passe par un dessin : il est toujours droit, alors que l'image brute de la caméra peut être couchée
@@ -367,7 +415,8 @@ async function micro(f, flux) {
   if (F !== f || f.tour !== tour) return false;
   if (f.noeud) { f.noeud.port.onmessage = null; f.noeud.disconnect(); }
   const n = f.noeud = new AudioWorkletNode(a, 'm');
-  n.port.onmessage = e => { if (F === f && f.pret) ecris(SON, performance.now() - 1000 * e.data.length / HZ, serre(e.data)); };
+  // Appli en arrière-plan : on n'envoie plus rien, surtout pas le son
+  n.port.onmessage = e => { if (F === f && f.pret && !document.hidden) ecris(SON, performance.now() - 1000 * e.data.length / HZ, serre(e.data)); };
   const muet = a.createGain(); muet.gain.value = 0;
   a.createMediaStreamSource(flux).connect(n); n.connect(muet); muet.connect(a.destination);
   return true;
@@ -514,6 +563,7 @@ async function filmer(quoi) {
     let o = 0;
     f.mesure = setInterval(() => {
       if (F !== f) return;
+      toujoursLa(); if (F !== f) return;
       $('lvEtat').textContent = f.conf.width + ' × ' + f.conf.height + ' · ' + Math.round(f.images / 2) + ' images/s · ' + virgule((f.octets - o) * 8 / 2e6) + ' Mb/s · ' + Math.round(f.octets / 1e6) + ' Mo';
       const d = f.debit;
       f.debit = f.lent ? Math.max(250000, d * 0.7) : Math.min(DEBIT, d * 1.05);
@@ -622,10 +672,10 @@ function ecoute() {
     if (m.t === 'non') quitte(m.m);
   };
   ws.onclose = async () => {
-    if (S !== s || s.ws !== ws) return;
+    if (S !== s || s.ws !== ws || s.pause) return;
     dit('⚠️ Réseau coupé, on réessaie…');
     await attend(Math.min(5000, 700 * ++s.essais));
-    if (S === s && s.ws === ws) ecoute();
+    if (S === s && s.ws === ws && !s.pause) ecoute();
   };
 }
 // Live relancé par la même personne : on passe sur le nouveau sans rien toucher, son compris
@@ -642,17 +692,30 @@ function regarder(id, connu) {
   ev = l.ev;
   S = { salle: id, nom: l.nom, file: [], images: [], ecart: null, min: 1e9, suite: 0, octets: 0, vues: 0, essais: 0, codec: '', dec: null, derniere: 0, recu: performance.now() };
   joue(true, 'voir'); $('lvSon').hidden = false; dit('Connexion au live…');
+  if (canal) canal.postMessage('voir');
   ecoute(); tourne(); eveil();
   let n = 0;
   S.mesure = setInterval(() => {
     if (!S) return;
+    toujoursLa(); if (!S) return;
+    if (S.pause) return dit('⏸ En pause');
     if (!$('lvC').hidden) $('lvEtat').textContent = Math.round(S.octets / 1e6) + ' Mo utilisés';
     if (S.live) dit(performance.now() - S.derniere > 4000 && S.derniere ? '⏸ L’image est en pause, ça va reprendre.' : '🔴 En direct');
-    if (S.live && performance.now() - S.recu > 8000) { S.recu = performance.now(); const w = S.ws; ecoute(); w.close(); }
+    if (S.live && !S.pause && performance.now() - S.recu > 8000) { S.recu = performance.now(); const w = S.ws; ecoute(); w.close(); }
     // Trop de réserve : on se rapproche du direct
     if (++n % 10 === 0 || (S.min < 1e9 && S.min > 4000)) { if (S.min < 1e9 && S.min > 1500) { S.ecart -= S.min - MARGE; S.suite = 0; } S.min = 1e9; }
   }, 2000);
 }
+// Une seule fenêtre à la fois regarde le live sur un même téléphone : la dernière ouverte
+let canal = null; try { canal = new BroadcastChannel('aslm-live'); canal.onmessage = () => { if (S) { suite = null; quitte('Le live est ouvert dans une autre fenêtre de ce téléphone.'); } }; } catch (e) {}
+// Appli laissée en arrière-plan pendant qu'on regarde : on coupe après 1 minute (la 4G continuerait), on reprend au retour
+let absent = null;
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(absent);
+  if (!S) return;
+  if (document.hidden) absent = setTimeout(() => { if (S && document.hidden) { S.pause = true; S.ws.close(); } }, PAUSE);
+  else if (S.pause) { finQuestion(); signe(); reprendVue(); }
+});
 function quitte(t) {
   const s = S; S = null;
   if (!s) return;

@@ -11,7 +11,8 @@ const CLES = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@sys
 const MAX_LIVES = 4;                 // en même temps
 const MAX_SPECTATEURS = 100;         // par live
 const DUREE = 3 * 3600e3;            // un live s'arrête au bout de 3 heures
-const ABSENCE = 3 * 60e3;            // filmeur disparu : le live se ferme après 3 minutes
+const SILENCE = 120e3;               // toujours connecté mais plus aucune image (appli en arrière-plan) : le live se ferme
+const ABSENCE = 60e3;                // sans nouvelles de la personne qui filme (appli fermée d'un coup, réseau coupé) : le live se ferme
 const PRESENCE = 100e3;              // appli ouverte : nouvelles toutes les 60 secondes au plus
 const REFUS = 60e3;                  // demande de score refusée : nouvelle demande possible après 1 minute
 
@@ -111,8 +112,12 @@ export class Tableau {
 
 // ---------- Une salle = un live ----------
 export class Salle {
-  constructor(etat, env) { this.etat = etat; this.env = env; this.groupe = []; this.vus = new Map(); this.heure = 0; this.signe = 0; this.info = null; this.mots = []; this.bloques = new Set(); this.rythme = new WeakMap(); this.num = 0; this.ferme = false; this.demandes = new Map(); this.refus = new Map(); }
-  async lisInfo() { return this.info || (this.info = (await this.etat.storage.get('salle')) || null); }
+  constructor(etat, env) { this.etat = etat; this.env = env; this.groupe = []; this.vus = new Map(); this.heure = 0; this.signe = 0; this.garde = 0; this.info = null; this.mots = []; this.bloques = new Set(); this.rythme = new WeakMap(); this.num = 0; this.ferme = false; this.demandes = new Map(); this.refus = new Map(); }
+  async lisInfo() {
+    if (!this.info) { this.info = (await this.etat.storage.get('salle')) || null; if (this.info) { this.ferme = !!this.info.ferme; this.bloques = new Set(this.info.bloques || []); } }
+    return this.info;
+  }
+  async gardeRegles() { const i = await this.lisInfo(); if (i && !i.fini) await this.gardeInfo({ ...i, ferme: this.ferme, bloques: [...this.bloques].slice(-200) }); }
   async gardeInfo(i) { this.info = i; await this.etat.storage.put('salle', i); }
   async fetch(req) {
     const url = new URL(req.url);
@@ -146,12 +151,13 @@ export class Salle {
     this.rythme.set(ws, r);
     if (o.t === 'cache' || o.t === 'bloque' || o.t === 'ferme') {
       if (!modo) return;
-      if (o.t === 'ferme') { this.ferme = !!o.v; return this.partout({ t: 'ferme', v: this.ferme }); }
+      if (o.t === 'ferme') { this.ferme = !!o.v; this.partout({ t: 'ferme', v: this.ferme }); return this.gardeRegles(); }
       const x = this.mots.find(e => e.id === o.id); if (!x) return;
       const ids = o.t === 'bloque' ? this.mots.filter(e => e.qui === x.qui).map(e => e.id) : [x.id];
       if (o.t === 'bloque') this.bloques.add(x.qui);
       this.mots = this.mots.filter(e => !ids.includes(e.id));
-      return this.partout({ t: 'cache', ids });
+      this.partout({ t: 'cache', ids });
+      return o.t === 'bloque' ? this.gardeRegles() : undefined;
     }
     const qui = droit.uid || (/^[0-9a-f]{16}$/.test(o.i) ? 'i' + o.i : '');
     if (!qui || (this.ferme && !modo)) return;
@@ -214,6 +220,7 @@ export class Salle {
       if (v.saute) v.sonde = this.heure;
       try { w.send(m); } catch (e) {}
     }
+    if (Date.now() - this.garde > 30e3) { this.garde = Date.now(); await this.etat.storage.setAlarm(Date.now() + SILENCE); }
     if (Date.now() - this.signe > 30e3) await this.signale();
   }
   async ordreFilm(ws, o) {
@@ -234,7 +241,7 @@ export class Salle {
     const { non, remplace } = await tableau(this.env, 'ouvre', { ...neuf, cle: undefined, nb: this.voir().length });
     if (non) throw panne(non);
     if (!i) await this.gardeInfo(neuf);
-    await this.etat.storage.deleteAlarm();
+    this.garde = Date.now(); await this.etat.storage.setAlarm(Date.now() + SILENCE);
     for (const w of this.etat.getWebSockets('film')) if (w !== ws && w.readyState < 2) { w.serializeAttachment(null); try { w.close(1000); } catch (e) {} }
     ws.serializeAttachment({ ok: 1, debut: neuf.debut, nom, uid });
     this.groupe = []; this.signe = Date.now();
@@ -304,7 +311,7 @@ export class Salle {
     this.groupe = [];
     for (const w of this.etat.getWebSockets()) if (w.readyState < 2) { this.dit(w, { t: 'fin', m: motif, vers }); try { w.close(1000); } catch (e) {} }
   }
-  async alarm() { if (!this.film()) await this.finit('Le live est terminé.'); }
+  async alarm() { await this.finit(this.film() ? '📴 Plus d’image depuis 2 minutes : le live est fermé.' : '📴 La personne qui filme a quitté le live.'); }
   async webSocketClose(ws) {
     const role = this.etat.getTags(ws)[0], droit = ws.deserializeAttachment();
     try { ws.close(1000); } catch (e) {}
