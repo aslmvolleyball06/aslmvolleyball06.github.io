@@ -10,6 +10,7 @@ const MAX_LIVES = 4;                 // en même temps
 const MAX_SPECTATEURS = 100;         // par live
 const DUREE = 3 * 3600e3;            // un live s'arrête au bout de 3 heures
 const ABSENCE = 3 * 60e3;            // filmeur disparu : le live se ferme après 3 minutes
+const PRESENCE = 100e3;              // appli ouverte : nouvelles toutes les 60 secondes au plus
 const PAUSE = 3600e3;                // live coupé par un admin : pas de nouveau live pendant 1 heure
 
 const panne = t => Object.assign(Error(t), { clair: true });
@@ -64,8 +65,17 @@ export class Tableau {
     for (const [i, l] of Object.entries(x.lives)) if (t - l.vu > 2 * 60e3) delete x.lives[i];
     for (const [u, f] of Object.entries(x.pauses)) if (f < t) delete x.pauses[u];
     const chemin = new URL(req.url).pathname, rep = o => new Response(JSON.stringify(o));
-    if (req.method !== 'POST') return rep(Object.entries(x.lives).map(([id, l]) => ({ id, ev: l.ev, nom: l.nom, nb: l.nb, score: l.score, debut: l.debut })).sort((a, b) => a.debut - b.debut));
+    const enCours = () => Object.entries(x.lives).map(([id, l]) => ({ id, ev: l.ev, nom: l.nom, nb: l.nb, score: l.score, debut: l.debut })).sort((a, b) => a.debut - b.debut);
+    if (req.method !== 'POST') return rep(enCours());
     const b = await req.json();
+    // Nombre d'applis ouvertes : un numéro au hasard par ouverture, oublié au bout de 100 secondes sans nouvelles
+    if (chemin === '/etat' || chemin === '/parti') {
+      const en = (await this.etat.storage.get('en')) || {};
+      for (const [i, vu] of Object.entries(en)) if (t - vu > PRESENCE) delete en[i];
+      if (chemin === '/parti') delete en[b.i]; else if (en[b.i] || Object.keys(en).length < 1000) en[b.i] = t;
+      await this.etat.storage.put('en', en);
+      return rep({ lives: enCours(), enligne: Object.keys(en).length });
+    }
     let non = '';
     if (chemin === '/ouvre') {
       const autres = Object.entries(x.lives).filter(([i]) => i !== b.id).map(e => e[1]);
@@ -108,7 +118,7 @@ export class Salle {
   film() { return this.etat.getWebSockets('film').find(w => w.readyState < 2 && (w.deserializeAttachment() || {}).ok); }
   dit(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   tous(o) { for (const w of this.voir()) this.dit(w, o); }
-  compte() { const f = this.film(); if (f) this.dit(f, { t: 'nb', n: this.voir().length }); }
+  compte() { const f = this.film(), m = { t: 'nb', n: this.voir().length }; if (f) this.dit(f, m); this.tous(m); }
   async signale() {
     const i = this.info;
     this.signe = Date.now();
@@ -223,6 +233,9 @@ export class Salle {
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
+    const i = u.searchParams.get('i') || '';
+    if ((u.pathname === '/etat' || (u.pathname === '/parti' && req.method === 'POST')) && /^[0-9a-f]{16}$/.test(i))
+      return new Response(JSON.stringify(await tableau(env, u.pathname.slice(1), { i })), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': APPLI } });
     if (u.pathname === '/lives') return new Response(JSON.stringify(await tableau(env, '')), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': APPLI } });
     if (u.pathname === '/salle') {
       const r = u.searchParams.get('r') || '';

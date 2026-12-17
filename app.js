@@ -137,15 +137,15 @@ const renderNext=()=>{
   const n=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&!m.r&&m.d>=TODAY).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))[0];
   if(!n){$('#next').innerHTML='';return}
   if(team===4){$('#next').innerHTML='';return}
-  $('#next').innerHTML=`<div class="next"><p class="lab">Prochain match${team?'':' du club'} · ASLM ${n.e}</p><p class="when">${fLong.format(pd(n.d))} · ${esc(n.h)}</p>
-  <div class="vs"><b>${esc(n.a)}</b><em>VS</em><b>${esc(n.b)}</b></div><p class="where">${n.l?'📍 '+esc(n.l)+' · ':''}${home(n)?'À domicile':'À l’extérieur'}</p></div>`;
+  $('#next').innerHTML=`<a class="next" href="#matchs"><p class="lab">Prochain match${team?'':' du club'} · ASLM ${n.e}<span>Voir ›</span></p><p class="when">${fLong.format(pd(n.d))} · ${esc(n.h)}</p>
+  <div class="vs"><b>${esc(n.a)}</b><em>VS</em><b>${esc(n.b)}</b></div><p class="where">${n.l?'📍 '+esc(n.l)+' · ':''}${home(n)?'À domicile':'À l’extérieur'}</p></a>`;
 };
 const renderAgenda=()=>{
   $('#editBar').hidden=!(ADMIN&&EDIT);
   const ev=events(),up=ev.filter(e=>e.d>=TODAY),past=ev.filter(e=>e.d<TODAY).reverse();
   $('#agendaList').innerHTML=up.length?dayList(up,1):'<p class="empty">Rien de prévu pour l’instant.</p>';
   $('#pastList').innerHTML=dayList(past);
-  renderNext();fillPres();
+  renderNext();renderMatchs();fillPres();
 };
 const renderRes=()=>{
   const r=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&(m.r||(SC[mid(m)]&&okScore(SC[mid(m)].r)))).sort((a,b)=>b.d.localeCompare(a.d));
@@ -186,8 +186,9 @@ function renderStats(){
 // Onglet « Matchs » : uniquement les matchs (« Tous » : les trois équipes ; sinon ceux de l'équipe choisie en haut)
 const renderMatchs=()=>{
   const L=M.filter(m=>!m.x&&mine(m)&&!dup(m)).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
-  const carte=m=>{const o=derby(m)&&!team?'':out(m);return `<div class="it" style="--c:${col(m.e)}"><div class="k"><strong>${derby(m)&&!team?'Derby du club':'ASLM '+m.e}</strong><span>${derby(m)?(team?'Derby du club · ':''):home(m)?'Domicile · ':'Extérieur · '}${m.test?'<b class="ko">MATCH DE TEST</b>':`J${m.j}`}</span></div>
-  <div class="t">${m.r?'':`<span class="h">${esc(m.h)}</span>`}${esc(m.a)} – ${esc(m.b)}${m.r?`<span class="badge" style="--rc:var(--${o==='W'?'win':o==='L'?'loss':'mut'})">${o==='W'?'Gagné ':o==='L'?'Perdu ':''}${esc(m.r)}</span>`:''}</div>${m.l&&!m.r?`<div class="k">📍 ${esc(m.l)}</div>`:''}</div>`};
+  // À venir : la même carte que dans l'agenda (présences, covoiturage, apéro, pronos…)
+  const carte=m=>{if(!m.r&&m.d>=TODAY)return mCard(m,1);const o=derby(m)&&!team?'':out(m);return `<div class="it" style="--c:${col(m.e)}"><div class="k"><strong>${derby(m)&&!team?'Derby du club':'ASLM '+m.e}</strong><span>${derby(m)?(team?'Derby du club · ':''):home(m)?'Domicile · ':'Extérieur · '}${m.test?'<b class="ko">MATCH DE TEST</b>':`J${m.j}`}</span></div>
+  <div class="t">${m.r?'':`<span class="h">${esc(m.h)}</span>`}${esc(m.a)} – ${esc(m.b)}${m.r?`<span class="badge" style="--rc:var(--${o==='W'?'win':o==='L'?'loss':'mut'})">${o==='W'?'Gagné ':o==='L'?'Perdu ':''}${esc(m.r)}</span>`:''}</div>${m.l&&!m.r?`<div class="k">📍 ${esc(m.l)}</div>`:''}${clubBlock(m)}</div>`};
   const liste=l=>{let h='',mo='';for(let i=0;i<l.length;){const d=l[i].d,dt=pd(d),t=fMon.format(dt);if(t!==mo){h+=`<h2 class="month">${t}</h2>`;mo=t}
     const its=[];while(i<l.length&&l[i].d===d)its.push(carte(l[i++]));
     h+=`<div class="day${d===TODAY?' today':''}"><div class="dn"><b>${dt.getDate()}</b><small>${fWd.format(dt).replace('.','')}</small></div><div class="items">${its.join('')}</div></div>`}return h};
@@ -198,10 +199,10 @@ const renderMatchs=()=>{
 };
 const VER=+(/app\.js\?v=(\d+)/.exec((document.querySelector('script[src*="app.js"]')||{}).src)||[])[1]||0;
 const VIEWS=['agenda','matchs','resultats','classements','presences','live','responsable'];
-let LIVE=null,LIVES=[];   // onglet Live (live.js) et lives en cours
+let LIVE=null,LIVES=[],ENLIGNE=0;   // onglet Live (live.js), lives en cours, applis ouvertes
 const render=()=>{
   for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',+b.dataset.t===team);
-  renderAgenda();renderMatchs();renderRes();renderTables();renderStats();renderAnnonce();
+  renderAgenda();renderRes();renderTables();renderStats();renderAnnonce();
 };
 const route=()=>{
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'agenda';
@@ -222,15 +223,21 @@ function majLive(){
   $('#livePt').hidden=!l;b.hidden=!l||!$('#v-live').hidden;
   if(l)b.innerHTML=`<b>🔴 En direct · ${esc(LIVES.length>1?LIVES.length+' lives en cours':titreLive(l.ev))}</b><span>Regarder</span>`;
 }
+// Compteur des admins, sous le cadenas. Numéro au hasard à chaque ouverture : il ne dit pas qui est là.
+const MOI=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
+function majEnLigne(){
+  const b=$('#enligne'),n=LIVES.reduce((s,l)=>s+(+l.nb||0),0);b.hidden=!(ADMIN||SUPER)||!ENLIGNE;if(b.hidden)return;
+  b.innerHTML=`<span title="Applis ouvertes en ce moment">🟢 ${+ENLIGNE}<i> en ligne</i></span>${LIVES.length?`<span title="Personnes qui regardent le live">👀 ${n}<i> sur le live</i></span>`:''}`;
+}
 async function chercheLives(){
   chercheLives.t=Date.now();
-  try{const r=await fetch(LIVE_URL+'/lives',{cache:'no-store'});if(!r.ok)throw 0;const L=await r.json();LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
-  catch(_){LIVES=[]}
-  majLive();if(LIVE)LIVE.liste();
+  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI,{cache:'no-store'});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;ENLIGNE=+x.enligne||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
+  catch(_){LIVES=[];ENLIGNE=0}
+  majLive();majEnLigne();if(LIVE)LIVE.liste();
 }
 chercheLives.t=0;setTimeout(chercheLives,1200);
-setInterval(()=>{if(document.hidden||(LIVE&&LIVE.actif()))return;if(Date.now()-chercheLives.t>=($('#v-live').hidden?6e4:15e3))chercheLives()},5e3);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!(LIVE&&LIVE.actif())&&Date.now()-chercheLives.t>1e4)chercheLives()});
+setInterval(()=>{if(document.hidden)return;const d=!$('#v-live').hidden&&!(LIVE&&LIVE.actif())?15e3:ADMIN?2e4:6e4;if(Date.now()-chercheLives.t>=d)chercheLives()},5e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chercheLives();else if(navigator.sendBeacon)navigator.sendBeacon(LIVE_URL+'/parti?i='+MOI)});
 let livePret=null;
 function ouvreLive(){
   chercheLives();if(LIVE)return;
@@ -304,6 +311,7 @@ function fillMe(){
   $('#meName').textContent=p+(TL[q]?' · '+TL[q]:bu?' · Bureau':'');$('#meEdit').title=p+(TL[q]?' · '+TL[q]:'')+(bu?' · Bureau':'')+' — toucher pour modifier';
   if(!okp&&!VIS&&$('#welcome').hidden){if(p&&(q||bu))openCharte('continuer');else openWelcome(false)}
   if(LIVE)LIVE.liste();
+  majEnLigne();
 }
 // La charte est acceptée en continuant (plus de case à cocher : « l'adhésion au club vaut acceptation de la charte »).
 // openCharte('continuer') : profil déjà rempli mais charte pas encore acceptée (ou nouvelle version) ;
@@ -397,11 +405,10 @@ function fillTaches(ok){
   const my=myRec();
   const E=EVT();
   for(const el of document.querySelectorAll('.tch')){
-    const ev=el.dataset.tch,can=ok&&peut(ev,E),mine=apParse((my.c||{})[TK(ev)]),Q=apQui(ev),n=Object.values(Q).reduce((s,l)=>s+l.length,0);
-    const btns=can?`<p class="cq">Qu’est-ce que vous apportez ? <small>(plusieurs choix possibles)</small></p><div class="apc">${APERO.map(([c,e,t])=>`<button type="button" data-ap="${c}" aria-pressed="${mine.codes.includes(c)}">${e} ${t}</button>`).join('')}</div>${mine.codes.includes('O')?`<div class="apo"><input data-apt maxlength="30" placeholder="Précisez (ex. chips maison)" value="${esc(mine.autre)}"><button type="button" data-aps>OK</button></div>`:''}`:ok?`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`:'<p class="lock">👤 Présentez-vous en haut à droite pour participer.</p>';
-    const rec=APERO.filter(([c])=>Q[c].length).map(([c,e,t])=>`<li>${e} <b>${t}</b> <small>${Q[c].length}</small> : ${c==='O'?Q[c].map(u=>{const a=apParse(PRES[u].c[TK(ev)]).autre;return who(u)+(a?` <small>(${esc(a)})</small>`:'')}).join(', '):nm(Q[c])}</li>`).join('');
-    const manque=APERO.filter(([c])=>c!=='O'&&!Q[c].length).map(a=>a[2]);
-    el.innerHTML=`<p class="cl">🥂 On prépare l’apéro</p>${btns}${rec?`<ul class="tks">${rec}</ul>`:'<p class="prw">Personne n’a encore rien proposé.</p>'}${n&&manque.length?`<p class="prw"><span class="ko">Personne pour</span> : ${esc(manque.join(', '))}</p>`:''}`;
+    const ev=el.dataset.tch,can=ok&&peut(ev,E),mine=apParse((my.c||{})[TK(ev)]),Q=apQui(ev);
+    const btns=can?`<div class="apc">${APERO.map(([c,e,t])=>`<button type="button" data-ap="${c}" aria-pressed="${mine.codes.includes(c)}">${e} ${t}${Q[c].length?` <b>${Q[c].length}</b>`:''}</button>`).join('')}</div>${mine.codes.includes('O')?`<div class="apo"><input data-apt maxlength="30" placeholder="Précisez (ex. chips maison)" value="${esc(mine.autre)}"><button type="button" data-aps>OK</button></div>`:''}`:ok?`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`:'<p class="lock">👤 Présentez-vous en haut à droite pour participer.</p>';
+    const rec=APERO.filter(([c])=>Q[c].length).map(([c,e,t])=>`<li>${e} <b>${t}</b> : ${c==='O'?Q[c].map(u=>{const a=apParse(PRES[u].c[TK(ev)]).autre;return who(u)+(a?` <small>(${esc(a)})</small>`:'')}).join(', '):nm(Q[c])}</li>`).join('');
+    el.innerHTML=`<p class="cl">🥂 On prépare l’apéro${can?' <small>· vous apportez ?</small>':''}</p>${btns}${rec?`<ul class="tks">${rec}</ul>`:''}`;
   }
 }
 const apSave=(ev,o)=>{const cur=myRec(),c={...(cur.c||{})},k=TK(ev),v=apStr(o);if(v)c[k]=v;else delete c[k];PRES[UID]={...cur,n:cur.n||PSEUDO,c};push()};
