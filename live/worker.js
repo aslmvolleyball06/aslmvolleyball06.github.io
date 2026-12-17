@@ -14,6 +14,7 @@ const DUREE = 3 * 3600e3;            // un live s'arrête au bout de 3 heures
 const SILENCE = 120e3;               // toujours connecté mais plus aucune image (appli en arrière-plan) : le live se ferme
 const ABSENCE = 60e3;                // sans nouvelles de la personne qui filme (appli fermée d'un coup, réseau coupé) : le live se ferme
 const PRESENCE = 100e3;              // appli ouverte : nouvelles toutes les 60 secondes au plus
+const JOURS = 60, NB_STATS = 60;      // statistiques gardées : 60 jours de connexions, 60 derniers lives (chiffres seulement)
 const REFUS = 60e3;                  // demande de score refusée : nouvelle demande possible après 1 minute
 
 const EMOJIS = 8;                    // nombre d'emojis proposés dans live.js
@@ -75,6 +76,11 @@ export class Tableau {
     const enCours = () => Object.entries(x.lives).map(([id, l]) => ({ id, ev: l.ev, nom: l.nom, nb: l.nb, score: l.score, debut: l.debut })).sort((a, b) => a.debut - b.debut);
     if (req.method !== 'POST') return rep(enCours());
     const b = await req.json();
+    if (chemin === '/stat') { const l = (await this.etat.storage.get('stats')) || []; l.push(b); await this.etat.storage.put('stats', l.slice(-NB_STATS)); return rep({ ok: 1 }); }
+    if (chemin === '/stats') {
+      const j = (await this.etat.storage.get('jours')) || {};
+      return rep({ jours: Object.entries(j).map(([d, x]) => ({ d, pic: x.pic || 0, appareils: x.nv || 0, inscrits: (x.u || []).length + (x.nu || 0) })).sort((a, b) => b.d < a.d ? -1 : 1), lives: ((await this.etat.storage.get('stats')) || []).slice().reverse() });
+    }
     if (chemin === '/qui') return rep(Object.entries((await this.etat.storage.get('en')) || {}).filter(([, x]) => t - x.t < PRESENCE).map(([i, x]) => ({ i, u: x.u || '' })));
     // Actualiser tous les téléphones : chaque appli ouverte le voit à son prochain signe de vie
     if (chemin === '/actualise') { await this.etat.storage.put('maj', t); return rep({ ok: 1, maj: t }); }
@@ -93,6 +99,7 @@ export class Tableau {
       for (const [i, x] of Object.entries(en)) if (!(t - x.t < PRESENCE)) delete en[i];
       if (chemin === '/parti') delete en[b.i]; else if (en[b.i] || Object.keys(en).length < 1000) en[b.i] = { t, u: b.u || (en[b.i] || {}).u || '' };
       await this.etat.storage.put('en', en);
+      if (chemin === '/etat') await this.jour(b, Object.keys(en).length, t);
       return rep({ lives: enCours(), enligne: Object.keys(en).length, connu: !!(en[b.i] || {}).u, maj: (await this.etat.storage.get('maj')) || 0 });
     }
     let non = '', remplace = [];
@@ -110,6 +117,19 @@ export class Tableau {
     await this.etat.storage.put('x', x);
     return rep({ non, remplace });
   }
+  // Connexions du jour : le plus de personnes en même temps, le nombre d'appareils et d'inscrits différents (heure de Paris)
+  async jour(b, n, t) {
+    const d = new Date(t).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' }), J = (await this.etat.storage.get('jours')) || {};
+    const x = J[d] || (J[d] = { pic: 0, v: [], u: [], nv: 0, nu: 0 });
+    let neuf = n > x.pic; if (neuf) x.pic = n;
+    const a = b.a || b.i;
+    if (x.v && !x.v.includes(a)) { x.nv++; neuf = true; if (x.v.length < 3000) x.v.push(a); }
+    if (b.u && x.u && !x.u.includes(b.u)) { neuf = true; if (x.u.length < 1000) x.u.push(b.u); else x.nu++; }
+    if (!neuf) return;
+    for (const k of Object.keys(J)) if (k !== d) { delete J[k].v; if (J[k].u) { J[k].nu = (J[k].nu || 0) + J[k].u.length; delete J[k].u; } }
+    for (const k of Object.keys(J).sort().slice(0, -JOURS)) delete J[k];
+    await this.etat.storage.put('jours', J);
+  }
 }
 
 // ---------- Une salle = un live ----------
@@ -119,6 +139,8 @@ export class Salle {
     if (!this.info) { this.info = (await this.etat.storage.get('salle')) || null; if (this.info) { this.ferme = !!this.info.ferme; this.bloques = new Set(this.info.bloques || []); } }
     return this.info;
   }
+  // Chiffres du live (sans noms) : gardés avec la salle, envoyés au tableau à la fin
+  st() { const i = this.info; if (!i) return {}; if (!i.st) i.st = { pic: 0, entrees: 0, u: [], mots: 0, emojis: 0, coupures: 0, der: 0 }; return i.st; }
   async gardeRegles() { const i = await this.lisInfo(); if (i && !i.fini) await this.gardeInfo({ ...i, ferme: this.ferme, bloques: [...this.bloques].slice(-200) }); }
   async gardeInfo(i) { this.info = i; await this.etat.storage.put('salle', i); }
   async fetch(req) {
@@ -137,6 +159,7 @@ export class Salle {
         this.dit(b, { t: 'mots', l: this.vusMots(), ferme: this.ferme });
         if (this.groupe.length) b.send(this.colle());
         this.vus.set(b, { recu: this.heure, saute: false });
+        const st = this.st(); st.entrees++; st.pic = Math.max(st.pic, this.voir().length);
         this.compte();
       }
     }
@@ -168,7 +191,7 @@ export class Salle {
     if (o.t === 'emoji') {
       const n = Array.from({ length: EMOJIS }, (_, k) => Math.max(0, Math.min(5, Math.floor(+(o.n || [])[k]) || 0)));
       if (t - r.emo < 900 || !n.some(Boolean)) return;
-      r.emo = t; return this.partout({ t: 'emoji', n }, ws);
+      r.emo = t; this.st().emojis += n.reduce((s, v) => s + v, 0); return this.partout({ t: 'emoji', n }, ws);
     }
     const m = propre(o.m, 100), n = droit.nom || propre(o.n, 20);
     if (!m) return;
@@ -177,13 +200,14 @@ export class Salle {
     if (deplace(m) || (!droit.nom && deplace(n))) return this.dit(ws, { t: 'info', m: 'Message non envoyé : pas d’insulte ni de lien.' });
     r.mot = t;
     const e = { id: ++this.num, n, m, inv: droit.nom ? 0 : 1, qui };
-    this.mots.push(e); if (this.mots.length > 30) this.mots.shift();
+    this.mots.push(e); if (this.mots.length > 30) this.mots.shift(); this.st().mots++;
     this.partout({ t: 'mot', id: e.id, n, m, inv: e.inv });
   }
   compte() { const f = this.film(), m = { t: 'nb', n: this.voir().length }; if (f) this.dit(f, m); this.tous(m); }
   async signale() {
     const i = this.info;
     this.signe = Date.now();
+    if (i && !i.fini) { this.st().der = this.signe; await this.gardeInfo(i); }
     if (i && !i.fini) try { await tableau(this.env, 'vie', { ...i, cle: undefined, nb: this.voir().length }); } catch (e) {}
   }
   colle() {
@@ -195,6 +219,7 @@ export class Salle {
   async webSocketMessage(ws, m) {
     const role = this.etat.getTags(ws)[0];
     if (typeof m === 'string') {
+      if (m[0] !== 'a') await this.lisInfo();
       if (m[0] === 'a') { const v = this.vus.get(ws); if (v) v.recu = +m.slice(1) || 0; return; }
       if (m.length > 6000) return;
       let o; try { o = JSON.parse(m); } catch (e) { return; }
@@ -257,6 +282,7 @@ export class Salle {
     if (o.t === 'droits') {
       const uid = await identifie(o.jeton), nom = await joueur(uid), admin = await estAdmin(uid, o.jeton), sup = admin && await estAdmin(uid, o.jeton, ['supers/']);
       ws.serializeAttachment({ nom, admin, uid, sup });
+      const st = this.st(); if (st.u && !st.u.includes(uid) && st.u.length < 300) st.u.push(uid);
       return this.dit(ws, { t: 'droits', admin, sup, marque: this.tient(uid), demande: this.demandes.has(uid) });
     }
     if (o.t === 'score') return this.tient(droit.uid) && this.score(o.s, droit.nom);
@@ -307,6 +333,8 @@ export class Salle {
   async finit(motif, vers) {
     const i = await this.lisInfo();
     if (i && !i.fini) {
+      const st = this.st(), fin = Date.now();
+      try { await tableau(this.env, 'stat', { ev: i.ev, nom: i.nom, debut: i.debut, fin, duree: Math.max(0, (st.der || fin) - i.debut), pic: st.pic, entrees: st.entrees, inscrits: (st.u || []).length, mots: st.mots, emojis: st.emojis, coupures: st.coupures, score: i.score ? { a: i.score.a, b: i.score.b, sa: i.score.sa, sb: i.score.sb } : null, motif: vers ? 'Relancé' : propre(motif.replace(/^\W+/u, ''), 80) }); } catch (e) {}
       await this.gardeInfo({ id: i.id, fini: 1 });
       await this.etat.storage.deleteAlarm();
       try { await tableau(this.env, 'ferme', { id: i.id }); } catch (e) {}
@@ -325,6 +353,7 @@ export class Salle {
     }
     const i = await this.lisInfo();
     if (droit && droit.ok && !this.film() && i && !i.fini) {
+      this.st().coupures++; await this.gardeInfo(i);
       this.groupe = []; this.tous({ t: 'attente' });
       await this.etat.storage.setAlarm(Date.now() + ABSENCE);
     }
@@ -347,6 +376,10 @@ export default {
         return json({ l, lives: enLive }); }
       catch (e) { return json({ non: 1 }); }
     }
+    if (u.pathname === '/stats') {
+      try { const uid = await identifie(corps); return json((await estAdmin(uid, corps, ['supers/'])) ? await tableau(env, 'stats', {}) : { non: 1 }); }
+      catch (e) { return json({ non: 1 }); }
+    }
     if (u.pathname === '/actualise') {
       try { const uid = await identifie(corps); return json((await estAdmin(uid, corps, ['supers/'])) ? await tableau(env, 'actualise', {}) : { non: 1 }); }
       catch (e) { return json({ non: 1 }); }
@@ -360,7 +393,8 @@ export default {
     if ((u.pathname === '/etat' || (u.pathname === '/parti' && req.method === 'POST')) && /^[0-9a-f]{16}$/.test(i))
     {
       let qui = ''; if (corps) try { qui = await identifie(corps); } catch (e) {}
-      return json(await tableau(env, u.pathname.slice(1), { i, u: qui }));
+      const a = u.searchParams.get('a') || '';
+      return json(await tableau(env, u.pathname.slice(1), { i, u: qui, a: /^[0-9a-f]{16}$/.test(a) ? a : i }));
     }
     if (u.pathname === '/lives') return new Response(JSON.stringify(await tableau(env, '')), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': APPLI } });
     if (u.pathname === '/salle') {

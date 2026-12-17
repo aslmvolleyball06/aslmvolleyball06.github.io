@@ -149,8 +149,8 @@ const renderAgenda=()=>{
 };
 const renderRes=()=>{
   const r=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&(m.r||(SC[mid(m)]&&okScore(SC[mid(m)].r)))).sort((a,b)=>b.d.localeCompare(a.d));
-  $('#resList').innerHTML=r.length?r.map(m=>{const o=out(m);if(!m.r)return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
-  <div class="it" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div><div class="t">${esc(m.a)} – ${esc(m.b)}</div>${clubBlock(m)}${pnBox(mid(m))}</div></div>`;return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
+  $('#resList').innerHTML=r.length?r.map(m=>{const o=out(m);if(!m.r){const p=out({...m,r:SC[mid(m)].r});return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
+  <div class="it ${p}" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div><div class="t">${esc(m.a)} – ${esc(m.b)}<span class="badge">${p==='W'?'Gagné':'Perdu'}</span></div>${clubBlock(m)}${pnBox(mid(m))}</div></div>`}return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
   <div class="it ${o}" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
   <div class="res"><div class="t">${esc(m.a)} – ${esc(m.b)}<span class="badge">${o==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(m.r)}</div><div class="sets">${esc(m.s)}</div></div>${clubBlock(m)}${pnBox(mid(m))}</div></div>`}).join(''):'<p class="empty">Aucun résultat.</p>';
   fillPronos();
@@ -226,6 +226,8 @@ function majLive(){
 // Compteur sous le cadenas, visible par tous (numéro au hasard à chaque ouverture).
 // Le serveur ne donne la liste des personnes qu'au super admin : il touche le rond vert.
 const MOI=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
+// Numéro de l'appareil, gardé : sert seulement à compter les appareils différents du jour (stats)
+const APP=/^[0-9a-f]{16}$/.test(ls.get('aslm-app'))?ls.get('aslm-app'):(ls.set('aslm-app',MOI),MOI);
 function majEnLigne(){
   const b=$('#enligne'),n=LIVES.reduce((s,l)=>s+(+l.nb||0),0);b.hidden=!ENLIGNE;if(b.hidden)return;
   const g=`🟢 ${+ENLIGNE}<i> en ligne</i>`;b.innerHTML=`${SUPER?`<button type="button" id="quiBtn" aria-label="Voir qui est en ligne">${g}</button>`:`<span title="Applis ouvertes en ce moment">${g}</span>`}${LIVES.length?`<span title="Personnes qui regardent le live">👀 ${n}<i> sur le live</i></span>`:''}`;
@@ -235,7 +237,7 @@ let HORS=false;   // déconnecté par le super admin, jusqu'à la prochaine ouve
 async function chercheLives(){
   if(HORS)return;
   chercheLives.t=Date.now();
-  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI,{cache:'no-store',...(UID&&!chercheLives.connu?{method:'POST',body:await firebase.auth().currentUser.getIdToken()}:{})});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;if(x.dehors){HORS=true;LIVES=[];ENLIGNE=0;if(LIVE)LIVE.sors();for(const d of document.querySelectorAll('dialog[open]'))d.close();$('#dehors').showModal();majLive();return}chercheLives.connu=!!x.connu;const mj=+x.maj||0;if(MAJT===null)MAJT=mj;else if(mj>MAJT){MAJT=mj;AUTO.pret='f'+mj;AUTO.geste=0;setTimeout(appliqueMaj,500)}ENLIGNE=+x.enligne||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
+  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI+'&a='+APP,{cache:'no-store',...(UID&&!chercheLives.connu?{method:'POST',body:await firebase.auth().currentUser.getIdToken()}:{})});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;if(x.dehors){HORS=true;LIVES=[];ENLIGNE=0;if(LIVE)LIVE.sors();for(const d of document.querySelectorAll('dialog[open]'))d.close();$('#dehors').showModal();majLive();return}chercheLives.connu=!!x.connu;const mj=+x.maj||0;if(MAJT===null)MAJT=mj;else if(mj>MAJT){MAJT=mj;AUTO.pret='f'+mj;AUTO.geste=0;setTimeout(appliqueMaj,500)}ENLIGNE=+x.enligne||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
   catch(_){LIVES=[];ENLIGNE=0}
   majLive();majEnLigne();if(LIVE)LIVE.liste();
 }
@@ -274,9 +276,26 @@ $('#quiMaj').addEventListener('click',async()=>{
   catch(_){b.textContent='Impossible, réessayez'}
   setTimeout(()=>{b.disabled=false;b.textContent='🔄 Actualiser tous les téléphones'},6000);
 });
+// Statistiques (super admin) : connexions par jour et chiffres des derniers lives
+async function stats(){
+  const d=$('#qui'),c=$('#quiListe');if(!SUPER)return;if(!d.open)d.showModal();c.innerHTML='<p>Chargement…</p>';
+  try{
+    const x=await(await fetch(LIVE_URL+'/stats',{method:'POST',cache:'no-store',body:await firebase.auth().currentUser.getIdToken()})).json();if(!Array.isArray(x.jours))throw 0;
+    const jr=s=>{const t=pd(s).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});return t.charAt(0).toUpperCase()+t.slice(1)},hm=ms=>new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),
+      du=ms=>{const m=Math.round(ms/6e4);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
+    // Un live relancé par la même personne compte comme un seul live (la relance compte comme une coupure)
+    const LV=[];for(const v of x.lives.slice().reverse()){const p=LV[LV.length-1];
+      if(p&&p.motif==='Relancé'&&p.ev===v.ev&&p.nom===v.nom&&v.debut-(p.debut+p.duree)<15*6e4)LV[LV.length-1]={...v,debut:p.debut,duree:v.debut+v.duree-p.debut,pic:Math.max(p.pic,v.pic),entrees:p.entrees+v.entrees,inscrits:Math.max(p.inscrits,v.inscrits),mots:p.mots+v.mots,emojis:p.emojis+v.emojis,coupures:p.coupures+v.coupures+1,score:v.score||p.score};
+      else LV.push({...v})}
+    const L=LV.reverse().map(v=>`<div class="qlv"><b>🎥 ${esc(titreLive(v.ev))}</b><p>${esc(jr(new Date(v.debut).toLocaleDateString('fr-CA',{timeZone:'Europe/Paris'})))}, ${hm(v.debut)} – ${hm(v.debut+v.duree)} · ${du(v.duree)} · filmé par <b>${esc(v.nom)}</b></p>
+      <p>👀 <b>${+v.pic}</b> en même temps au plus · ${+v.entrees} ouverture${v.entrees>1?'s':''} du live · ${+v.inscrits} inscrit${v.inscrits>1?'s':''} différent${v.inscrits>1?'s':''}</p><p>💬 ${+v.mots} message${v.mots>1?'s':''} · 👏 ${+v.emojis} emoji${v.emojis>1?'s':''} · 📴 ${+v.coupures} coupure${v.coupures>1?'s':''}${v.score?` · 🏐 sets ${+v.score.sa}-${+v.score.sb}`:''}</p><p><small>Fin : ${esc(v.motif)}</small></p></div>`).join('');
+    const J=x.jours.slice(0,14).map(j=>`<li><span>📅 <b>${esc(jr(j.d))}</b></span><span>🟢 ${+j.pic} max · 📱 ${+j.appareils} · 👤 ${+j.inscrits}</span></li>`).join('');
+    c.innerHTML=`<h3>Lives</h3>${L||'<p>Aucun live depuis la mise en place des stats.</p>'}<h3>Connexions par jour</h3>${J?`<p>🟢 le plus de personnes en même temps · 📱 appareils différents · 👤 inscrits différents</p><ul>${J}</ul>`:'<p>Pas encore de chiffres.</p>'}<p>Chiffres seulement, aucun nom. Gardés 60 jours.</p>`;
+  }catch(_){c.innerHTML='<p>Stats indisponibles. Vérifiez votre connexion, puis réessayez.</p>'}
+}
 $('#dehorsGo').addEventListener('click',()=>location.reload());
 $('#dehors').addEventListener('cancel',e=>e.preventDefault());
-$('#qui').addEventListener('click',e=>{const h=e.target.closest('[data-hors]');if(h)return deconnecte(h);if(e.target===$('#qui')||e.target.closest('#quiX'))$('#qui').close();else if(e.target.closest('#quiR'))quiEstLa()});
+$('#qui').addEventListener('click',e=>{const h=e.target.closest('[data-hors]');if(h)return deconnecte(h);if(e.target===$('#qui')||e.target.closest('#quiX'))$('#qui').close();else if(e.target.closest('#quiR'))quiEstLa();else if(e.target.closest('#quiSt'))stats()});
 let livePret=null;
 function ouvreLive(){
   chercheLives();if(LIVE)return;

@@ -11,6 +11,7 @@ Rien n'est enregistré. Cloudflare installe ce dossier (programme `aslm-live`) �
 - Arrêter un live : la personne qui filme ou le super admin. Il peut être relancé tout de suite (fin automatique ou au bout de 3 heures, après 1 minute sans elle, ou 2 minutes sans image).
 - Score : la personne qui filme, ou un joueur inscrit qu'elle a accepté après sa demande.
 - `/etat` : lives en cours et nombre d'applis ouvertes Affiché à tous sous le cadenas.
+- `/stats` (super admin) : chiffres des 60 derniers jours (le plus de personnes en ligne en même temps, appareils et inscrits différents) et des 60 derniers lives (durée, spectateurs, messages, emojis, coupures, score), sans aucun nom.
 - `/qui` : identifiants des personnes en ligne, de celles qui filment et de celles qui regardent, donnés seulement au super admin (connexion vérifiée). Oubliés après 100 secondes.
 - `/sors` : déconnecter une ouverture de l'appli (super admin). La personne peut rouvrir l'appli ; pour l'empêcher d'être inscrite, supprimer sa fiche.
 - `/actualise` : recharge l'appli sur tous les téléphones ouverts (super admin), en une minute environ, jamais pendant un live.
