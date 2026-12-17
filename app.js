@@ -230,9 +230,11 @@ function majEnLigne(){
   const b=$('#enligne'),n=LIVES.reduce((s,l)=>s+(+l.nb||0),0);b.hidden=!ENLIGNE;if(b.hidden)return;
   const g=`🟢 ${+ENLIGNE}<i> en ligne</i>`;b.innerHTML=`${SUPER?`<button type="button" id="quiBtn" aria-label="Voir qui est en ligne">${g}</button>`:`<span title="Applis ouvertes en ce moment">${g}</span>`}${LIVES.length?`<span title="Personnes qui regardent le live">👀 ${n}<i> sur le live</i></span>`:''}`;
 }
+let HORS=false;   // déconnecté par le super admin, jusqu'à la prochaine ouverture
 async function chercheLives(){
+  if(HORS)return;
   chercheLives.t=Date.now();
-  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI,{cache:'no-store',...(UID&&!chercheLives.connu?{method:'POST',body:await firebase.auth().currentUser.getIdToken()}:{})});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;chercheLives.connu=!!x.connu;ENLIGNE=+x.enligne||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
+  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI,{cache:'no-store',...(UID&&!chercheLives.connu?{method:'POST',body:await firebase.auth().currentUser.getIdToken()}:{})});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;if(x.dehors){HORS=true;LIVES=[];ENLIGNE=0;if(LIVE)LIVE.sors();for(const d of document.querySelectorAll('dialog[open]'))d.close();$('#dehors').showModal();majLive();return}chercheLives.connu=!!x.connu;ENLIGNE=+x.enligne||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
   catch(_){LIVES=[];ENLIGNE=0}
   majLive();majEnLigne();if(LIVE)LIVE.liste();
 }
@@ -247,13 +249,22 @@ async function quiEstLa(){
     if(!Array.isArray(x.l))throw 0;
     // Une personne avec deux téléphones n'apparaît qu'une fois
     const P=new Map();let sans=0;
-    for(const u of x.l){const p=PALL[u];if(p&&clean(p.n)){const k=cle(u),e=P.get(k)||{n:clean(p.n),t:[TL[p.q],p.b?'Bureau':''].filter(Boolean).join(' · '),k:0,moi:false};e.k++;e.moi=e.moi||u===UID;P.set(k,e)}else sans++}
+    const inc=[],bt=(l,n)=>`<button type="button" data-hors="${esc(l.join())}" data-n="${esc(n)}">Déconnecter</button>`;
+    for(const{i,u}of x.l){const p=PALL[u];if(p&&clean(p.n)){const k=cle(u),e=P.get(k)||{n:clean(p.n),t:[TL[p.q],p.b?'Bureau':''].filter(Boolean).join(' · '),k:0,moi:false,l:[]};e.k++;e.l.push(i);e.moi=e.moi||u===UID;P.set(k,e)}else{sans++;if(i!==MOI)inc.push(i)}}
     const L=[...P.values()].sort((a,b)=>a.n.localeCompare(b.n,'fr'));
-    c.innerHTML=`<ul>${L.map(e=>`<li>🟢 <b>${esc(e.n)}</b> <small>${esc(e.t)}${e.k>1?` · ${e.k} appareils`:''}${e.moi?' · vous':''}</small></li>`).join('')}</ul>${sans?`<p>👀 ${sans} personne${sans>1?'s':''} sans profil (visiteur, ou appli pas encore à jour)</p>`:''}${L.length||sans?'':'<p>Personne pour l’instant.</p>'}`;
+    c.innerHTML=`<ul>${L.map(e=>`<li><span>🟢 <b>${esc(e.n)}</b> <small>${esc(e.t)}${e.k>1?` · ${e.k} appareils`:''}${e.moi?' · vous':''}</small></span>${e.moi?'':bt(e.l,e.n)}</li>`).join('')}${sans?`<li><span>👀 ${sans} personne${sans>1?'s':''} sans profil <small>visiteur, ou appli pas encore à jour</small></span>${inc.length?bt(inc,'toutes les personnes sans profil'):''}</li>`:''}</ul>${L.length||sans?'':'<p>Personne pour l’instant.</p>'}`;
   }catch(_){c.innerHTML='<p>Liste indisponible. Vérifiez votre connexion, puis réessayez.</p>'}
 }
 $('#enligne').addEventListener('click',e=>{if(e.target.closest('#quiBtn'))quiEstLa()});
-$('#qui').addEventListener('click',e=>{if(e.target===$('#qui')||e.target.closest('#quiX'))$('#qui').close();else if(e.target.closest('#quiR'))quiEstLa()});
+async function deconnecte(b){
+  const n=b.dataset.n;if(!confirm(`Déconnecter ${n} ?\n\nL’appli se ferme sur son téléphone (en une minute environ) et, si cette personne filme, son live s’arrête. Elle pourra revenir en rouvrant l’appli.`))return;
+  b.disabled=true;
+  try{const r=await fetch(LIVE_URL+'/sors',{method:'POST',cache:'no-store',body:JSON.stringify({j:await firebase.auth().currentUser.getIdToken(),l:b.dataset.hors.split(',')})});if(!(await r.json()).ok)throw 0;toast('Déconnexion envoyée.');quiEstLa();chercheLives()}
+  catch(_){b.disabled=false;toast('Déconnexion impossible. Réessayez.')}
+}
+$('#dehorsGo').addEventListener('click',()=>location.reload());
+$('#dehors').addEventListener('cancel',e=>e.preventDefault());
+$('#qui').addEventListener('click',e=>{const h=e.target.closest('[data-hors]');if(h)return deconnecte(h);if(e.target===$('#qui')||e.target.closest('#quiX'))$('#qui').close();else if(e.target.closest('#quiR'))quiEstLa()});
 let livePret=null;
 function ouvreLive(){
   chercheLives();if(LIVE)return;

@@ -8,9 +8,12 @@ Rien n'est enregistré. Cloudflare installe ce dossier (programme `aslm-live`) �
 - Filmer et tenir le score : joueurs inscrits (connexion Firebase vérifiée + fiche avec pseudo et charte).
 - Messages et emojis : tous ceux qui regardent (« invité » si la personne n'est pas inscrite). Gardés en mémoire le temps du live.
   La personne qui filme et les admins peuvent supprimer, bloquer ou fermer les messages.
-- Couper un live : admins. La personne ne peut pas en relancer un pendant 1 heure.
+- Arrêter un live : la personne qui filme ou le super admin. Il peut être relancé tout de suite (fin automatique ou au bout de 3 heures, ou après 3 minutes sans elle).
+- Score : la personne qui filme, ou un joueur inscrit qu'elle a accepté après sa demande.
 - `/etat` : lives en cours et nombre d'applis ouvertes Affiché à tous sous le cadenas.
 - `/qui` : identifiants des personnes en ligne, donnés seulement au super admin (connexion vérifiée). Oubliés après 100 secondes.
+- `/sors` : déconnecter une ouverture de l'appli (super admin). La personne peut rouvrir l'appli ; pour l'empêcher d'être inscrite, supprimer sa fiche.
+- Même personne qui relance un live : le nouveau remplace l'ancien et les spectateurs suivent.
 - Limites : 4 lives en même temps, 100 spectateurs par live, 3 heures, un seul live par match.
 - Offre gratuite, sans carte bancaire : si la limite du jour est dépassée, le live s'arrête, sans facture.
 - Aucun secret : `LIVE_CODE` (premier essai) ne sert plus et peut être supprimé dans Cloudflare.

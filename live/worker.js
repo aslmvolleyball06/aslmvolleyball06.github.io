@@ -1,7 +1,9 @@
 // Serveur des lives du Planning ASLM Volley (Cloudflare, offre gratuite, sans carte bancaire).
 // Le téléphone qui filme envoie image et son par petits paquets à une « Salle »,
 // qui les renvoie à ceux qui regardent. Rien n'est enregistré.
-// Filmer et tenir le score : joueurs inscrits (fiche Firebase). Couper un live : admins.
+// Filmer : joueurs inscrits (fiche Firebase). Seuls la personne qui filme et le super admin peuvent arrêter
+// un live ; il peut être relancé tout de suite, sans blocage. La personne qui filme garde la main sur le score,
+// et c'est elle qui accepte ou refuse qu'un autre joueur tienne le score.
 const APPLI = 'https://aslmvolleyball06.github.io';
 const PROJET = 'aslm-volley';
 const FICHES = `https://firestore.googleapis.com/v1/projects/${PROJET}/databases/(default)/documents/`;
@@ -11,7 +13,7 @@ const MAX_SPECTATEURS = 100;         // par live
 const DUREE = 3 * 3600e3;            // un live s'arrête au bout de 3 heures
 const ABSENCE = 3 * 60e3;            // filmeur disparu : le live se ferme après 3 minutes
 const PRESENCE = 100e3;              // appli ouverte : nouvelles toutes les 60 secondes au plus
-const PAUSE = 3600e3;                // live coupé par un admin : pas de nouveau live pendant 1 heure
+const REFUS = 60e3;                  // demande de score refusée : nouvelle demande possible après 1 minute
 
 const EMOJIS = 8;                    // nombre d'emojis proposés dans live.js
 // Messages : une ligne, sans lien ni insulte évidente (les personnes qui filment et les admins peuvent aussi supprimer)
@@ -66,45 +68,56 @@ const tableau = (env, chemin, corps) => env.TABLEAU.get(env.TABLEAU.idFromName('
 export class Tableau {
   constructor(etat) { this.etat = etat; }
   async fetch(req) {
-    const x = (await this.etat.storage.get('x')) || { lives: {}, pauses: {} }, t = Date.now();
+    const x = (await this.etat.storage.get('x')) || { lives: {} }, t = Date.now();
     for (const [i, l] of Object.entries(x.lives)) if (t - l.vu > 2 * 60e3) delete x.lives[i];
-    for (const [u, f] of Object.entries(x.pauses)) if (f < t) delete x.pauses[u];
     const chemin = new URL(req.url).pathname, rep = o => new Response(JSON.stringify(o));
     const enCours = () => Object.entries(x.lives).map(([id, l]) => ({ id, ev: l.ev, nom: l.nom, nb: l.nb, score: l.score, debut: l.debut })).sort((a, b) => a.debut - b.debut);
     if (req.method !== 'POST') return rep(enCours());
     const b = await req.json();
-    if (chemin === '/qui') return rep(Object.values((await this.etat.storage.get('en')) || {}).filter(x => t - x.t < PRESENCE).map(x => x.u || ''));
+    if (chemin === '/qui') return rep(Object.entries((await this.etat.storage.get('en')) || {}).filter(([, x]) => t - x.t < PRESENCE).map(([i, x]) => ({ i, u: x.u || '' })));
+    // Déconnecter : ces ouvertures de l'appli reçoivent « dehors » à leur prochain signe de vie
+    if (chemin === '/sors') {
+      const en = (await this.etat.storage.get('en')) || {}, hors = (await this.etat.storage.get('hors')) || {};
+      for (const [i, q] of Object.entries(hors)) if (t - q > 12 * 3600e3) delete hors[i];
+      for (const i of b.l) { delete en[i]; hors[i] = t; }
+      await this.etat.storage.put('en', en); await this.etat.storage.put('hors', hors);
+      return rep({ ok: 1 });
+    }
     // Nombre d'applis ouvertes : un numéro au hasard par ouverture, oublié au bout de 100 secondes sans nouvelles
     if (chemin === '/etat' || chemin === '/parti') {
       const en = (await this.etat.storage.get('en')) || {};
+      if (((await this.etat.storage.get('hors')) || {})[b.i]) return rep({ lives: [], enligne: 0, dehors: 1 });
       for (const [i, x] of Object.entries(en)) if (!(t - x.t < PRESENCE)) delete en[i];
       if (chemin === '/parti') delete en[b.i]; else if (en[b.i] || Object.keys(en).length < 1000) en[b.i] = { t, u: b.u || (en[b.i] || {}).u || '' };
       await this.etat.storage.put('en', en);
       return rep({ lives: enCours(), enligne: Object.keys(en).length, connu: !!(en[b.i] || {}).u });
     }
-    let non = '';
+    let non = '', remplace = [];
     if (chemin === '/ouvre') {
-      const autres = Object.entries(x.lives).filter(([i]) => i !== b.id).map(e => e[1]);
+      // La même personne relance un live (appli rechargée…) : le nouveau remplace l'ancien
+      const sien = Object.entries(x.lives).filter(([i, l]) => i !== b.id && l.uid === b.uid).map(e => e[0]);
+      const autres = Object.entries(x.lives).filter(([i, l]) => i !== b.id && l.uid !== b.uid).map(e => e[1]);
       const meme = b.ev[0] === 'm' && autres.find(l => l.ev === b.ev);
-      if (x.pauses[b.uid]) non = 'Un admin a coupé votre live. Réessayez plus tard.';
-      else if (meme) non = `${meme.nom} filme déjà ce match.`;
-      else if (autres.some(l => l.uid === b.uid)) non = 'Vous avez déjà un live en cours.';
+      if (meme) non = `${meme.nom} filme déjà ce match.`;
       else if (autres.length >= MAX_LIVES) non = 'Il y a déjà trop de lives en même temps.';
+      if (!non) { remplace = sien; for (const i of sien) delete x.lives[i]; }
     }
-    if (chemin === '/ferme') { delete x.lives[b.id]; if (b.pause) x.pauses[b.pause] = t + PAUSE; }
+    if (chemin === '/ferme') delete x.lives[b.id];
     else if (!non) x.lives[b.id] = { ev: b.ev, nom: b.nom, uid: b.uid, nb: b.nb || 0, score: b.score || null, debut: b.debut, vu: t };
     await this.etat.storage.put('x', x);
-    return rep({ non });
+    return rep({ non, remplace });
   }
 }
 
 // ---------- Une salle = un live ----------
 export class Salle {
-  constructor(etat, env) { this.etat = etat; this.env = env; this.groupe = []; this.vus = new Map(); this.heure = 0; this.signe = 0; this.info = null; this.mots = []; this.bloques = new Set(); this.rythme = new WeakMap(); this.num = 0; this.ferme = false; }
+  constructor(etat, env) { this.etat = etat; this.env = env; this.groupe = []; this.vus = new Map(); this.heure = 0; this.signe = 0; this.info = null; this.mots = []; this.bloques = new Set(); this.rythme = new WeakMap(); this.num = 0; this.ferme = false; this.demandes = new Map(); this.refus = new Map(); }
   async lisInfo() { return this.info || (this.info = (await this.etat.storage.get('salle')) || null); }
   async gardeInfo(i) { this.info = i; await this.etat.storage.put('salle', i); }
   async fetch(req) {
-    const role = new URL(req.url).searchParams.get('role'), [a, b] = Object.values(new WebSocketPair());
+    const url = new URL(req.url);
+    if (url.pathname === '/remplace') { await this.finit('Le live a été relancé.', url.searchParams.get('vers')); return new Response('{}'); }
+    const role = url.searchParams.get('role'), [a, b] = Object.values(new WebSocketPair());
     this.etat.acceptWebSocket(b, [role]);
     if (role === 'voir') {
       const i = await this.lisInfo();
@@ -206,8 +219,9 @@ export class Salle {
   async ordreFilm(ws, o) {
     const droit = ws.deserializeAttachment();
     if (droit && droit.ok) {
-      if (o.t === 'fin') return this.finit('Le live est terminé.');
+      if (o.t === 'fin') return this.finit(o.quitte ? '📴 La personne qui filme a quitté le live.' : 'Le live est terminé.');
       if (o.t === 'score') return this.score(o.s, droit.nom);
+      if (o.t === 'repond') return this.repond(o);
       return this.parle(ws, o, true);
     }
     if (o.t !== 'film') return;
@@ -217,51 +231,88 @@ export class Salle {
     if (i && (i.fini || i.cle !== o.cle || i.uid !== uid)) throw panne('Ce live est terminé.');
     const neuf = i || { id: o.id, cle: o.cle, uid, nom, ev: o.ev, debut: Date.now(), score: null };
     if (!/^[0-9a-f]{24}$/.test(neuf.id) || this.env.SALLES.idFromName(neuf.id).toString() !== this.etat.id.toString()) throw panne('Demande incorrecte.');
-    const { non } = await tableau(this.env, 'ouvre', { ...neuf, cle: undefined, nb: this.voir().length });
+    const { non, remplace } = await tableau(this.env, 'ouvre', { ...neuf, cle: undefined, nb: this.voir().length });
     if (non) throw panne(non);
     if (!i) await this.gardeInfo(neuf);
     await this.etat.storage.deleteAlarm();
     for (const w of this.etat.getWebSockets('film')) if (w !== ws && w.readyState < 2) { w.serializeAttachment(null); try { w.close(1000); } catch (e) {} }
     ws.serializeAttachment({ ok: 1, debut: neuf.debut, nom, uid });
     this.groupe = []; this.signe = Date.now();
-    this.dit(ws, { t: 'ok', score: neuf.score }); this.dit(ws, { t: 'mots', l: this.vusMots(), ferme: this.ferme }); this.tous({ t: 'live' }); this.compte();
+    this.dit(ws, { t: 'ok', score: neuf.score }); this.dit(ws, { t: 'mots', l: this.vusMots(), ferme: this.ferme }); this.tous({ t: 'live' }); this.compte(); this.ditDemandes();
+    // Les spectateurs de l'ancien live passent tout seuls sur le nouveau
+    for (const r of remplace || []) try { await this.env.SALLES.get(this.env.SALLES.idFromName(r)).fetch('https://salle/remplace?vers=' + neuf.id); } catch (e) {}
   }
   async ordreVoir(ws, o) {
     const droit = ws.deserializeAttachment() || {};
     if (o.t === 'droits') {
-      const uid = await identifie(o.jeton), nom = await joueur(uid), admin = await estAdmin(uid, o.jeton);
-      ws.serializeAttachment({ nom, admin, uid });
-      return this.dit(ws, { t: 'droits', admin });
+      const uid = await identifie(o.jeton), nom = await joueur(uid), admin = await estAdmin(uid, o.jeton), sup = admin && await estAdmin(uid, o.jeton, ['supers/']);
+      ws.serializeAttachment({ nom, admin, uid, sup });
+      return this.dit(ws, { t: 'droits', admin, sup, marque: this.tient(uid), demande: this.demandes.has(uid) });
     }
-    if (o.t === 'score' && droit.nom) return this.score(o.s, droit.nom);
-    if (o.t === 'coupe' && droit.admin) return this.finit('Le live a été coupé par un admin.', true);
+    if (o.t === 'score') return this.tient(droit.uid) && this.score(o.s, droit.nom);
+    if (o.t === 'coupe') return droit.sup && this.finit('Le live a été arrêté par le super admin. Il peut être relancé tout de suite.');
+    if (o.t === 'demande') return this.demande(ws, droit);
     if (['mot', 'emoji', 'cache', 'bloque', 'ferme'].includes(o.t)) return this.parle(ws, o, !!droit.admin);
+  }
+  // ---------- Qui tient le score : une personne à la fois, acceptée par celle qui filme ----------
+  tient(uid) { return !!uid && !!this.info && (this.info.marqueur || {}).uid === uid; }
+  aUid(uid, o) { for (const w of this.voir()) if ((w.deserializeAttachment() || {}).uid === uid) this.dit(w, o); }
+  ditDemandes() {
+    const f = this.film(), i = this.info; if (!f || !i) return;
+    this.dit(f, { t: 'demandes', l: [...this.demandes].map(([uid, n]) => ({ uid, n })), marqueur: (i.marqueur || {}).nom || '' });
+  }
+  async demande(ws, droit) {
+    const i = await this.lisInfo();
+    if (!droit.uid || !i || i.fini || i.ev[0] !== 'm' || this.tient(droit.uid) || this.demandes.size > 9) return;
+    if (Date.now() - (this.refus.get(droit.uid) || 0) < REFUS) return this.dit(ws, { t: 'marque', ok: false, m: 'Demande refusée. Vous pourrez redemander dans une minute.' });
+    this.demandes.set(droit.uid, droit.nom); this.ditDemandes();
+  }
+  async repond(o) {
+    const i = await this.lisInfo(); if (!i || i.fini) return;
+    if (o.retire) {
+      const m = i.marqueur; if (!m) return;
+      await this.gardeInfo({ ...this.info, marqueur: null });
+      this.aUid(m.uid, { t: 'marque', ok: false, m: `${i.nom} a repris le score.` });
+    } else {
+      const nom = this.demandes.get(o.uid); if (!nom) return;
+      this.demandes.delete(o.uid);
+      if (o.ok) {
+        const avant = i.marqueur;
+        await this.gardeInfo({ ...this.info, marqueur: { uid: o.uid, nom } });
+        if (avant) this.aUid(avant.uid, { t: 'marque', ok: false, m: `${nom} tient maintenant le score.` });
+        this.aUid(o.uid, { t: 'marque', ok: true, m: `✅ ${i.nom} a accepté : vous tenez le score.` });
+      } else { this.refus.set(o.uid, Date.now()); this.aUid(o.uid, { t: 'marque', ok: false, m: `${i.nom} a refusé votre demande.` }); }
+    }
+    this.ditDemandes();
   }
   // a, b : points du set ; sa, sb : sets gagnés
   async score(s, par) {
     const i = await this.lisInfo(), n = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
     if (!i || i.fini || i.ev[0] !== 'm' || !s || !n(s.a, 99) || !n(s.b, 99) || !n(s.sa, 3) || !n(s.sb, 3)) return;
-    await this.gardeInfo({ ...i, score: { a: s.a, b: s.b, sa: s.sa, sb: s.sb, par } });
+    await this.gardeInfo({ ...this.info, score: { a: s.a, b: s.b, sa: s.sa, sb: s.sb, par } });
     const m = { t: 'score', s: this.info.score };
     this.tous(m); const f = this.film(); if (f) this.dit(f, m);
     if (Date.now() - this.signe > 5e3) await this.signale();
   }
-  async finit(motif, pause) {
+  async finit(motif, vers) {
     const i = await this.lisInfo();
     if (i && !i.fini) {
       await this.gardeInfo({ id: i.id, fini: 1 });
       await this.etat.storage.deleteAlarm();
-      try { await tableau(this.env, 'ferme', { id: i.id, pause: pause ? i.uid : '' }); } catch (e) {}
+      try { await tableau(this.env, 'ferme', { id: i.id }); } catch (e) {}
     }
     this.groupe = [];
-    for (const w of this.etat.getWebSockets()) if (w.readyState < 2) { this.dit(w, { t: 'fin', m: motif }); try { w.close(1000); } catch (e) {} }
+    for (const w of this.etat.getWebSockets()) if (w.readyState < 2) { this.dit(w, { t: 'fin', m: motif, vers }); try { w.close(1000); } catch (e) {} }
   }
   async alarm() { if (!this.film()) await this.finit('Le live est terminé.'); }
   async webSocketClose(ws) {
     const role = this.etat.getTags(ws)[0], droit = ws.deserializeAttachment();
     try { ws.close(1000); } catch (e) {}
     this.vus.delete(ws);
-    if (role === 'voir') return this.compte();
+    if (role === 'voir') {
+      if (droit && this.demandes.has(droit.uid) && !this.voir().some(w => w !== ws && (w.deserializeAttachment() || {}).uid === droit.uid)) { this.demandes.delete(droit.uid); this.ditDemandes(); }
+      return this.compte();
+    }
     const i = await this.lisInfo();
     if (droit && droit.ok && !this.film() && i && !i.fini) {
       this.groupe = []; this.tous({ t: 'attente' });
@@ -281,6 +332,12 @@ export default {
     if (u.pathname === '/qui') {
       try { const uid = await identifie(corps); return json((await estAdmin(uid, corps, ['supers/'])) ? { l: await tableau(env, 'qui', {}) } : { non: 1 }); }
       catch (e) { return json({ non: 1 }); }
+    }
+    if (u.pathname === '/sors') {
+      try {
+        const o = JSON.parse(corps), uid = await identifie(o.j), l = (Array.isArray(o.l) ? o.l : []).filter(i => /^[0-9a-f]{16}$/.test(i)).slice(0, 100);
+        return json((await estAdmin(uid, o.j, ['supers/'])) ? await tableau(env, 'sors', { l }) : { non: 1 });
+      } catch (e) { return json({ non: 1 }); }
     }
     if ((u.pathname === '/etat' || (u.pathname === '/parti' && req.method === 'POST')) && /^[0-9a-f]{16}$/.test(i))
     {
