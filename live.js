@@ -58,6 +58,7 @@ const STYLE = `
 #v-live .lvl{display:block;border:0;background:none;color:var(--mut);font:600 14px Barlow,sans-serif;text-decoration:underline;min-height:40px;padding:0;cursor:pointer}
 #v-live.plein #lvEmo{position:fixed;z-index:61;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));width:min(420px,92vw);margin:0;opacity:.85}#v-live.plein.tient #lvEmo{bottom:var(--bas,130px);gap:2px}#v-live.plein.tient #lvEmo button{min-height:42px;background:#0006;border-color:#0000}
 #lvPlein{position:absolute;z-index:2;right:8px;bottom:8px;min-width:46px;min-height:46px;border:0;border-radius:12px;background:#000a;color:#fff;font-size:22px;cursor:pointer}
+#lvNoms .nm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#lvNoms input{font:inherit;font-size:17px;min-height:46px;padding:0 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
 #lvTitre{text-align:center}#lvMsg{margin:12px 0 0;font-weight:700;text-align:center;min-height:24px}#lvEtat{margin:4px 0 0;font-size:13px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
 #lvJeu{margin-top:12px}#lvScore{margin-top:10px}#v-live.tient #lvEcran:not(.plein) video,#v-live.tient #lvEcran:not(.plein) canvas{max-height:42vh}
 #lvScore button{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer;font-family:Barlow,sans-serif}
@@ -103,7 +104,9 @@ $('lvV').muted = true;
 $('lvNb').addEventListener('click', () => { if (X.sup()) X.qui(); });   // super admin : qui regarde
 // « En direct » : inutile en plein écran (il cachait le score), les autres messages restent
 const dit = t => { $('lvMsg').textContent = t; $('lvMsg').classList.toggle('ok', /^🔴 (Vous êtes en direct|En direct)$/u.test(t)); };
-let veille = null, score = null, ev = '', avant = [], vueListe = '';
+let veille = null, score = null, ev = '', avant = [], vueListe = '', noms = null;
+// Noms des deux équipes : ceux du match, sinon ceux donnés par la personne qui filme (entraînement, tournoi…)
+const eqs = () => X.equipes(ev) || (F && F.eq) || noms;
 let mots = [], modo = false, clos = false, voies = [0, 0], attenteEmo = null;
 let inverse = false, envois = [], envoiLe = 0;
 let F = null, demarre = false;   // F : live que je filme
@@ -122,21 +125,28 @@ function liste() {
   if (relance) return regarder(relance.id);
   const h = L.map(l => `<div class="lv dir"><b class="t">🔴 ${esc(X.titre(l.ev))}</b><p>Filmé par ${esc(l.nom)}${l.nb ? ` · 👀 ${+l.nb}` : ''}${l.score ? ` · sets ${+l.score.sa}-${+l.score.sb} (${+l.score.a}-${+l.score.b})` : ''}</p><button type="button" class="lvb" data-voir="${esc(l.id)}">▶️ Regarder</button><button type="button" class="lvb s" data-wl="${esc(l.ev)}">💬 Partager sur WhatsApp</button></div>`).join('')
     + (L.length ? '' : '<div class="lv"><b class="t">Aucun live en ce moment</b><p>Quand un joueur filme un match, il apparaît ici.</p></div>')
-    + (X.inscrit() ? `<div class="lv"><b class="t">🎥 Filmer</b><label class="src" for="lvEv" style="display:block;margin-top:8px">Que filmez-vous ?</label><select id="lvEv">${choix.map(c => `<option value="${esc(c[0])}">${esc(c[1])}</option>`).join('')}</select>
+    + (X.inscrit() ? `<div class="lv"><b class="t">🎥 Filmer</b><label class="src" for="lvEv" style="display:block;margin-top:8px">Que filmez-vous ?</label><select id="lvEv">${choix.map(c => `<option value="${esc(c[0])}">${esc(c[1])}</option>`).join('')}</select><div id="lvNoms" hidden><label class="src" style="display:block;margin-top:8px">Noms des deux équipes, pour le score</label><div class="nm"><input id="lvN1" maxlength="24" placeholder="Équipe A" autocomplete="off"><input id="lvN2" maxlength="24" placeholder="Équipe B" autocomplete="off"></div></div>
 <p>Prévenez les deux équipes avant de filmer, et évitez les gros plans sur le public et les enfants. Tous ceux qui ouvrent l’appli peuvent regarder, et votre pseudo est affiché. Ils peuvent aussi écrire des messages : vous pouvez les supprimer (🗑️) ou bloquer une personne (🚫). Rien n’est enregistré. Vous choisissez qui tient le score. Seuls vous et le super admin pouvez arrêter votre live.</p>
 <p>📱 Téléphone à l’horizontale, sur un support, avec de la batterie. En 4G/5G, comptez environ 1 Go par heure.</p><button type="button" class="lvb s" id="lvAvant">💬 Annoncer sur WhatsApp</button><button type="button" class="lvb" id="lvGo">🎥 Lancer le live</button></div>`
       : '<div class="lv"><b class="t">🎥 Filmer</b><p>Pour filmer un match, dites-nous d’abord qui vous êtes.</p><button type="button" class="lvb" id="lvQui">👤 Me présenter</button></div>');
   if (vueListe === h || demarre) return;
-  const garde = $('lvEv') && $('lvEv').value;
+  const garde = $('lvEv') && $('lvEv').value, n1 = $('lvN1') ? $('lvN1').value : '', n2 = $('lvN2') ? $('lvN2').value : '';
   vueListe = h; $('lvListe').innerHTML = h;
   if (garde && $('lvEv') && [...$('lvEv').options].some(x => x.value === garde)) $('lvEv').value = garde;
+  if ($('lvN1')) { $('lvN1').value = n1; $('lvN2').value = n2; montreNoms(); }
+}
+function montreNoms() { const s = $('lvEv'); if (s) $('lvNoms').hidden = s.value[0] === 'm'; }
+V.addEventListener('change', e => { if (e.target.id === 'lvEv') montreNoms(); });
+function nomsDonnes() {
+  const p = (id, d) => ($(id) && $(id).value.replace(/\s+/g, ' ').trim().slice(0, 24)) || d;
+  return [p('lvN1', 'Équipe A'), p('lvN2', 'Équipe B')];
 }
 function joue(oui, role) {
   finQuestion(); signe();
   $('lvListe').hidden = oui; $('lvJeu').hidden = !oui; $('lvEtat').textContent = $('lvTitre').textContent = '';
   for (const b of ['lvSon', 'lvMic', 'lvPart', 'lvTenir', 'lvCoupe', 'lvDem', 'lvStop', 'lvRet', 'lvScore', 'lvTab', 'lvNb', 'lvV', 'lvC', 'lvEmo', 'lvEcrit', 'lvFerme']) $(b).hidden = true;
   if (role === 'voir') $('lvRet').hidden = $('lvPart').hidden = false;
-  mots = []; modo = role === 'film'; clos = false; voies = [0, 0]; info(''); $('lvFil').innerHTML = ''; for (const x of V.querySelectorAll('.lvMo,.lvFl')) x.remove();
+  mots = []; noms = null; modo = role === 'film'; clos = false; voies = [0, 0]; info(''); $('lvFil').innerHTML = ''; for (const x of V.querySelectorAll('.lvMo,.lvFl')) x.remove();
   score = null; avant = []; envois = []; inverse = false; V.classList.remove('tient'); V.querySelector('h2').hidden = oui;
   if (oui) { $('lvTitre').textContent = X.titre(ev); scrollTo(0, 0); if (couche.matches) plein(true); }
   else { plein(false); vueListe = ''; liste(); }
@@ -214,7 +224,7 @@ const spectateurs = n => { $('lvNb').hidden = false; $('lvNb').textContent = '�
 const tient = () => $('lvScore').dataset.ouvert === '1';
 const ZERO = { a: 0, b: 0, sa: 0, sb: 0 };
 function dessineScore() {
-  const e = X.equipes(ev), s = score, t = $('lvTab'), z = $('lvScore'), tenu = !!e && tient();
+  const e = eqs(), s = score, t = $('lvTab'), z = $('lvScore'), tenu = !!e && tient();
   V.classList.toggle('tient', tenu);
   t.hidden = !e || !s || tenu; z.hidden = !tenu;
   if (!t.hidden) t.innerHTML = [['sa', 'a'], ['sb', 'b']].map(([x, y], i) => `<div><span>${esc(e[i])}</span><span>${+s[x]} · ${+s[y]}</span></div>`).join('');
@@ -241,7 +251,7 @@ function dessineScore() {
 function boutonScore(tenu, attente) {
   const b = $('lvTenir');
   $('lvScore').dataset.ouvert = tenu ? '1' : ''; dessineScore();
-  b.hidden = tenu || !X.equipes(ev); b.disabled = attente;
+  b.hidden = tenu || !eqs(); b.disabled = attente;
   b.textContent = attente ? '⏳ Demande envoyée, en attente de la réponse…' : '🏐 Demander à tenir le score';
 }
 // Côté personne qui filme : demandes reçues et personne qui tient le score
@@ -255,7 +265,7 @@ function demandes(m) {
 }
 // Corriger à la main (points oubliés, arrivée en cours de match) ou dire qui a gagné le set
 function corrige(mode) {
-  const e = X.equipes(ev), v = score || ZERO, d = $('lvCorr'); if (!e) return;
+  const e = eqs(), v = score || ZERO, d = $('lvCorr'); if (!e) return;
   const pas = (nom, c, max) => `<span>${nom}</span><button type="button" data-pas="${c}-" aria-label="${nom} moins un">−</button><input id="lvK${c}" type="number" inputmode="numeric" min="0" max="${max}" value="${+v[c]}" aria-label="${nom}"><button type="button" data-pas="${c}+" aria-label="${nom} plus un">+</button>`;
   d.innerHTML = mode === 'set'
     ? `<h2>Fin du set</h2><p>${esc(e[0])} ${+v.a} – ${+v.b} ${esc(e[1])}<br>Qui a gagné ce set ?</p><div class="q"><button type="button" class="ok" data-gagne="a">${esc(e[0])}</button><button type="button" class="ok" data-gagne="b">${esc(e[1])}</button></div><div class="q" style="grid-template-columns:1fr"><button type="button" data-ferme>Pas encore fini</button></div>`
@@ -443,13 +453,13 @@ function branche() {
   const f = F, ws = new WebSocket(adresse(f.salle, 'film'));
   ws.binaryType = 'arraybuffer'; f.ws = ws; f.pret = false;
   ws.onopen = async () => {
-    try { ws.send(JSON.stringify({ t: 'film', id: f.salle, cle: f.cle, ev: f.ev, jeton: await X.jeton() })); } catch (e) { ws.close(); }
+    try { ws.send(JSON.stringify({ t: 'film', id: f.salle, cle: f.cle, ev: f.ev, eq: f.eq, jeton: await X.jeton() })); } catch (e) { ws.close(); }
   };
   ws.onmessage = e => {
     if (F !== f || f.ws !== ws) return;
     const m = JSON.parse(e.data);
     if (m.t === 'ok') {
-      f.pret = true; f.repart = true; f.essais = 0; enDirect(f);
+      f.pret = true; f.repart = true; f.essais = 0; if (m.eq) f.eq = m.eq; enDirect(f);
       $('lvPart').hidden = $('lvStop').hidden = false; $('lvScore').dataset.ouvert = '1'; envois = [];
       // Points comptés pendant une coupure : on les renvoie
       if (score) ws.send(JSON.stringify({ t: 'score', s: score })); else score = m.score;
@@ -458,7 +468,7 @@ function branche() {
     if (m.t === 'nb') { f.nb = m.n; spectateurs(m.n); }
     if (m.t === 'demandes') demandes(m);
     bavarde(m);
-    if (m.t === 'score') scoreRecu(m.s);
+    if (m.t === 'score') { if (m.eq) f.eq = m.eq; scoreRecu(m.s); }
     if (m.t === 'non' || m.t === 'fin') arrete(m.m);
   };
   ws.onclose = async () => {
@@ -522,7 +532,7 @@ document.addEventListener('visibilitychange', () => {
   const p = F.flux.getVideoTracks()[0]; F.audio.resume().catch(() => {});
   if (p.muted || p.readyState !== 'live') secours(F);
 });
-async function filmer(quoi) {
+async function filmer(quoi, eq) {
   if (demarre || F || S) return;
   suite = null;
   demarre = true; $('lvGo').disabled = true;
@@ -540,7 +550,7 @@ async function filmer(quoi) {
     };
     flux = await prend();
     ev = quoi;
-    F = { flux, audio, ev: quoi, salle: hasard(12), cle: hasard(16), file: [], octets: 0, images: 0, debit: 1500000, der: 0, derCle: 0, repart: true, pret: false, nb: 0, essais: 0, lent: 0, bloque: 0 };
+    F = { flux, audio, ev: quoi, eq, salle: hasard(12), cle: hasard(16), file: [], octets: 0, images: 0, debit: 1500000, der: 0, derCle: 0, repart: true, pret: false, nb: 0, essais: 0, lent: 0, bloque: 0 };
     const f = F; f.dessin = document.createElement('canvas'); f.crayon = f.dessin.getContext('2d', { alpha: false });
     joue(true, 'film'); $('lvStop').hidden = false;
     while (!await premiereImage(f, flux)) {
@@ -665,7 +675,7 @@ function ecoute() {
     const m = JSON.parse(e.data);
     if (m.t === 'live') { s.live = true; s.essais = 0; dit('🔴 En direct'); }
     if (m.t === 'attente') { s.live = false; dit('⏳ Le réseau de la personne qui filme a coupé. Ça reprendra tout seul.'); }
-    if (m.t === 'score') scoreRecu(m.s);
+    if (m.t === 'score') { noms = Array.isArray(m.eq) ? m.eq.slice(0, 2).map(String) : null; scoreRecu(m.s); }
     if (m.t === 'nb') spectateurs(m.n);
     bavarde(m);
     if (m.t === 'droits') { boutonScore(!!m.marque, !!m.demande); $('lvCoupe').hidden = !m.sup; modo = !!m.admin; montreMots(); }
@@ -738,7 +748,7 @@ V.addEventListener('click', async e => {
   if (b.dataset.bloque) { if (confirm('Bloquer cette personne ? Ses messages sont effacés et elle ne peut plus écrire sur ce live.')) envoieOrdre({ t: 'bloque', id: +b.dataset.bloque }); return; }
   if (b.id === 'lvEnv') return ecrit();
   if (b.id === 'lvFerme') return envoieOrdre({ t: 'ferme', v: !clos });
-  if (b.id === 'lvGo') return filmer($('lvEv').value);
+  if (b.id === 'lvGo') return filmer($('lvEv').value, $('lvEv').value[0] === 'm' ? null : nomsDonnes());
   if (b.id === 'lvQui') return X.presente();
   if (b.id === 'lvMic') return remetSon();
   if (b.id === 'lvPlein') return plein(!$('lvEcran').classList.contains('plein'));

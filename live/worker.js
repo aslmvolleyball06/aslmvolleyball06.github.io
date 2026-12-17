@@ -155,7 +155,7 @@ export class Salle {
       else if (this.voir().length > MAX_SPECTATEURS) { this.dit(b, { t: 'non', m: 'Trop de monde regarde déjà ce live.' }); b.close(1000); }
       else {
         this.dit(b, { t: this.film() ? 'live' : 'attente' });
-        this.dit(b, { t: 'score', s: i.score });
+        this.dit(b, { t: 'score', s: i.score, eq: i.eq || null });
         this.dit(b, { t: 'mots', l: this.vusMots(), ferme: this.ferme });
         if (this.groupe.length) b.send(this.colle());
         this.vus.set(b, { recu: this.heure, saute: false });
@@ -264,7 +264,9 @@ export class Salle {
     const uid = await identifie(o.jeton), nom = await joueur(uid);
     let i = await this.lisInfo();
     if (i && (i.fini || i.cle !== o.cle || i.uid !== uid)) throw panne('Ce live est terminé.');
-    const neuf = i || { id: o.id, cle: o.cle, uid, nom, ev: o.ev, debut: Date.now(), score: null };
+    // Entraînement, tournoi… : la personne qui filme donne le nom des deux équipes, pour le score
+    const eq = o.ev[0] === 'm' ? null : [0, 1].map(k => { const x = propre((Array.isArray(o.eq) ? o.eq : [])[k], 24); return x && !deplace(x) ? x : 'Équipe ' + 'AB'[k]; });
+    const neuf = i || { id: o.id, cle: o.cle, uid, nom, ev: o.ev, eq, debut: Date.now(), score: null };
     if (!/^[0-9a-f]{24}$/.test(neuf.id) || this.env.SALLES.idFromName(neuf.id).toString() !== this.etat.id.toString()) throw panne('Demande incorrecte.');
     const { non, remplace } = await tableau(this.env, 'ouvre', { ...neuf, cle: undefined, nb: this.voir().length });
     if (non) throw panne(non);
@@ -273,7 +275,7 @@ export class Salle {
     for (const w of this.etat.getWebSockets('film')) if (w !== ws && w.readyState < 2) { w.serializeAttachment(null); try { w.close(1000); } catch (e) {} }
     ws.serializeAttachment({ ok: 1, debut: neuf.debut, nom, uid });
     this.groupe = []; this.signe = Date.now();
-    this.dit(ws, { t: 'ok', score: neuf.score }); this.dit(ws, { t: 'mots', l: this.vusMots(), ferme: this.ferme }); this.tous({ t: 'live' }); this.compte(); this.ditDemandes();
+    this.dit(ws, { t: 'ok', score: neuf.score, eq: neuf.eq || null }); this.dit(ws, { t: 'mots', l: this.vusMots(), ferme: this.ferme }); this.tous({ t: 'live' }); this.compte(); this.ditDemandes();
     // Les spectateurs de l'ancien live passent tout seuls sur le nouveau
     for (const r of remplace || []) try { await this.env.SALLES.get(this.env.SALLES.idFromName(r)).fetch('https://salle/remplace?vers=' + neuf.id); } catch (e) {}
   }
@@ -299,7 +301,7 @@ export class Salle {
   }
   async demande(ws, droit) {
     const i = await this.lisInfo();
-    if (!droit.uid || !i || i.fini || i.ev[0] !== 'm' || this.tient(droit.uid) || this.demandes.size > 9) return;
+    if (!droit.uid || !i || i.fini || (i.ev[0] !== 'm' && !i.eq) || this.tient(droit.uid) || this.demandes.size > 9) return;
     if (Date.now() - (this.refus.get(droit.uid) || 0) < REFUS) return this.dit(ws, { t: 'marque', ok: false, m: 'Demande refusée. Vous pourrez redemander dans une minute.' });
     this.demandes.set(droit.uid, droit.nom); this.ditDemandes();
   }
@@ -324,9 +326,9 @@ export class Salle {
   // a, b : points du set ; sa, sb : sets gagnés
   async score(s, par) {
     const i = await this.lisInfo(), n = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
-    if (!i || i.fini || i.ev[0] !== 'm' || !s || !n(s.a, 99) || !n(s.b, 99) || !n(s.sa, 3) || !n(s.sb, 3)) return;
+    if (!i || i.fini || (i.ev[0] !== 'm' && !i.eq) || !s || !n(s.a, 99) || !n(s.b, 99) || !n(s.sa, 3) || !n(s.sb, 3)) return;
     await this.gardeInfo({ ...this.info, score: { a: s.a, b: s.b, sa: s.sa, sb: s.sb, par } });
-    const m = { t: 'score', s: this.info.score };
+    const m = { t: 'score', s: this.info.score, eq: this.info.eq || null };
     this.tous(m); const f = this.film(); if (f) this.dit(f, m);
     if (Date.now() - this.signe > 5e3) await this.signale();
   }

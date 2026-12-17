@@ -12,6 +12,7 @@ Rien n'est enregistré. Cloudflare installe ce dossier (programme `aslm-live`) �
 - Score : la personne qui filme, ou un joueur inscrit qu'elle a accepté après sa demande.
 - `/etat` : lives en cours et nombre d'applis ouvertes Affiché à tous sous le cadenas.
 - `/stats` (super admin) : chiffres des 60 derniers jours (le plus de personnes en ligne en même temps, appareils et inscrits différents) et des 60 derniers lives (durée, spectateurs, messages, emojis, coupures, score), sans aucun nom.
+- Score : pour un match, les noms viennent du calendrier ; pour un entraînement ou un autre live, la personne qui filme donne les noms des deux équipes (« Équipe A » et « Équipe B » par défaut).
 - `/qui` : identifiants des personnes en ligne, de celles qui filment et de celles qui regardent, donnés seulement au super admin (connexion vérifiée). Oubliés après 100 secondes.
 - `/sors` : déconnecter une ouverture de l'appli (super admin). La personne peut rouvrir l'appli ; pour l'empêcher d'être inscrite, supprimer sa fiche.
 - `/actualise` : recharge l'appli sur tous les téléphones ouverts (super admin), en une minute environ, jamais pendant un live.
