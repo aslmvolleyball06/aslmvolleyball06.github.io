@@ -352,7 +352,8 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
 .su h2{color:var(--loss)}form.su{margin-top:30px}
 .sul{list-style:none;padding:0!important;margin:0 0 12px!important;display:grid;gap:6px}.sul li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.sul li>button{margin-left:auto;border:1.5px solid var(--line);background:none;color:var(--loss);font-weight:700;border-radius:10px;min-height:38px;padding:0 12px}.sul small{color:var(--mut)}
 .ligr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 8px}.ligr h2{margin:0!important}.ligr h2 small{font:600 14px Barlow,sans-serif;color:var(--mut)}
-.lil{background:var(--card);border-radius:14px;padding:4px 14px!important}.lil li{flex-wrap:nowrap!important}.lil li>button{flex:none}.lil li:last-child{border:0}.ligr .btn{width:auto;margin:0}.lil .nm{user-select:text;-webkit-user-select:text}.lil .num{color:var(--e1);font-weight:700;font-variant-numeric:tabular-nums}.lil .num:disabled{color:var(--mut);font-weight:500}
+.lil{background:var(--card);border-radius:14px;padding:4px 14px!important}.lil li{flex-wrap:nowrap!important}.lil li>button{flex:none}.lil li:last-child{border:0}.ligr .btn{width:auto;margin:0}.lil .nm{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:40px;cursor:pointer}.lil .nm input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--e1)}
+#liBar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:8px;margin:14px 0;padding:10px 12px;border-radius:14px;background:#0b3a8c;color:#fff;box-shadow:0 6px 20px #0005}#liBar[hidden]{display:none}#liBar b{flex:1}#liBar .btn{width:auto;margin:0}#liBar #liBarGo{background:var(--yel);color:#0b3a8c}#liBar #liBarX{background:none;color:#fff;border-color:#ffffff66}.lil .num{color:var(--e1);font-weight:700;font-variant-numeric:tabular-nums}.lil .num:disabled{color:var(--mut);font-weight:500}
 nav.sept a{font-size:15px;letter-spacing:0}@media(max-width:420px){nav.sept a{font-size:13.5px;padding-left:1px;padding-right:1px}}@media(max-width:355px){nav.sept a{font-size:12px}}
 .sul li>button+button{margin-left:0}.sul li>button.dbl{color:var(--ink)}
 </style>
@@ -367,6 +368,7 @@ nav.sept a{font-size:15px;letter-spacing:0}@media(max-width:420px){nav.sept a{fo
       <input type="text" id="liQ" aria-label="Chercher une licence" placeholder="Chercher un nom ou un numéro" autocomplete="off" autocapitalize="off">
       <p class="src" id="liNb"></p>
       <div id="liList"></div>
+      <div id="liBar" role="status" hidden><b id="liBarTxt"></b><button type="button" class="btn sec" id="liBarX">Effacer</button><button type="button" class="btn" id="liBarGo">📋 Copier</button></div>
       <div id="liSu" hidden>
         <form id="liForm" autocomplete="off">
           <h2 id="liTit" style="margin-top:0">Ajouter une licence</h2>
@@ -439,6 +441,6 @@ nav.sept a{font-size:15px;letter-spacing:0}@media(max-width:420px){nav.sept a{fo
   <p class="copy"><button type="button" class="chLire">📄 Lire la charte du club</button>© 2026 MGI · Application ASLM Volley · Tous droits réservés</p>
 </main>
 
-<script src="app.js?v=75"></script>
+<script src="app.js?v=76"></script>
 </body>
 </html>
