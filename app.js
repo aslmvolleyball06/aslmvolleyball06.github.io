@@ -147,12 +147,43 @@ const renderAgenda=()=>{
   $('#pastList').innerHTML=dayList(past);
   renderNext();renderMatchs();fillPres();
 };
+// Bilan des matchs joués : qui gagne, classement entre les équipes du club, détail de l'équipe choisie
+const resDe=m=>{if(m.r)return m.r;const x=SC[mid(m)];return x&&okScore(x.r)?x.r:''};
+const setsDe=m=>/forfait|pénalité/i.test(m.s)?null:String(m.r?m.s:(SC[mid(m)]||{}).s||'').split(',').map(t=>/(\d{1,2})\s*[-:]\s*(\d{1,2})/.exec(t)).filter(Boolean).map(q=>home(m)?[+q[1],+q[2]]:[+q[2],+q[1]]);
+const bilan=e=>{
+  const b={e,j:0,g:0,p:0,sg:0,sp:0,pg:0,pp:0,dg:0,dp:0,eg:0,ep:0,f:[],att:0,top:null,serre:0};
+  for(const m of M.filter(m=>m.e===e&&!m.x&&!m.test&&resDe(m)).sort((x,y)=>x.d.localeCompare(y.d))){
+    const r=resDe(m),q=r.split('-').map(Number),[n,a]=home(m)?q:[q[1],q[0]],w=n>a,L=setsDe(m);
+    b.j++;b[w?'g':'p']++;b.sg+=n;b.sp+=a;b[(home(m)?'d':'e')+(w?'g':'p')]++;b.f.push({w,m,r});if(!m.r)b.att++;
+    if(L){for(const[u,v]of L){b.pg+=u;b.pp+=v}if(n+a===5)b.serre++;
+      const ec=n-a,pt=L.reduce((s,[u,v])=>s+u-v,0);if(w&&(!b.top||ec>b.top.ec||(ec===b.top.ec&&pt>b.top.pt)))b.top={ec,pt,m,r}}}
+  return b};
+const renderBilan=()=>{
+  const el=$('#bilan'),B=[1,2,3].map(bilan).filter(b=>b.j);el.hidden=!B.length||team===4;if(el.hidden)return;
+  const pc=b=>Math.round(100*b.g/b.j),s=(n,x,y)=>n+' '+(n>1?y:x);
+  B.sort((x,y)=>y.g/y.j-x.g/x.j||(y.sg/(y.sg+y.sp))-(x.sg/(x.sg+x.sp))||x.e-y.e);
+  const forme=b=>`<span class="fo">${b.f.slice(-5).map(x=>`<i class="${x.w?'W':'L'}" title="${esc(x.m.a)} – ${esc(x.m.b)} : ${esc(x.r)}">${x.w?'V':'D'}</i>`).join('')}</span>`;
+  let h=`<h2>🏆 Classement du club</h2><table><thead><tr><th></th><th>Équipe</th><th>Gagnés</th><th>Perdus</th><th>%</th><th>Forme</th></tr></thead><tbody>${B.map((b,i)=>`<tr class="${!team||team===b.e?'me':''}" style="--c:${col(b.e)}"><td>${['🥇','🥈','🥉'][i]}</td><td>ASLM ${b.e}</td><td class="ok">${b.g}</td><td class="ko">${b.p}</td><td class="pts">${pc(b)}</td><td>${forme(b)}</td></tr>`).join('')}</tbody></table>`;
+  const b=team&&B.find(x=>x.e===team);
+  if(b){
+    const cl=CL[team===1?1:2],i=cl.findIndex(r=>r[0]==='ASLM '+team),d=b.f[b.f.length-1].w;let n=0;for(const x of b.f.slice().reverse()){if(x.w!==d)break;n++}
+    const li=[i>=0?['📊 Dans la poule',`${i+1}${i?'e':'er'} sur ${cl.length} · ${s(cl[i][1],'point','points')}`]:0,['🏠 À domicile',`${s(b.dg,'gagné','gagnés')} · ${s(b.dp,'perdu','perdus')}`],['🚗 À l’extérieur',`${s(b.eg,'gagné','gagnés')} · ${s(b.ep,'perdu','perdus')}`],
+      ['🏐 Sets',`${s(b.sg,'gagné','gagnés')} · ${s(b.sp,'perdu','perdus')}`],b.pg+b.pp?['🔢 Points',`${b.pg} marqués · ${b.pp} encaissés`]:0,[d?'🔥 En ce moment':'💪 En ce moment',n>1?`${n} ${d?'victoires':'défaites'} de suite`:`dernier match ${d?'gagné':'perdu'}`],
+      b.serre?['⏱️ Matchs en 5 sets',String(b.serre)]:0,b.top?['⭐ Plus belle victoire',`${esc(b.top.r)} · ${esc(b.top.m.a)} – ${esc(b.top.m.b)}`]:0].filter(Boolean);
+    h+=`<dl style="--c:${col(team)}">${li.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`}
+  else{const g=B.reduce((t,x)=>t+x.g,0),p=B.reduce((t,x)=>t+x.p,0),D=new Set(M.filter(m=>!m.x&&derby(m)&&resDe(m)).map(mid)).size;
+    h+=`<p class="src">Les trois équipes ensemble : <b>${s(g,'match gagné','matchs gagnés')}</b>, <b>${s(p,'perdu','perdus')}</b>.${D?` Un derby compte pour les deux équipes : une victoire et une défaite.`:''} Choisissez une équipe en haut pour voir le détail.</p>`}
+  const att=(team?(b?b.att:0):B.reduce((t,x)=>t+x.att,0));if(att)h+=`<p class="src">⏳ ${s(att,'résultat saisi par le club, en attente','résultats saisis par le club, en attente')} sur le site FFVB.</p>`;
+  el.innerHTML=h;
+};
+const gagnant=(m,r)=>{const[x,y]=r.split('-').map(Number);return x>y?`<b class="vq">🏆 ${esc(m.a)}</b> – ${esc(m.b)}`:`${esc(m.a)} – <b class="vq">🏆 ${esc(m.b)}</b>`};
 const renderRes=()=>{
+  renderBilan();
   const r=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&(m.r||(SC[mid(m)]&&okScore(SC[mid(m)].r)))).sort((a,b)=>b.d.localeCompare(a.d));
   $('#resList').innerHTML=r.length?r.map(m=>{const o=out(m);if(!m.r){const p=out({...m,r:SC[mid(m)].r});return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
-  <div class="it ${p}" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div><div class="res"><div class="t">${esc(m.a)} – ${esc(m.b)}<span class="badge">${p==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(SC[mid(m)].r)}</div></div>${clubBlock(m)}${pnBox(mid(m))}</div></div>`}return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
+  <div class="it ${p}" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div><div class="res"><div class="t">${gagnant(m,SC[mid(m)].r)}<span class="badge">${p==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(SC[mid(m)].r)}</div></div>${clubBlock(m)}${pnBox(mid(m))}</div></div>`}return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
   <div class="it ${o}" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
-  <div class="res"><div class="t">${esc(m.a)} – ${esc(m.b)}<span class="badge">${o==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(m.r)}</div><div class="sets">${esc(m.s)}</div></div>${clubBlock(m)}${pnBox(mid(m))}</div></div>`}).join(''):'<p class="empty">Aucun résultat.</p>';
+  <div class="res"><div class="t">${gagnant(m,m.r)}<span class="badge">${o==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(m.r)}</div><div class="sets">${esc(m.s)}</div></div>${clubBlock(m)}${pnBox(mid(m))}</div></div>`}).join(''):'<p class="empty">Aucun résultat.</p>';
   fillPronos();
 };
 const renderTables=()=>{
@@ -284,11 +315,12 @@ async function stats(){
     const jr=s=>{const t=pd(s).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});return t.charAt(0).toUpperCase()+t.slice(1)},hm=ms=>new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),
       du=ms=>{const m=Math.round(ms/6e4);return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')};
     // Un live relancé par la même personne compte comme un seul live (la relance compte comme une coupure)
+    const vainq=v=>{const m=matchDe(v.ev),k=v.score.sa>v.score.sb?0:1;return m?[m.a,m.b][k]:(v.eq||[])[k]||'Équipe '+'AB'[k]};
     const LV=[];for(const v of x.lives.slice().reverse()){const p=LV[LV.length-1];
       if(p&&p.motif==='Relancé'&&p.ev===v.ev&&p.nom===v.nom&&v.debut-(p.debut+p.duree)<15*6e4)LV[LV.length-1]={...v,debut:p.debut,duree:v.debut+v.duree-p.debut,pic:Math.max(p.pic,v.pic),entrees:p.entrees+v.entrees,inscrits:Math.max(p.inscrits,v.inscrits),mots:p.mots+v.mots,emojis:p.emojis+v.emojis,coupures:p.coupures+v.coupures+1,score:v.score||p.score};
       else LV.push({...v})}
     const L=LV.reverse().map(v=>`<div class="qlv"><b>🎥 ${esc(titreLive(v.ev))}</b><p>${esc(jr(new Date(v.debut).toLocaleDateString('fr-CA',{timeZone:'Europe/Paris'})))}, ${hm(v.debut)} – ${hm(v.debut+v.duree)} · ${du(v.duree)} · filmé par <b>${esc(v.nom)}</b></p>
-      <p>👀 <b>${+v.pic}</b> en même temps au plus · ${+v.entrees} ouverture${v.entrees>1?'s':''} du live · ${+v.inscrits} inscrit${v.inscrits>1?'s':''} différent${v.inscrits>1?'s':''}</p><p>💬 ${+v.mots} message${v.mots>1?'s':''} · 👏 ${+v.emojis} emoji${v.emojis>1?'s':''} · 📴 ${+v.coupures} coupure${v.coupures>1?'s':''}${v.score?` · 🏐 sets ${+v.score.sa}-${+v.score.sb}`:''}</p><p><small>Fin : ${esc(v.motif)}</small></p></div>`).join('');
+      <p>👀 <b>${+v.pic}</b> en même temps au plus · ${+v.entrees} ouverture${v.entrees>1?'s':''} du live · ${+v.inscrits} inscrit${v.inscrits>1?'s':''} différent${v.inscrits>1?'s':''}</p><p>💬 ${+v.mots} message${v.mots>1?'s':''} · 👏 ${+v.emojis} emoji${v.emojis>1?'s':''} · 📴 ${+v.coupures} coupure${v.coupures>1?'s':''}${v.score?` · 🏐 sets ${+v.score.sa}-${+v.score.sb}`:''}</p>${v.score&&(v.score.sa===3||v.score.sb===3)?`<p>🏆 Vainqueur : <b>${esc(vainq(v))}</b></p>`:''}<p><small>Fin : ${esc(v.motif)}</small></p></div>`).join('');
     const J=x.jours.slice(0,14).map(j=>`<li><span>📅 <b>${esc(jr(j.d))}</b></span><span>🟢 ${+j.pic} max · 📱 ${+j.appareils} · 👤 ${+j.inscrits}</span></li>`).join('');
     c.innerHTML=`<h3>Lives</h3>${L||'<p>Aucun live depuis la mise en place des stats.</p>'}<h3>Connexions par jour</h3>${J?`<p>🟢 le plus de personnes en même temps · 📱 appareils différents · 👤 inscrits différents</p><ul>${J}</ul>`:'<p>Pas encore de chiffres.</p>'}<p>Chiffres seulement, aucun nom. Gardés 60 jours.</p>`;
   }catch(_){c.innerHTML='<p>Stats indisponibles. Vérifiez votre connexion, puis réessayez.</p>'}

@@ -338,7 +338,7 @@ export class Salle {
     const i = await this.lisInfo();
     if (i && !i.fini) {
       const st = this.st(), fin = Date.now();
-      try { await tableau(this.env, 'stat', { ev: i.ev, nom: i.nom, debut: i.debut, fin, duree: Math.max(0, (st.der || fin) - i.debut), pic: st.pic, entrees: st.entrees, inscrits: (st.u || []).length, mots: st.mots, emojis: st.emojis, coupures: st.coupures, score: i.score ? { a: i.score.a, b: i.score.b, sa: i.score.sa, sb: i.score.sb } : null, motif: vers ? 'Relancé' : propre(motif.replace(/^\W+/u, ''), 80) }); } catch (e) {}
+      try { await tableau(this.env, 'stat', { ev: i.ev, eq: i.eq || null, nom: i.nom, debut: i.debut, fin, duree: Math.max(0, (st.der || fin) - i.debut), pic: st.pic, entrees: st.entrees, inscrits: (st.u || []).length, mots: st.mots, emojis: st.emojis, coupures: st.coupures, score: i.score ? { a: i.score.a, b: i.score.b, sa: i.score.sa, sb: i.score.sb } : null, motif: vers ? 'Relancé' : propre(motif.replace(/^\W+/u, ''), 80) }); } catch (e) {}
       await this.gardeInfo({ id: i.id, fini: 1 });
       await this.etat.storage.deleteAlarm();
       try { await tableau(this.env, 'ferme', { id: i.id }); } catch (e) {}

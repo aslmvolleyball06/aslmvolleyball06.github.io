@@ -308,10 +308,15 @@ main{padding:18px 0 48px}
 .res .sets{grid-column:1/-1;font-size:13px;color:var(--mut)}
 .W{--rc:var(--win)}.L{--rc:var(--loss)}
 #resList .it.W .sc,#resList .it.L .sc{border:2.5px solid var(--rc);border-radius:10px;padding:4px 9px;color:var(--rc);background:color-mix(in srgb,var(--rc) 10%,var(--card))}
+#bilan{margin-top:14px}#bilan table{margin-bottom:10px}#bilan td:first-child,#bilan th:first-child{padding-right:0}#bilan th,#bilan td{padding:9px 5px;text-align:center}#bilan th:nth-child(2),#bilan td:nth-child(2){text-align:left;white-space:nowrap}#bilan td.pts::after{content:" %";font-size:13px}
+#bilan .fo{display:inline-flex;gap:3px}#bilan .fo i{font:700 12px/20px Barlow,sans-serif;width:20px;border-radius:6px;background:var(--rc);color:#fff;text-align:center}
+#bilan dl{margin:0 0 14px;background:var(--card);border-radius:14px;border-left:5px solid var(--c);padding:6px 14px}#bilan dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}#bilan dl div:last-child{border:0}#bilan dt{color:var(--mut);white-space:nowrap}#bilan dd{margin:0;font-weight:700;text-align:right}
+@media(max-width:420px){#bilan table{font-size:14px}#bilan th{font-size:12px}#bilan .fo{gap:2px}#bilan .fo i{width:17px;font-size:11px}}
+.vq{font-weight:800}
 .badge{font:700 13px Barlow;padding:2px 8px;border-radius:8px;background:var(--rc);color:#fff;margin-left:6px;vertical-align:3px}
 </style>
   <section id="v-matchs" hidden><p class="src" id="matchSrc"></p><div id="matchList"></div></section>
-  <section id="v-resultats" hidden><p class="src live">Derniers scores en direct sur le site FFVB : <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=APA">ASLM 1</a> · <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=HPB">ASLM 2 et 3</a></p><details id="pronoCl" class="me" hidden><summary>🎯 Classement des pronos</summary><p class="src">Pour le fun : 3 points pour le score exact en sets, 1 point pour le bon vainqueur.</p><div id="pronoList"></div></details><div id="resList"></div></section>
+  <section id="v-resultats" hidden><p class="src live">Derniers scores en direct sur le site FFVB : <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=APA">ASLM 1</a> · <a href="https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=HPB">ASLM 2 et 3</a></p><details id="pronoCl" class="me" hidden><summary>🎯 Classement des pronos</summary><p class="src">Pour le fun : 3 points pour le score exact en sets, 1 point pour le bon vainqueur.</p><div id="pronoList"></div></details><div id="bilan" class="tbl" hidden></div><div id="resList"></div></section>
 
 <style>
 .tbl h2{font:800 22px/1.1 "Barlow Condensed",Barlow,sans-serif;margin:6px 0 2px}
@@ -411,6 +416,6 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
   <p class="copy"><button type="button" class="chLire">📄 Lire la charte du club</button>© 2026 MGI · Application ASLM Volley · Tous droits réservés</p>
 </main>
 
-<script src="app.js?v=72"></script>
+<script src="app.js?v=73"></script>
 </body>
 </html>
