@@ -230,7 +230,7 @@ const renderMatchs=()=>{
 };
 const VER=+(/app\.js\?v=(\d+)/.exec((document.querySelector('script[src*="app.js"]')||{}).src)||[])[1]||0;
 const VIEWS=['agenda','matchs','resultats','classements','presences','live','responsable'];
-let LIVE=null,LIVES=[],ENLIGNE=0;   // onglet Live (live.js), lives en cours, applis ouvertes
+let LIVE=null,LIVES=[],ENLIGNE=0,YOUTUBE=0;   // onglet Live (live.js), lives en cours, applis ouvertes
 const render=()=>{
   for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',+b.dataset.t===team);
   renderAgenda();renderRes();renderTables();renderStats();renderAnnonce();
@@ -268,7 +268,7 @@ let HORS=false;   // déconnecté par le super admin, jusqu'à la prochaine ouve
 async function chercheLives(){
   if(HORS)return;
   chercheLives.t=Date.now();
-  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI+'&a='+APP,{cache:'no-store',...(UID&&!chercheLives.connu?{method:'POST',body:await firebase.auth().currentUser.getIdToken()}:{})});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;if(x.dehors){HORS=true;LIVES=[];ENLIGNE=0;if(LIVE)LIVE.sors();for(const d of document.querySelectorAll('dialog[open]'))d.close();$('#dehors').showModal();majLive();return}chercheLives.connu=!!x.connu;const mj=+x.maj||0;if(MAJT===null)MAJT=mj;else if(mj>MAJT){MAJT=mj;AUTO.pret='f'+mj;AUTO.geste=0;setTimeout(appliqueMaj,500)}ENLIGNE=+x.enligne||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
+  try{const r=await fetch(LIVE_URL+'/etat?i='+MOI+'&a='+APP,{cache:'no-store',...(UID&&!chercheLives.connu?{method:'POST',body:await firebase.auth().currentUser.getIdToken()}:{})});if(!r.ok)throw 0;const x=await r.json(),L=x.lives;if(x.dehors){HORS=true;LIVES=[];ENLIGNE=0;if(LIVE)LIVE.sors();for(const d of document.querySelectorAll('dialog[open]'))d.close();$('#dehors').showModal();majLive();return}chercheLives.connu=!!x.connu;const mj=+x.maj||0;if(MAJT===null)MAJT=mj;else if(mj>MAJT){MAJT=mj;AUTO.pret='f'+mj;AUTO.geste=0;setTimeout(appliqueMaj,500)}ENLIGNE=+x.enligne||0;YOUTUBE=+x.yt||0;LIVES=Array.isArray(L)?L.filter(l=>l&&/^[0-9a-f]{24}$/.test(l.id)&&typeof l.ev==='string'):[]}
   catch(_){LIVES=[];ENLIGNE=0}
   majLive();majEnLigne();if(LIVE)LIVE.liste();
 }
@@ -335,7 +335,7 @@ function ouvreLive(){
     LIVE=window.LiveASLM({serveur:LIVE_URL,esc,lives:()=>LIVES,titre:titreLive,equipes:ev=>{const m=matchDe(ev);return m?[m.a,m.b]:null},
       choix:()=>{const vu=new Set(),L=[];for(const m of M)if(!m.x&&m.d===TODAY&&!vu.has(mid(m))){vu.add(mid(m));L.push([mid(m),`${m.a} – ${m.b}${m.h?' ('+m.h.replace(':','h')+')':''}`,m.e===myQ()?0:1])}
         return[...L.sort((a,b)=>a[2]-b[2]),['entrainement','Entraînement'],['autre','Autre (tournoi, essai…)']]},
-      sup:()=>SUPER,qui:()=>quiEstLa(),inscrit:()=>!!UID&&profilOK(),pseudo:()=>clean(myRec().n||PSEUDO),jeton:()=>firebase.auth().currentUser.getIdToken(),presente:()=>openWelcome(false),
+      sup:()=>SUPER,youtube:()=>!!YOUTUBE&&(ADMIN||SUPER),qui:()=>quiEstLa(),inscrit:()=>!!UID&&profilOK(),pseudo:()=>clean(myRec().n||PSEUDO),jeton:()=>firebase.auth().currentUser.getIdToken(),presente:()=>openWelcome(false),
       change:majLive,actualise:()=>setTimeout(chercheLives,600),
       partage:async(ev,avant)=>{
         const m=matchDe(ev),l=LIVES.find(x=>x.ev===ev),par=LIVE.filme()?clean(myRec().n||PSEUDO):l?clean(l.nom):'',L=[];

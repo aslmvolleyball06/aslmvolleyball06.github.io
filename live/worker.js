@@ -1,9 +1,12 @@
 // Serveur des lives du Planning ASLM Volley (Cloudflare, offre gratuite, sans carte bancaire).
 // Le téléphone qui filme envoie image et son par petits paquets à une « Salle »,
-// qui les renvoie à ceux qui regardent. Rien n'est enregistré.
+// qui les renvoie à ceux qui regardent. Rien n'est enregistré ici.
+// Au choix de l'admin qui filme, le live part aussi sur la chaîne YouTube du club (youtube.js).
 // Filmer : joueurs inscrits (fiche Firebase). Seuls la personne qui filme et le super admin peuvent arrêter
 // un live ; il peut être relancé tout de suite, sans blocage. La personne qui filme garde la main sur le score,
 // et c'est elle qui accepte ou refuse qu'un autre joueur tienne le score.
+import { Relais, cleYoutube } from './youtube.js';
+
 const APPLI = 'https://aslmvolleyball06.github.io';
 const PROJET = 'aslm-volley';
 const FICHES = `https://firestore.googleapis.com/v1/projects/${PROJET}/databases/(default)/documents/`;
@@ -102,7 +105,7 @@ export class Tableau {
       if (chemin === '/etat') await this.jour(b, Object.keys(en).length, t);
       return rep({ lives: enCours(), enligne: Object.keys(en).length, connu: !!(en[b.i] || {}).u, maj: (await this.etat.storage.get('maj')) || 0 });
     }
-    let non = '', remplace = [];
+    let non = '', remplace = [], yt = b.yt ? 1 : 0;
     if (chemin === '/ouvre') {
       // La même personne relance un live (appli rechargée…) : le nouveau remplace l'ancien
       const sien = Object.entries(x.lives).filter(([i, l]) => i !== b.id && l.uid === b.uid).map(e => e[0]);
@@ -110,12 +113,14 @@ export class Tableau {
       const meme = b.ev[0] === 'm' && autres.find(l => l.ev === b.ev);
       if (meme) non = `${meme.nom} filme déjà ce match.`;
       else if (autres.length >= MAX_LIVES) non = 'Il y a déjà trop de lives en même temps.';
+      // Une seule clé YouTube : un seul live à la fois sur la chaîne
+      if (yt && autres.some(l => l.yt)) yt = 0;
       if (!non) { remplace = sien; for (const i of sien) delete x.lives[i]; }
     }
     if (chemin === '/ferme') delete x.lives[b.id];
-    else if (!non) x.lives[b.id] = { ev: b.ev, nom: b.nom, uid: b.uid, nb: b.nb || 0, score: b.score || null, debut: b.debut, vu: t };
+    else if (!non) x.lives[b.id] = { ev: b.ev, nom: b.nom, uid: b.uid, yt, nb: b.nb || 0, score: b.score || null, debut: b.debut, vu: t };
     await this.etat.storage.put('x', x);
-    return rep({ non, remplace });
+    return rep({ non, remplace, yt });
   }
   // Connexions du jour : le plus de personnes en même temps, le nombre d'appareils et d'inscrits différents (heure de Paris)
   async jour(b, n, t) {
@@ -155,7 +160,7 @@ export class Salle {
       else if (this.voir().length > MAX_SPECTATEURS) { this.dit(b, { t: 'non', m: 'Trop de monde regarde déjà ce live.' }); b.close(1000); }
       else {
         this.dit(b, { t: this.film() ? 'live' : 'attente' });
-        this.dit(b, { t: 'score', s: i.score, eq: i.eq || null });
+        this.dit(b, { t: 'score', s: i.score, eq: i.eq || null, yt: i.yt ? 1 : 0 });
         this.dit(b, { t: 'mots', l: this.vusMots(), ferme: this.ferme });
         if (this.groupe.length) b.send(this.colle());
         this.vus.set(b, { recu: this.heure, saute: false });
@@ -233,6 +238,8 @@ export class Salle {
     const droit = ws.deserializeAttachment();
     if (!droit || !droit.ok || m.byteLength < 13) return;
     if (m.byteLength > 3e6 || Date.now() - droit.debut > DUREE) return this.finit('Le live s’arrête au bout de 3 heures.');
+    // Vers YouTube : on prend l'image et le son AAC, et on retire ce son du paquet des spectateurs
+    if (droit.yt) { m = this.versYoutube().prend(m); if (m.byteLength < 13) return; }
     const debut = new Uint8Array(m, 0, 1)[0] === 0;
     this.heure = new DataView(m).getFloat64(1);
     if (debut) this.groupe = [];
@@ -251,6 +258,10 @@ export class Salle {
     if (Date.now() - this.garde > 30e3) { this.garde = Date.now(); await this.etat.storage.setAlarm(Date.now() + SILENCE); }
     if (Date.now() - this.signe > 30e3) await this.signale();
   }
+  versYoutube() {
+    if (!this.yt) this.yt = new Relais(cleYoutube(this.env), (e, m) => { const f = this.film(); if (f) this.dit(f, { t: 'yt', e, m }); });
+    return this.yt;
+  }
   async ordreFilm(ws, o) {
     const droit = ws.deserializeAttachment();
     if (droit && droit.ok) {
@@ -266,16 +277,21 @@ export class Salle {
     if (i && (i.fini || i.cle !== o.cle || i.uid !== uid)) throw panne('Ce live est terminé.');
     // Entraînement, tournoi… : la personne qui filme donne le nom des deux équipes, pour le score
     const eq = o.ev[0] === 'm' ? null : [0, 1].map(k => { const x = propre((Array.isArray(o.eq) ? o.eq : [])[k], 24); return x && !deplace(x) ? x : 'Équipe ' + 'AB'[k]; });
-    const neuf = i || { id: o.id, cle: o.cle, uid, nom, ev: o.ev, eq, debut: Date.now(), score: null };
+    const neuf = i || { id: o.id, cle: o.cle, uid, nom, ev: o.ev, eq, debut: Date.now(), score: null, yt: 0 };
+    // YouTube : réservé aux admins du club, et seulement si la clé est dans Cloudflare
+    if (!i && o.yt && cleYoutube(this.env) && await estAdmin(uid, o.jeton)) neuf.yt = 1;
     if (!/^[0-9a-f]{24}$/.test(neuf.id) || this.env.SALLES.idFromName(neuf.id).toString() !== this.etat.id.toString()) throw panne('Demande incorrecte.');
-    const { non, remplace } = await tableau(this.env, 'ouvre', { ...neuf, cle: undefined, nb: this.voir().length });
+    const { non, remplace, yt } = await tableau(this.env, 'ouvre', { ...neuf, cle: undefined, nb: this.voir().length });
     if (non) throw panne(non);
+    const pris = !!neuf.yt && !yt; if (pris) neuf.yt = 0;
     if (!i) await this.gardeInfo(neuf);
     this.garde = Date.now(); await this.etat.storage.setAlarm(Date.now() + SILENCE);
     for (const w of this.etat.getWebSockets('film')) if (w !== ws && w.readyState < 2) { w.serializeAttachment(null); try { w.close(1000); } catch (e) {} }
-    ws.serializeAttachment({ ok: 1, debut: neuf.debut, nom, uid });
+    ws.serializeAttachment({ ok: 1, debut: neuf.debut, nom, uid, yt: neuf.yt ? 1 : 0 });
     this.groupe = []; this.signe = Date.now();
-    this.dit(ws, { t: 'ok', score: neuf.score, eq: neuf.eq || null }); this.dit(ws, { t: 'mots', l: this.vusMots(), ferme: this.ferme }); this.tous({ t: 'live' }); this.compte(); this.ditDemandes();
+    this.dit(ws, { t: 'ok', score: neuf.score, eq: neuf.eq || null, yt: neuf.yt ? 1 : pris ? 2 : 0 });
+    if (neuf.yt && this.yt && this.yt.etat) this.dit(ws, { t: 'yt', e: this.yt.etat, m: '' });
+    this.dit(ws, { t: 'mots', l: this.vusMots(), ferme: this.ferme }); this.tous({ t: 'live' }); this.compte(); this.ditDemandes();
     // Les spectateurs de l'ancien live passent tout seuls sur le nouveau
     for (const r of remplace || []) try { await this.env.SALLES.get(this.env.SALLES.idFromName(r)).fetch('https://salle/remplace?vers=' + neuf.id); } catch (e) {}
   }
@@ -330,7 +346,7 @@ export class Salle {
     // Points de chaque set terminé (5 au plus)
     const l = (Array.isArray(s.l) ? s.l : []).slice(0, 5).filter(p => Array.isArray(p) && n(p[0], 99) && n(p[1], 99)).map(p => [p[0], p[1]]);
     await this.gardeInfo({ ...this.info, score: { a: s.a, b: s.b, sa: s.sa, sb: s.sb, l, par } });
-    const m = { t: 'score', s: this.info.score, eq: this.info.eq || null };
+    const m = { t: 'score', s: this.info.score, eq: this.info.eq || null, yt: this.info.yt ? 1 : 0 };
     this.tous(m); const f = this.film(); if (f) this.dit(f, m);
     if (Date.now() - this.signe > 5e3) await this.signale();
   }
@@ -343,6 +359,7 @@ export class Salle {
       await this.etat.storage.deleteAlarm();
       try { await tableau(this.env, 'ferme', { id: i.id }); } catch (e) {}
     }
+    if (this.yt) { const p = this.yt.fin(); this.yt = null; if (this.etat.waitUntil) this.etat.waitUntil(p); }
     this.groupe = [];
     for (const w of this.etat.getWebSockets()) if (w.readyState < 2) { this.dit(w, { t: 'fin', m: motif, vers }); try { w.close(1000); } catch (e) {} }
   }
@@ -398,7 +415,7 @@ export default {
     {
       let qui = ''; if (corps) try { qui = await identifie(corps); } catch (e) {}
       const a = u.searchParams.get('a') || '';
-      return json(await tableau(env, u.pathname.slice(1), { i, u: qui, a: /^[0-9a-f]{16}$/.test(a) ? a : i }));
+      return json({ ...await tableau(env, u.pathname.slice(1), { i, u: qui, a: /^[0-9a-f]{16}$/.test(a) ? a : i }), yt: cleYoutube(env) ? 1 : 0 });
     }
     if (u.pathname === '/lives') return new Response(JSON.stringify(await tableau(env, '')), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': APPLI } });
     if (u.pathname === '/salle') {

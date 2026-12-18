@@ -1,7 +1,7 @@
 # Serveur des lives
 
 Onglet « Live » de l'appli : un joueur filme avec son téléphone, les autres regardent dans l'appli.
-Rien n'est enregistré. Cloudflare installe ce dossier (programme `aslm-live`) à chaque envoi sur GitHub.
+Rien n'est enregistré ici. Cloudflare installe ce dossier (programme `aslm-live`) à chaque envoi sur GitHub.
 
 - `worker.js` : une « Salle » par live (elle renvoie les images à ceux qui regardent) et un « Tableau » (liste des lives).
 - L'écran est dans `live.js`, à la racine.
@@ -19,4 +19,7 @@ Rien n'est enregistré. Cloudflare installe ce dossier (programme `aslm-live`) �
 - Même personne qui relance un live : le nouveau remplace l'ancien et les spectateurs suivent.
 - Limites : 4 lives en même temps, 100 spectateurs par live, 3 heures, un seul live par match.
 - Offre gratuite, sans carte bancaire : si la limite du jour est dépassée, le live s'arrête, sans facture.
-- Aucun secret : `LIVE_CODE` (premier essai) ne sert plus et peut être supprimé dans Cloudflare.
+- `youtube.js` : au choix d'un admin qui filme, le live part aussi sur la chaîne YouTube du club (une case à cocher avant de filmer).
+  Le score est alors dessiné sur l'image. Un seul live à la fois sur la chaîne. Si YouTube ne répond pas, le live continue dans l'appli.
+- Secret `YOUTUBE_CLE` (Cloudflare) : la clé de flux de la chaîne, à ne donner à personne. Sans elle, la case n'apparaît pas.
+- `LIVE_CODE` (premier essai) ne sert plus et peut être supprimé dans Cloudflare.
