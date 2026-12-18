@@ -51,6 +51,12 @@ service cloud.firestore {
         && request.resource.data.k == 'MOT_DE_PASSE_SUPER';
     }
 
+    // Licences du club : lues par le bureau seulement, modifiées par le super admin.
+    match /licences/{doc} {
+      allow read: if isAdmin();
+      allow write: if isSuper();
+    }
+
     // Annonce, créneaux et scores saisis par le club : admins ; remise à zéro des comptes : super admin.
     match /config/{doc} {
       allow read: if true;

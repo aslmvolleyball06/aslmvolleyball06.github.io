@@ -229,11 +229,11 @@ const renderMatchs=()=>{
   $('#matchList').innerHTML=`<h2 class="mt">À venir (${av.length})</h2>${liste(av)||'<p class="empty">Aucun match à venir.</p>'}<h2 class="mt">Déjà joués (${ap.length})</h2>${liste(ap)||'<p class="empty">Aucun match joué.</p>'}`;
 };
 const VER=+(/app\.js\?v=(\d+)/.exec((document.querySelector('script[src*="app.js"]')||{}).src)||[])[1]||0;
-const VIEWS=['agenda','matchs','resultats','classements','presences','live','responsable'];
+const VIEWS=['agenda','matchs','resultats','classements','presences','licences','live','responsable'];
 let LIVE=null,LIVES=[],ENLIGNE=0,YOUTUBE=0;   // onglet Live (live.js), lives en cours, applis ouvertes
 const render=()=>{
   for(const b of document.querySelectorAll('.chip'))b.setAttribute('aria-pressed',+b.dataset.t===team);
-  renderAgenda();renderRes();renderTables();renderStats();renderAnnonce();
+  renderAgenda();renderRes();renderTables();renderStats();renderAnnonce();renderLic();
 };
 const route=()=>{
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'agenda';
@@ -241,6 +241,7 @@ const route=()=>{
   for(const s of VIEWS)$('#v-'+s).hidden=s!==v;
   for(const a of document.querySelectorAll('nav a')){if(a.hash==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   if(v==='responsable')renderAdmin();
+  if(v==='licences'){licErr='';renderLic()}
   if(v==='live')ouvreLive();
   majLive();window.scrollTo(0,0);
 };
@@ -371,6 +372,7 @@ document.addEventListener('click',e=>{
 const FBV='10.12.2';
 const loadJS=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 let FS=null,UID=null,ADMIN=false,SUPER=false,EDIT=false;
+let LIC=null,licErr='',licStop=null,licMod='';
 let PRES={},PALL={},state='off',writing=Promise.resolve(),ANN=null,ENVOI=null;
 const CHARTE_V='2026-12-b';
 let CH=ls.get('aslm-charte')||'',CHD=ls.get('aslm-charte-d')||'',VIS=ls.get('aslm-visiteur')==='1',PSEUDO=ls.get('aslm-pseudo')||'',PQ=+ls.get('aslm-q')||0,PEND=new Set(),syncDone=false,EPOCH=0,seenMine=false;
@@ -496,6 +498,7 @@ function fillPres(){
   fillPronos();
   if(!$('#v-presences').hidden)renderStats();
   if(!$('#v-responsable').hidden)renderAdmin();
+  renderLic();
 }
 const APERO=[['B','🍺','Bière'],['V','🍷','Vin'],['K','🍾','Prosecco'],['S','🥤','Soft'],['P','🥖','Pain'],['A','🥨','Biscuits apéro'],['C','🥪','Croque-monsieur'],['G','🍰','Gâteau'],['M','🦆','Mousson de canard'],['O','✨','Autre']];
 const TK=ev=>ev+'#k';
@@ -769,6 +772,7 @@ function toast(txt,undel){
 function renderAdmin(){
   $('#adForm').hidden=ADMIN;$('#adPanel').hidden=!ADMIN;$('#suForm').hidden=SUPER;$('#suPanel').hidden=!SUPER;if(SUPER)renderSuper();
   const CX='Connexion à la base en cours…';
+  renderLic();
   if(!live()){$('#adMsg').textContent=CX;return}
   if($('#adMsg').textContent===CX)$('#adMsg').textContent='';
   if(!ADMIN)return;
@@ -832,6 +836,76 @@ document.addEventListener('click',async e=>{
   else suppr=suppr.filter(s=>s!==b.dataset.undel);
   try{await saveCfg('creneaux',{ajouts,suppr});$('#adMsg').textContent=b.dataset.del?'Entraînement supprimé.':'Entraînement rétabli.';if(!b.dataset.del){const t=$('#toast');if(t)t.className=''}
     if(b.dataset.del&&suppr.includes(b.dataset.del))toast('Entraînement supprimé.',b.dataset.del)}catch(er){adErr(er)}
+});
+// ---------- Licences (bureau seulement : la base refuse la lecture aux autres, rien n'est écrit dans ce dépôt public) ----------
+const LIQ=['','ASLM 1','ASLM 2','ASLM 3'],nomLic=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,60),numLic=v=>String(v||'').replace(/\D/g,'').slice(0,8);
+const cleLic=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function suisLic(){
+  if(!ADMIN||!FS||licStop)return;
+  licStop=FS.collection('licences').doc('liste').onSnapshot(d=>{const l=d.exists&&d.data().l;LIC=(Array.isArray(l)?l:[]).filter(x=>x&&nomLic(x.n)).map(x=>({n:nomLic(x.n),l:numLic(x.l),q:LIQ[+x.q]?+x.q:0})).sort((a,b)=>a.n.localeCompare(b.n,'fr'));licErr='';renderLic()},
+    e=>{licStop=null;LIC=null;licErr=e&&e.code==='permission-denied'?'Les licences ne sont pas encore ouvertes dans la base (règle à ajouter par le super admin).':'Liste indisponible, vérifiez votre connexion.';renderLic()});
+}
+function fermeLic(){if(licStop){licStop();licStop=null}LIC=null;licErr='';$('#liList').innerHTML='';$('#liQ').value='';finLic()}
+const licVues=()=>{const m=cleLic($('#liQ').value).split(' ').filter(Boolean);return (LIC||[]).filter(x=>(!team||x.q===team)&&(t=>m.every(k=>t.includes(k)||(k.length>2&&x.l.includes(k))))(cleLic(x.n+' '+LIQ[x.q])))};
+// Onglet visible du bureau seulement, rangé par équipe (boutons du haut)
+function renderLic(){
+  $('#liTab').hidden=!ADMIN;$('#liTab').parentNode.classList.toggle('sept',ADMIN);
+  if(!ADMIN&&(LIC||licStop))fermeLic();
+  if($('#v-licences').hidden)return;
+  $('#liBox').hidden=!ADMIN||!LIC;$('#liSu').hidden=!SUPER;
+  if(!ADMIN){$('#liMsg').innerHTML=live()?'🔒 Réservé au bureau. <a href="#responsable" class="lnk">Se connecter</a>':'Connexion à la base en cours…';return}
+  if(!LIC){if(!licErr)suisLic();$('#liMsg').textContent=licErr||'Chargement…';return}
+  if(/^(Chargement|Connexion|🔒|Liste ind|Les lic)/.test($('#liMsg').textContent))$('#liMsg').textContent='';
+  const v=licVues(),sans=v.filter(x=>!x.l).length;
+  $('#liNb').textContent=team===4?'Les licences des Loisirs ne sont pas suivies ici.':!LIC.length?'Aucune licence enregistrée pour l’instant.':`${v.length} personne${v.length>1?'s':''}${sans?` · ${sans} numéro${sans>1?'s':''} à compléter`:''}. Touchez un numéro pour le copier.`;
+  $('#liList').innerHTML=[1,2,3,0].map(q=>{const l=v.filter(x=>x.q===q);return !l.length?'':`<div class="ligr"><h2>${LIQ[q]||'Sans équipe'} <small>· ${l.length}</small></h2><button type="button" class="btn" data-ligr="${q}">📋 Tout copier</button></div><ul class="sul lil">${l.map(x=>`<li><span class="nm">${esc(x.n)}</span>${x.l?`<button type="button" class="num" data-licop="${x.l}" aria-label="Copier le numéro de ${esc(x.n)}">${x.l} 📋</button>`:'<button type="button" class="num" disabled>à compléter</button>'}${SUPER?`<button type="button" data-limod="${esc(x.n)}" aria-label="Modifier ${esc(x.n)}">✏️</button>`:''}</li>`).join('')}</ul>`}).join('');
+}
+async function copie(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(_){}
+  const z=document.createElement('textarea');z.value=t;z.style.cssText='position:fixed;opacity:0';document.body.append(z);z.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}z.remove();return ok;
+}
+const licEr=e=>{$('#liMsg').textContent=e&&e.code==='permission-denied'?'Refusé par la base : seul le super admin peut modifier les licences.':'Non enregistré, vérifiez votre connexion.'};
+const saveLic=l=>FS.collection('licences').doc('liste').set({l:l.slice(0,600),t:firebase.firestore.FieldValue.serverTimestamp()});
+function finLic(){licMod='';$('#liForm').reset();$('#liTit').textContent='Ajouter une licence';$('#liX').hidden=$('#liDel').hidden=true}
+$('#liQ').addEventListener('input',renderLic);
+$('#liX').addEventListener('click',finLic);
+$('#liDel').addEventListener('click',async()=>{
+  if(!SUPER||!LIC||!licMod||!confirm(`Supprimer la licence de ${licMod} ?`))return;
+  try{await saveLic(LIC.filter(y=>y.n!==licMod));finLic();$('#liMsg').textContent='Licence supprimée.';toast('Licence supprimée.')}catch(er){licEr(er)}
+});
+$('#liList').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!LIC)return;
+  const fait=ok=>{b.textContent=ok?'✅ Copié':'Copie impossible';setTimeout(renderLic,1500)};
+  if(b.dataset.licop){fait(await copie(b.dataset.licop));return}
+  if(b.dataset.ligr){const l=licVues().filter(x=>x.q===+b.dataset.ligr),o=l.filter(x=>x.l),ok=await copie(o.map(x=>x.n+' : '+x.l).join('\n'));fait(ok);
+    if(ok)$('#liMsg').textContent=`${o.length} licence${o.length>1?'s':''} copiée${o.length>1?'s':''} : il suffit de coller.${l.length>o.length?` ${l.length-o.length} sans numéro non copiée${l.length-o.length>1?'s':''}.`:''}`;return}
+  if(!SUPER)return;
+  if(b.dataset.limod){const x=LIC.find(y=>y.n===b.dataset.limod);if(!x)return;licMod=x.n;$('#liN').value=x.n;$('#liL').value=x.l;$('#liE').value=x.q;$('#liTit').textContent='Modifier la licence';$('#liX').hidden=$('#liDel').hidden=false;$('#liForm').scrollIntoView({block:'center'});$('#liL').focus({preventScroll:true});return}
+});
+$('#liForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!SUPER||!LIC)return;
+  const x={n:nomLic($('#liN').value),l:numLic($('#liL').value),q:+$('#liE').value||0};if(!x.n)return;
+  if(x.l&&x.l.length<5){$('#liMsg').textContent='Numéro de licence trop court.';return}
+  const k=cleLic(x.n),autre=LIC.find(y=>y.n!==licMod&&(cleLic(y.n)===k||(x.l&&y.l===x.l)));
+  if(autre){$('#liMsg').textContent=`Déjà dans la liste : ${autre.n}${autre.l?' ('+autre.l+')':''}.`;return}
+  try{await saveLic([...LIC.filter(y=>y.n!==licMod),x]);finLic();$('#liMsg').textContent='Licence enregistrée.';toast('Licence enregistrée.')}catch(er){licEr(er)}
+});
+$('#liImp').addEventListener('click',()=>$('#liFic').click());
+$('#liFic').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!SUPER||!LIC)return;
+  const b=await f.arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes('\ufffd'))t=new TextDecoder('windows-1252').decode(b);
+  const R=t.split(/\r?\n/).filter(x=>x.trim()).map(x=>x.split(/[;\t]/).map(y=>y.replace(/^"|"$/g,'').trim())),H=(R.shift()||[]).map(cleLic),i=H.indexOf('nom'),p=H.indexOf('prenom'),q=H.indexOf('equipe'),n=H.findIndex(h=>h.includes('licence'));
+  if(i<0||n<0){$('#liMsg').textContent='Fichier non reconnu : il faut les colonnes Nom, Prénom, Équipe et Licence.';return}
+  const l=LIC.map(x=>({...x}));let neuf=0,maj=0;
+  for(const r of R){
+    const x={n:nomLic((r[i]||'')+' '+(p<0?'':r[p]||'')),l:numLic(r[n]),q:q<0?0:Math.max(0,LIQ.findIndex(v=>v&&cleLic(v)===cleLic(r[q])))};if(!x.n)continue;
+    const a=l.find(y=>cleLic(y.n)===cleLic(x.n)||(x.l&&y.l===x.l));
+    // Un numéro déjà saisi n'est jamais effacé par une case vide du fichier
+    if(a){const z={n:x.n,l:x.l||a.l,q:x.q||a.q};if(z.n!==a.n||z.l!==a.l||z.q!==a.q)maj++;Object.assign(a,z)}else{l.push(x);neuf++}
+  }
+  if(!neuf&&!maj){$('#liMsg').textContent='Rien de nouveau dans ce fichier.';return}
+  if(!confirm(`Importer les licences ?\n\n${neuf} à ajouter, ${maj} à mettre à jour.`))return;
+  try{await saveLic(l);$('#liMsg').textContent=`Licences importées : ${neuf} ajoutée${neuf>1?'s':''}, ${maj} mise${maj>1?'s':''} à jour.`}catch(er){licEr(er)}
 });
 // ---------- Super admin ----------
 const VAL={P:'Présent',A:'Absent',P1:'Présent avec ASLM 1',P2:'Présent avec ASLM 2',P3:'Présent avec ASLM 3'};
