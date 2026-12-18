@@ -5,20 +5,20 @@
    "url": "https://www.ffvbbeach.org/ffvbapp/resu/vbspo_calendrier.php?saison=2026/2027&codent=PTCA06&poule=APA",
    "classement": [
     [
+     "Mandelieu-La Napoule VB",
+     18,
+     6,
+     6,
+     0,
+     "18-4"
+    ],
+    [
      "COV 1",
      15,
      7,
      6,
      1,
      "19-10"
-    ],
-    [
-     "Mandelieu-La Napoule VB",
-     15,
-     5,
-     5,
-     0,
-     "15-4"
     ],
     [
      "PGVB 1",
@@ -45,7 +45,7 @@
      "11-12"
     ],
     [
-     "ASLM 1",
+     "AS Cannes VB",
      7,
      6,
      2,
@@ -53,12 +53,12 @@
      "9-13"
     ],
     [
-     "AS Cannes VB",
+     "ASLM 1",
      7,
-     6,
+     7,
      2,
-     4,
-     "9-13"
+     5,
+     "9-16"
     ],
     [
      "ES Villeneuve",
@@ -145,7 +145,8 @@
      "h": "20:00",
      "a": "ASLM 1",
      "b": "Mandelieu-La Napoule VB",
-     "l": "Jacqueline de Romilly"
+     "r": "0-3",
+     "s": "17:25, 18:25, 29:31"
     },
     {
      "code": "APAA036",
@@ -357,5 +358,5 @@
    ]
   }
  },
- "verifie": "2026-12-17T15:25"
+ "verifie": "2026-12-18T07:45"
 }
