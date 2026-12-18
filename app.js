@@ -56,7 +56,7 @@ function buildT(){
   for(const a of EXTRA.ajouts||[]){if(!a||!ISO.test(a.date))continue;
     L.push({d:a.date,g:String(a.gymnase||'').slice(0,40),q:(a.equipes||[]).map(Number).filter(n=>n>=1&&n<=3),n:a.note?String(a.note).slice(0,140):'',lo:a.loisir?'Avec l’équipe Loisir':'',h:/^\d\d:\d\d$/.test(a.heure)?a.heure:'',aj:1})}
   const del=new Set(EXTRA.suppr||[]);
-  T=L.filter(t=>!del.has(tid(t)));
+  T=L.filter(t=>t.aj||!del.has(tid(t)));
 }
 buildT();
 
@@ -68,7 +68,7 @@ const TL={1:'ASLM 1',2:'ASLM 2',3:'ASLM 3',4:'Loisir'};
 let team=+ls.get('aslm-team')||0;
 if(ISO.test(MAJ))$('#maj').textContent='Données FFVB du '+fLong.format(pd(MAJ)).replace(/^\w+ /,'');
 const mine=m=>!team||m.e===team;
-const dup=m=>!team&&m.e===2&&m.a==='ASLM 3';
+const dup=m=>!team&&!m.x&&derby(m)&&!home(m);   // un derby n'est affiché qu'une fois dans « Tous »
 const events=()=>{
   const ev=[];
   for(const m of M){if(!mine(m)||dup(m))continue;ev.push({d:m.d,k:'m',m})}
@@ -86,6 +86,18 @@ function lireSets(f){
   let wa=0,wb=0,bad=false;for(const[u,v]of sets){if(!(u>=0&&v>=0&&u<=60&&v<=60)||u===v)bad=true;else if(u>v)wa++;else wb++}
   return{sets,r:wa+'-'+wb,bad};
 }
+// Saisie en cours, gardée si l'écran est redessiné (autre score, annonce, changement d'équipe…)
+const SCB={};
+const noteSets=f=>{SCB[f.dataset.scf]=[...f.querySelectorAll('.srow')].map(r=>[r.querySelector('[data-sa]').value,r.querySelector('[data-sb]').value]);majSets(f)};
+const APT={};   // apéro « Autre » : texte tapé, pas encore enregistré
+// Le champ où la personne est en train d'écrire est remis tel quel : ni texte, ni curseur, ni clavier perdus
+function gardeSaisie(dessine){
+  const a=document.activeElement,z=a&&a.tagName==='INPUT'&&a.closest('[data-scf],.apo'),v=z&&z.closest('section'),t=z&&z.closest('.tch'),
+    ou=z&&(t?`.tch[data-tch="${CSS.escape(t.dataset.tch)}"] .apo`:`[data-scf="${CSS.escape(z.dataset.scf)}"]`);
+  dessine();
+  for(const f of document.querySelectorAll('[data-scf]'))majSets(f);
+  if(z&&v&&!a.isConnected){const n=v.querySelector(ou);if(n){n.replaceWith(z);a.focus({preventScroll:true})}}
+}
 function majSets(f){
   [...f.querySelectorAll('.srow')].forEach((r,i)=>r.querySelector('.sn').textContent=i+1);
   f.querySelector('[data-addset]').hidden=f.querySelectorAll('.srow').length>=5;
@@ -100,7 +112,7 @@ const clubBlock=m=>{
   if(can){
     if(SCOPEN.has(id)){
       const prev=(x&&x.s||'').split(',').map(t=>/^\s*(\d{1,2})\s*[-:]\s*(\d{1,2})\s*$/.exec(t)).filter(Boolean).map(q=>[q[1],q[2]]);
-      const rows=(prev.length?prev:[['','']]).map(([u,v])=>setRow(u,v)).join('');
+      const rows=(SCB[id]||(prev.length?prev:[['','']])).map(([u,v])=>setRow(u,v)).join('');
       h+=`<div class="scf" data-scf="${esc(id)}"><div class="sth"><span>Set</span><span>${esc(m.a)}</span><span></span><span>${esc(m.b)}</span><span></span></div>
       <div class="sets2">${rows}</div>
       <button type="button" class="lnk" data-addset>＋ Ajouter un set</button>
@@ -122,7 +134,7 @@ const mCard=(m,up)=>{
   <div class="t"><span class="h">${esc(m.h)}</span>${esc(m.a)} – ${esc(m.b)}${sc}</div>${m.l?`<div class="k">📍 ${esc(m.l)}${/romilly/i.test(m.l)?' (Broussailles)':''}</div>`:''}${acts}${clubBlock(m)}
   ${up&&!m.r?`<div class="eff" data-eff="${esc(id)}"${derby(m)?' data-derby="1"':''}></div>`:''}${prRow(id,up&&!m.r)}${up&&!m.r&&away?`<div class="cov" data-cov="${esc(id)}"></div>`:''}${up&&!m.r&&!away?`<div class="tch" data-tch="${esc(id)}"></div>`:''}${up&&!m.r?pnBox(id):''}</div>`;
 };
-const tCard=(t,up)=>`<div class="it tr" style="--c:${t.tag?'var(--loss)':t.q.length===1?col(t.q[0]):t.lo?'var(--lo)':'var(--mut)'}"><div class="k"><span>Entraînement${t.h?' · '+esc(t.h):''} · gymnase ${esc(t.g)}</span>${ADMIN&&EDIT&&up?`<button type="button" class="del" data-del="${esc(tid(t))}">Supprimer</button>`:''}</div>
+const tCard=(t,up)=>`<div class="it tr" style="--c:${t.tag?'var(--loss)':t.q.length===1?col(t.q[0]):t.lo?'var(--lo)':'var(--mut)'}"><div class="k"><span>Entraînement${t.h?' · '+esc(t.h):''} · gymnase ${esc(t.g)}</span>${ADMIN&&EDIT&&up?`<button type="button" class="del" data-del="${esc(tid(t))}"${t.aj?' data-aj':''}>Supprimer</button>`:''}</div>
   <div class="tags">${t.q.map(e=>`<span class="tag" style="--c:${col(e)}">Équipe ${e}</span>`).join('')}${t.lo?`<span class="tag" style="--c:var(--lo)">${esc(t.lo)}</span>`:''}${t.tag?`<span class="tag" style="--c:var(--loss)">${esc(t.tag)}</span>`:''}</div>${t.n?`<div class="t">${esc(t.n)}</div>`:''}
   ${up&&!t.f?`<div class="acts"><a href="${esc(mapsUrl(t.g,'Cannes'))}" target="_blank" rel="noopener">🧭 Y aller</a></div>`:''}${t.f?'':prRow(tid(t),up,t.ch)}</div>`;
 const dayList=(ev,up)=>{
@@ -134,19 +146,19 @@ const dayList=(ev,up)=>{
   return html;
 };
 const renderNext=()=>{
-  const n=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&!m.r&&m.d>=TODAY).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))[0];
+  const n=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&!resDe(m)&&m.d>=TODAY).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h))[0];
   if(!n){$('#next').innerHTML='';return}
   if(team===4){$('#next').innerHTML='';return}
   $('#next').innerHTML=`<a class="next" href="#matchs"><p class="lab">Prochain match${team?'':' du club'} · ASLM ${n.e}<span>Voir ›</span></p><p class="when">${fLong.format(pd(n.d))} · ${esc(n.h)}</p>
   <div class="vs"><b>${esc(n.a)}</b><em>VS</em><b>${esc(n.b)}</b></div><p class="where">${n.l?'📍 '+esc(n.l)+' · ':''}${home(n)?'À domicile':'À l’extérieur'}</p></a>`;
 };
-const renderAgenda=()=>{
+const renderAgenda=()=>gardeSaisie(()=>{
   $('#editBar').hidden=!(ADMIN&&EDIT);
   const ev=events(),up=ev.filter(e=>e.d>=TODAY),past=ev.filter(e=>e.d<TODAY).reverse();
   $('#agendaList').innerHTML=up.length?dayList(up,1):'<p class="empty">Rien de prévu pour l’instant.</p>';
   $('#pastList').innerHTML=dayList(past);
   renderNext();renderMatchs();fillPres();
-};
+});
 // Bilan des matchs joués : qui gagne, classement entre les équipes du club, détail de l'équipe choisie
 const resDe=m=>{if(m.r)return m.r;const x=SC[mid(m)];return x&&okScore(x.r)?x.r:''};
 const setsDe=m=>/forfait|pénalité/i.test(m.s)?null:String(m.r?m.s:(SC[mid(m)]||{}).s||'').split(',').map(t=>/(\d{1,2})\s*[-:]\s*(\d{1,2})/.exec(t)).filter(Boolean).map(q=>home(m)?[+q[1],+q[2]]:[+q[2],+q[1]]);
@@ -177,7 +189,7 @@ const renderBilan=()=>{
   el.innerHTML=h;
 };
 const gagnant=(m,r)=>{const[x,y]=r.split('-').map(Number);return x>y?`<b class="vq">🏆 ${esc(m.a)}</b> – ${esc(m.b)}`:`${esc(m.a)} – <b class="vq">🏆 ${esc(m.b)}</b>`};
-const renderRes=()=>{
+const renderRes=()=>gardeSaisie(()=>{
   renderBilan();
   const r=M.filter(m=>mine(m)&&!dup(m)&&!m.x&&(m.r||(SC[mid(m)]&&okScore(SC[mid(m)].r)))).sort((a,b)=>b.d.localeCompare(a.d));
   $('#resList').innerHTML=r.length?r.map(m=>{const o=out(m);if(!m.r){const p=out({...m,r:SC[mid(m)].r});return `<div class="day"><div class="dn"><b>${pd(m.d).getDate()}</b><small>${fWd.format(pd(m.d)).replace('.','')} ${pd(m.d).toLocaleDateString('fr-FR',{month:'short'})}</small></div>
@@ -185,13 +197,13 @@ const renderRes=()=>{
   <div class="it ${o}" style="--c:${col(m.e)}"><div class="k"><strong>ASLM ${m.e}</strong><span>J${m.j} · ${esc(POULE[m.e]||'')}</span></div>
   <div class="res"><div class="t">${gagnant(m,m.r)}<span class="badge">${o==='W'?'Gagné':'Perdu'}</span></div><div class="sc">${esc(m.r)}</div><div class="sets">${esc(m.s)}</div></div>${clubBlock(m)}${pnBox(mid(m))}</div></div>`}).join(''):'<p class="empty">Aucun résultat.</p>';
   fillPronos();
-};
+});
 const renderTables=()=>{
   const ps=team===1?[1]:team===2||team===3?[2]:[1,2];
   $('#tables').innerHTML=ps.map(p=>`<div class="tbl"><h2>${p===1?'Élite / Accession — poule A':'Honneur — poule B'}</h2><p>${p===1?'ASLM 1':'ASLM 2 et ASLM 3'} · 2026/2027</p>
   <table><thead><tr><th>#</th><th>Équipe</th><th>Pts</th><th>J</th><th>G</th><th>P</th><th>Sets</th></tr></thead><tbody>
   ${CL[p].map((r,i)=>{const me=/^ASLM (\d)$/.exec(r[0]);return `<tr class="${me?'me':''}" style="${me?'--c:'+col(me[1]):''}"><td>${i+1}</td><td>${esc(r[0])}</td><td class="pts">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${esc(r[5])}</td></tr>`}).join('')}
-  </tbody></table></div>`).join('')+(ps.includes(2)?'<p class="src">OAJLP 3 : un forfait, d’où le total négatif.</p>':'');
+  </tbody></table></div>`).join('')+ps.flatMap(p=>CL[p]).filter(r=>r[1]<0).map(r=>`<p class="src">${esc(r[0])} : total négatif à cause de forfaits ou de pénalités.</p>`).join('');
 };
 // Assiduité : présences de la saison (événements passés)
 function renderStats(){
@@ -453,7 +465,7 @@ const lbl=t=>t&&t.length?t.map(e=>TL[e]).join(', '):'';
 function fillPres(){
   document.body.classList.toggle('dbon',live());
   fillMe();fillPush();
-  if(!live()){if(!$('#v-responsable').hidden)renderAdmin();return}
+  if(!live()){if(!$('#v-responsable').hidden)renderAdmin();else renderLic();return}
   const my=myRec(),E=EVT(),ok=profilOK();
   const bloque=ev=>!ok?`<p class="lock">${VIS?'👀 Mode consultation : touchez « Me présenter » en haut à droite pour répondre.':'👤 Indiquez votre pseudo et votre équipe pour répondre.'}</p>`:`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`;
   for(const el of document.querySelectorAll('.pr')){
@@ -507,22 +519,23 @@ const apParse=v=>{v=typeof v==='string'?v:'';const k=v.indexOf('|'),codes=(k<0?v
 const apStr=o=>o.codes.join('')+(o.codes.includes('O')&&o.autre?'|'+o.autre:'');
 const apQui=ev=>{const k=TK(ev),o={};for(const a of APERO)o[a[0]]=[];for(const[u,x]of Object.entries(PRES)){const p=apParse((x.c||{})[k]);for(const c of p.codes)o[c].push(u)}return o};
 const OUVERT=new Set();
-function fillTaches(ok){
+const fillTaches=ok=>gardeSaisie(()=>taches(ok));
+function taches(ok){
   const my=myRec();
   const E=EVT();
   for(const el of document.querySelectorAll('.tch')){
     const ev=el.dataset.tch,can=ok&&peut(ev,E),mine=apParse((my.c||{})[TK(ev)]),Q=apQui(ev);
-    const btns=can?`<div class="apc">${APERO.map(([c,e,t])=>`<button type="button" data-ap="${c}" aria-pressed="${mine.codes.includes(c)}">${e} ${t}${Q[c].length?` <b>${Q[c].length}</b>`:''}</button>`).join('')}</div>${mine.codes.includes('O')?`<div class="apo"><input data-apt maxlength="30" placeholder="Précisez (ex. chips maison)" value="${esc(mine.autre)}"><button type="button" data-aps>OK</button></div>`:''}`:ok?`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`:'<p class="lock">👤 Présentez-vous en haut à droite pour participer.</p>';
+    const btns=can?`<div class="apc">${APERO.map(([c,e,t])=>`<button type="button" data-ap="${c}" aria-pressed="${mine.codes.includes(c)}">${e} ${t}${Q[c].length?` <b>${Q[c].length}</b>`:''}</button>`).join('')}</div>${mine.codes.includes('O')?`<div class="apo"><input data-apt maxlength="30" placeholder="Précisez (ex. chips maison)" value="${esc(APT[ev]??mine.autre)}"><button type="button" data-aps>OK</button></div>`:''}`:ok?`<p class="lock">🔒 Réservé à ${esc(lbl(E[ev]))}</p>`:'<p class="lock">👤 Présentez-vous en haut à droite pour participer.</p>';
     const rec=APERO.filter(([c])=>Q[c].length).map(([c,e,t])=>`<li>${e} <b>${t}</b> : ${c==='O'?Q[c].map(u=>{const a=apParse(PRES[u].c[TK(ev)]).autre;return who(u)+(a?` <small>(${esc(a)})</small>`:'')}).join(', '):nm(Q[c])}</li>`).join('');
     el.innerHTML=`<p class="cl">🥂 On prépare l’apéro${can?' <small>· vous apportez ?</small>':''}</p>${btns}${rec?`<ul class="tks">${rec}</ul>`:''}`;
   }
 }
-const apSave=(ev,o)=>{const cur=myRec(),c={...(cur.c||{})},k=TK(ev),v=apStr(o);if(v)c[k]=v;else delete c[k];PRES[UID]={...cur,n:cur.n||PSEUDO,c};push()};
+const apSave=(ev,o)=>{if(!o.codes.includes('O'))delete APT[ev];const cur=myRec(),c={...(cur.c||{})},k=TK(ev),v=apStr(o);if(v)c[k]=v;else delete c[k];PRES[UID]={...cur,n:cur.n||PSEUDO,c};push()};
 document.addEventListener('click',e=>{
   const b=e.target.closest('.tch [data-ap],.tch [data-aps]');if(!b||state!=='on')return;if(needPseudo())return;if(!profilOK())return;
   const el=b.closest('.tch'),ev=el.dataset.tch;if(!peut(ev,EVT()))return;const o=apParse((myRec().c||{})[TK(ev)]);
   if(b.dataset.ap){const c=b.dataset.ap;o.codes=o.codes.includes(c)?o.codes.filter(x=>x!==c):[...o.codes,c].sort((x,y)=>APERO.findIndex(a=>a[0]===x)-APERO.findIndex(a=>a[0]===y));if(c==='O'&&!o.codes.includes('O'))o.autre=''}
-  else o.autre=clean(el.querySelector('[data-apt]').value).slice(0,30);
+  else{const i=el.querySelector('[data-apt]');o.autre=clean(i.value).slice(0,30);delete APT[ev];i.blur()}
   apSave(ev,o);
 });
 document.addEventListener('keydown',e=>{const i=e.target.closest&&e.target.closest('.tch [data-apt]');if(i&&e.key==='Enter'){e.preventDefault();i.parentElement.querySelector('[data-aps]').click()}});
@@ -799,6 +812,8 @@ function suiviPush(){
   if(!e||e.etat==='cours')suiviPush.t=setTimeout(suiviPush,6e4);
 }
 const saveCfg=(doc,data)=>FS.collection('config').doc(doc).set({...data,t:firebase.firestore.FieldValue.serverTimestamp()});
+const modifCreneaux=f=>{const r=FS.collection('config').doc('creneaux');return FS.runTransaction(async t=>{const d=await t.get(r),x=d.exists?d.data():{};
+  t.set(r,{...f({ajouts:(Array.isArray(x.ajouts)?x.ajouts:[]).filter(Boolean),suppr:(Array.isArray(x.suppr)?x.suppr:[]).filter(s=>typeof s==='string')}),t:firebase.firestore.FieldValue.serverTimestamp()})})};
 const adErr=e=>{$('#adMsg').textContent=e&&e.code==='permission-denied'?'Refusé : vérifiez que l’espace admin est bien déverrouillé.':'Non enregistré, vérifiez votre connexion.'};
 $('#adForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!live())return;
@@ -824,26 +839,26 @@ $('#ajForm').addEventListener('submit',async e=>{
   const date=$('#ajDate').value,g=$('#ajGym').value==='autre'?$('#ajAutre').value.trim().slice(0,40):$('#ajGym').value;
   if(!ISO.test(date)||!g){$('#adMsg').textContent='Indiquez au moins la date et le gymnase.';return}
   const a={date,gymnase:g,equipes:[1,2,3].filter(n=>$('#ajE'+n).checked),loisir:$('#ajLo').checked,heure:$('#ajH').value||'',note:$('#ajNote').value.trim().slice(0,140)};
-  const ajouts=[...(EXTRA.ajouts||[]).filter(x=>x&&x.date>=TODAY),a].slice(-150);
-  try{await saveCfg('creneaux',{ajouts,suppr:EXTRA.suppr||[]});$('#adMsg').textContent='Entraînement ajouté.';$('#ajForm').reset();$('#ajAutre').hidden=true}catch(er){adErr(er)}
+  const b=$('#ajForm [type=submit]');b.disabled=true;
+  try{await modifCreneaux(x=>({ajouts:[...x.ajouts.filter(y=>y.date>=TODAY),a].slice(-150),suppr:x.suppr}));$('#adMsg').textContent='Entraînement ajouté.';$('#ajForm').reset();$('#ajAutre').hidden=true}catch(er){adErr(er)}
+  b.disabled=false;
 });
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-del],[data-undel]');if(!b||!ADMIN)return;
-  if(b.dataset.del){const t=T.find(x=>tid(x)===b.dataset.del);if(!confirm(`Supprimer l’entraînement du ${t?fLong.format(pd(t.d)):''} à ${t?t.g:''} ?\n\nIl disparaîtra de l’agenda de tout le monde (vous pourrez le rétablir dans l’espace admin).`))return}
-  let suppr=[...(EXTRA.suppr||[])].filter(s=>s.slice(1,11)>=TODAY);
-  let ajouts=[...(EXTRA.ajouts||[])];
-  if(b.dataset.del){const id=b.dataset.del,t=T.find(x=>tid(x)===id);
-    if(t&&t.aj)ajouts=ajouts.filter(a=>!(a&&'t'+a.date+'-'+a.gymnase===id));else suppr=[...new Set([...suppr,id])].slice(-200)}
-  else suppr=suppr.filter(s=>s!==b.dataset.undel);
-  try{await saveCfg('creneaux',{ajouts,suppr});$('#adMsg').textContent=b.dataset.del?'Entraînement supprimé.':'Entraînement rétabli.';if(!b.dataset.del){const t=$('#toast');if(t)t.className=''}
-    if(b.dataset.del&&suppr.includes(b.dataset.del))toast('Entraînement supprimé.',b.dataset.del)}catch(er){adErr(er)}
+  const id=b.dataset.del,aj='aj'in b.dataset;
+  if(id){const t=T.find(x=>tid(x)===id&&!!x.aj===aj);if(!confirm(`Supprimer l’entraînement du ${t?fLong.format(pd(t.d)):''} à ${t?t.g:''} ?\n\nIl disparaîtra de l’agenda de tout le monde (vous pourrez le rétablir dans l’espace admin).`))return}
+  try{await modifCreneaux(({ajouts,suppr})=>{suppr=suppr.filter(s=>s.slice(1,11)>=TODAY);
+    if(!id)suppr=suppr.filter(s=>s!==b.dataset.undel);else if(aj)ajouts=ajouts.filter(a=>'t'+a.date+'-'+a.gymnase!==id);else suppr=[...new Set([...suppr,id])].slice(-200);
+    return{ajouts,suppr}});$('#adMsg').textContent=id?'Entraînement supprimé.':'Entraînement rétabli.';if(!id){const t=$('#toast');if(t)t.className=''}
+    if(id)toast('Entraînement supprimé.',aj?'':id)}catch(er){adErr(er)}
 });
 // ---------- Licences : lues par tous dans l'appli, modifiées par le bureau et le super admin. Les numéros sont dans la base, jamais dans ce dépôt public. ----------
 const LIQ=['','ASLM 1','ASLM 2','ASLM 3'],nomLic=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,60),numLic=v=>String(v||'').replace(/\D/g,'').slice(0,8);
 const cleLic=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const lisLic=d=>{const l=d.exists&&d.data().l;return(Array.isArray(l)?l:[]).filter(x=>x&&nomLic(x.n)).map(x=>({n:nomLic(x.n),l:numLic(x.l),q:LIQ[+x.q]?+x.q:0})).sort((a,b)=>a.n.localeCompare(b.n,'fr'))};
 function suisLic(){
   if(!UID||!FS||licStop)return;
-  licStop=FS.collection('licences').doc('liste').onSnapshot(d=>{const l=d.exists&&d.data().l;LIC=(Array.isArray(l)?l:[]).filter(x=>x&&nomLic(x.n)).map(x=>({n:nomLic(x.n),l:numLic(x.l),q:LIQ[+x.q]?+x.q:0})).sort((a,b)=>a.n.localeCompare(b.n,'fr'));licErr='';renderLic()},
+  licStop=FS.collection('licences').doc('liste').onSnapshot(d=>{LIC=lisLic(d);licErr='';renderLic()},
     e=>{licStop=null;LIC=null;licErr=e&&e.code==='permission-denied'?'Les licences ne sont pas encore ouvertes à tous dans la base.':'Liste indisponible, vérifiez votre connexion.';renderLic()});
 }
 const licVues=()=>{const m=cleLic($('#liQ').value).split(' ').filter(Boolean);return (LIC||[]).filter(x=>(!team||x.q===team)&&(t=>m.every(k=>t.includes(k)||(k.length>2&&x.l.includes(k))))(cleLic(x.n+' '+LIQ[x.q])))};
@@ -851,7 +866,7 @@ const licVues=()=>{const m=cleLic($('#liQ').value).split(' ').filter(Boolean);re
 function renderLic(){
   if($('#v-licences').hidden)return;
   $('#liBox').hidden=!LIC;$('#liPlus').hidden=!ADMIN;$('#liCx').hidden=ADMIN;$('#liImp').hidden=!SUPER;if(!ADMIN&&!$('#liForm').hidden)finLic();
-  if(!UID){$('#liMsg').textContent=state==='err'||state==='off'?'Connexion à la base impossible, réessayez.':'Connexion à la base en cours…';return}
+  if(!UID){$('#liMsg').textContent=state==='err'||(state==='off'&&!self.FIREBASE_CONFIG)?'Connexion à la base impossible, réessayez.':'Connexion à la base en cours…';return}
   if(!LIC){if(!licErr)suisLic();$('#liMsg').textContent=licErr||'Chargement…';return}
   if(/^(Chargement|Connexion|Liste ind|Les lic)/.test($('#liMsg').textContent))$('#liMsg').textContent='';
   const v=licVues(),sans=v.filter(x=>!x.l).length;
@@ -867,8 +882,9 @@ async function copie(t){
   try{await navigator.clipboard.writeText(t);return true}catch(_){}
   const z=document.createElement('textarea');z.value=t;z.style.cssText='position:fixed;opacity:0';document.body.append(z);z.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}z.remove();return ok;
 }
-const licEr=e=>{$('#liMsg').textContent=e&&e.code==='permission-denied'?'Refusé par la base : seul le bureau peut modifier les licences.':'Non enregistré, vérifiez votre connexion.'};
-const saveLic=l=>FS.collection('licences').doc('liste').set({l:l.slice(0,600),t:firebase.firestore.FieldValue.serverTimestamp()});
+const licEr=e=>{$('#liMsg').textContent=e&&e.deja?`Déjà dans la liste : ${e.deja.n}${e.deja.l?' ('+e.deja.l+')':''}.`:e&&e.code==='permission-denied'?'Refusé par la base : seul le bureau peut modifier les licences.':'Non enregistré, vérifiez votre connexion.'};
+// Plusieurs personnes du bureau peuvent modifier en même temps : on repart toujours de la liste à jour sur le serveur
+const saveLic=f=>{const r=FS.collection('licences').doc('liste');return FS.runTransaction(async t=>{const l=f(lisLic(await t.get(r)));t.set(r,{l:l.slice(0,600),t:firebase.firestore.FieldValue.serverTimestamp()})})};
 function finLic(){licMod='';$('#liForm').reset();$('#liTit').textContent='Ajouter une licence';$('#liDel').hidden=$('#liForm').hidden=true}
 $('#liQ').addEventListener('input',renderLic);
 $('#liX').addEventListener('click',finLic);
@@ -878,7 +894,8 @@ $('#liBarX').addEventListener('click',()=>{licSel.clear();renderLic()});
 $('#liBarGo').addEventListener('click',async()=>{const l=licChoisis(),ok=await copie(texteLic(l));$('#liBarGo').textContent=ok?'✅ Copié':'Copie impossible';setTimeout(barreLic,1500)});
 $('#liDel').addEventListener('click',async()=>{
   if(!ADMIN||!LIC||!licMod||!confirm(`Supprimer la licence de ${licMod} ?`))return;
-  try{await saveLic(LIC.filter(y=>y.n!==licMod));finLic();$('#liMsg').textContent='Licence supprimée.';toast('Licence supprimée.')}catch(er){licEr(er)}
+  const nom=licMod;
+  try{await saveLic(l=>l.filter(y=>y.n!==nom));finLic();$('#liMsg').textContent='Licence supprimée.';toast('Licence supprimée.')}catch(er){licEr(er)}
 });
 $('#liList').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||!LIC)return;
@@ -893,9 +910,9 @@ $('#liForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!ADMIN||!LIC)return;
   const x={n:nomLic($('#liN').value),l:numLic($('#liL').value),q:+$('#liE').value||0};if(!x.n)return;
   if(x.l&&x.l.length<5){$('#liMsg').textContent='Numéro de licence trop court.';return}
-  const k=cleLic(x.n),autre=LIC.find(y=>y.n!==licMod&&(cleLic(y.n)===k||(x.l&&y.l===x.l)));
-  if(autre){$('#liMsg').textContent=`Déjà dans la liste : ${autre.n}${autre.l?' ('+autre.l+')':''}.`;return}
-  try{await saveLic([...LIC.filter(y=>y.n!==licMod),x]);finLic();$('#liMsg').textContent='Licence enregistrée.';toast('Licence enregistrée.')}catch(er){licEr(er)}
+  const k=cleLic(x.n),nom=licMod,b=$('#liForm [type=submit]');b.disabled=true;
+  try{await saveLic(l=>{const deja=l.find(y=>y.n!==nom&&(cleLic(y.n)===k||(x.l&&y.l===x.l)));if(deja)throw{deja};return[...l.filter(y=>y.n!==nom),x]});finLic();$('#liMsg').textContent='Licence enregistrée.';toast('Licence enregistrée.')}catch(er){licEr(er)}
+  b.disabled=false;
 });
 $('#liImp').addEventListener('click',()=>$('#liFic').click());
 $('#liFic').addEventListener('change',async e=>{
@@ -903,16 +920,18 @@ $('#liFic').addEventListener('change',async e=>{
   const b=await f.arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes('\ufffd'))t=new TextDecoder('windows-1252').decode(b);
   const R=t.split(/\r?\n/).filter(x=>x.trim()).map(x=>x.split(/[;\t]/).map(y=>y.replace(/^"|"$/g,'').trim())),H=(R.shift()||[]).map(cleLic),i=H.indexOf('nom'),p=H.indexOf('prenom'),q=H.indexOf('equipe'),n=H.findIndex(h=>h.includes('licence'));
   if(i<0||n<0){$('#liMsg').textContent='Fichier non reconnu : il faut les colonnes Nom, Prénom, Équipe et Licence.';return}
-  const l=LIC.map(x=>({...x}));let neuf=0,maj=0;
+  let neuf=0,maj=0;
+  const fusion=liste=>{const l=liste.map(x=>({...x}));neuf=maj=0;
   for(const r of R){
     const x={n:nomLic((r[i]||'')+' '+(p<0?'':r[p]||'')),l:numLic(r[n]),q:q<0?0:Math.max(0,LIQ.findIndex(v=>v&&cleLic(v)===cleLic(r[q])))};if(!x.n)continue;
     const a=l.find(y=>cleLic(y.n)===cleLic(x.n)||(x.l&&y.l===x.l));
     // Un numéro déjà saisi n'est jamais effacé par une case vide du fichier
     if(a){const z={n:x.n,l:x.l||a.l,q:x.q||a.q};if(z.n!==a.n||z.l!==a.l||z.q!==a.q)maj++;Object.assign(a,z)}else{l.push(x);neuf++}
   }
+  return l};fusion(LIC);
   if(!neuf&&!maj){$('#liMsg').textContent='Rien de nouveau dans ce fichier.';return}
   if(!confirm(`Importer les licences ?\n\n${neuf} à ajouter, ${maj} à mettre à jour.`))return;
-  try{await saveLic(l);$('#liMsg').textContent=`Licences importées : ${neuf} ajoutée${neuf>1?'s':''}, ${maj} mise${maj>1?'s':''} à jour.`}catch(er){licEr(er)}
+  try{await saveLic(fusion);$('#liMsg').textContent=`Licences importées : ${neuf} ajoutée${neuf>1?'s':''}, ${maj} mise${maj>1?'s':''} à jour.`}catch(er){licEr(er)}
 });
 // ---------- Super admin ----------
 const VAL={P:'Présent',A:'Absent',P1:'Présent avec ASLM 1',P2:'Présent avec ASLM 2',P3:'Présent avec ASLM 3'};
@@ -993,7 +1012,7 @@ $('#razBtn').addEventListener('click',async()=>{
     $('#adMsg').textContent=`${sn.size} compte${sn.size>1?'s':''} effacé${sn.size>1?'s':''}. Tout le monde repart de zéro.`;
   }catch(er){adErr(er)}
 });
-$('#adOut').addEventListener('click',()=>{ADMIN=false;EDIT=false;if(BUR){BUR=false;ls.set('aslm-bureau','')}ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
+$('#adOut').addEventListener('click',()=>{if(SUPER){SUPER=false;setPres();ls.set('aslm-super','');FS&&FS.collection('supers').doc(UID).delete().catch(()=>{})}ADMIN=false;EDIT=false;if(BUR){BUR=false;ls.set('aslm-bureau','')}ls.set('aslm-admin','');FS&&FS.collection('admins').doc(UID).delete().catch(()=>{});renderAdmin();renderAgenda()});
 
 // ---------- Notifications : résultats FFVB (scripts/notifier.py) et annonces des admins (scripts/annonce.py) ----------
 const pushOK='Notification'in window&&'serviceWorker'in navigator&&'PushManager'in window;
@@ -1082,24 +1101,25 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b
 $('#refresh').addEventListener('click',async()=>{$('#refresh').classList.add('spin');try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()});
 document.querySelector('.admin-l').addEventListener('click',e=>{if(location.hash==='#responsable'){e.preventDefault();location.hash='#agenda'}});
 $('#pastBtn').addEventListener('click',()=>{const p=$('#pastList'),o=p.hidden;p.hidden=!o;$('#pastBtn').setAttribute('aria-expanded',o);$('#pastBtn').textContent=o?'Masquer les jours passés':'Afficher les jours passés'});
-document.addEventListener('input',e=>{const f=e.target.closest('[data-scf]');if(f)majSets(f)});
+document.addEventListener('input',e=>{const f=e.target.closest('[data-scf]');if(f)noteSets(f);
+  const t=e.target.closest('.tch [data-apt]');if(t)APT[t.closest('.tch').dataset.tch]=t.value});
 document.addEventListener('click',async e=>{
   const o=e.target.closest('[data-sc]');
-  if(o){SCOPEN.add(o.dataset.sc);renderAgenda();renderRes();document.querySelectorAll(`[data-scf="${CSS.escape(o.dataset.sc)}"]`).forEach(majSets);return}
+  if(o){SCOPEN.add(o.dataset.sc);renderAgenda();renderRes();return}
   const f=e.target.closest('[data-scf]');if(!f||!ADMIN)return;const id=f.dataset.scf;
-  if(e.target.closest('[data-addset]')){const box=f.querySelector('.sets2');box.insertAdjacentHTML('beforeend',setRow());majSets(f);box.lastElementChild.querySelector('input').focus();return}
-  if(e.target.closest('[data-rmset]')){e.target.closest('.srow').remove();if(!f.querySelector('.srow'))f.querySelector('.sets2').insertAdjacentHTML('beforeend',setRow());majSets(f);return}
-  if(e.target.closest('[data-sccancel]')){SCOPEN.delete(id);renderAgenda();renderRes();return}
+  if(e.target.closest('[data-addset]')){const box=f.querySelector('.sets2');box.insertAdjacentHTML('beforeend',setRow());noteSets(f);box.lastElementChild.querySelector('input').focus();return}
+  if(e.target.closest('[data-rmset]')){e.target.closest('.srow').remove();if(!f.querySelector('.srow'))f.querySelector('.sets2').insertAdjacentHTML('beforeend',setRow());noteSets(f);return}
+  if(e.target.closest('[data-sccancel]')){SCOPEN.delete(id);delete SCB[id];renderAgenda();renderRes();return}
   const F=firebase.firestore.FieldValue;
   try{
     if(e.target.closest('[data-scdel]')){if(!confirm('Effacer le score saisi par le club pour ce match ?'))return;
-      await FS.collection('config').doc('scores').set({[id]:F.delete()},{merge:true});SCOPEN.delete(id);renderAgenda();renderRes();return}
+      await FS.collection('config').doc('scores').set({[id]:F.delete()},{merge:true});SCOPEN.delete(id);delete SCB[id];renderAgenda();renderRes();return}
     if(e.target.closest('[data-scsave]')){
       const L=lireSets(f),r=L.r,sets=L.sets.map(([u,v])=>u+'-'+v).join(', ');
       if(L.bad){alert('Un set est incomplet ou à égalité : vérifiez les scores.');return}
       if(!okScore(r)){alert(`Le match n’est pas terminé (${r} en sets) : il faut 3 sets gagnants pour une équipe.`);return}
       await FS.collection('config').doc('scores').set({[id]:{r,s:sets,par:clean(myRec().n||PSEUDO),t:F.serverTimestamp()}},{merge:true});
-      SCOPEN.delete(id);renderAgenda();renderRes();toast('Score du club enregistré.')}
+      SCOPEN.delete(id);delete SCB[id];renderAgenda();renderRes();toast('Score du club enregistré.')}
   }catch(er){note(er&&er.code==='permission-denied'?'Seuls les admins peuvent saisir un score.':'Score non enregistré, vérifiez votre connexion.')}
 });
 $('#editGo').addEventListener('click',()=>{EDIT=true;location.hash='#agenda';renderAgenda()});
@@ -1114,7 +1134,7 @@ render();route();
 // Vérification au retour dans l'appli et toutes les 10 minutes ; on ne recharge jamais pendant que la personne s'en sert.
 const AUTO={vu:Date.now(),geste:0,retour:0,pret:''};
 const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(_){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v);return true}catch(_){return false}}};
-const occupe=()=>(LIVE&&LIVE.actif())||!$('#welcome').hidden||!$('#v-responsable').hidden||EDIT||SCOPEN.size||PEND.size||($('#toast')||{}).className==='on'||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName);
+const occupe=()=>(LIVE&&LIVE.actif())||!$('#welcome').hidden||!$('#v-responsable').hidden||EDIT||SCOPEN.size||PEND.size||!$('#liForm').hidden||licSel.size||($('#toast')||{}).className==='on'||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName);
 async function chercheMaj(){
   AUTO.vu=Date.now();
   try{

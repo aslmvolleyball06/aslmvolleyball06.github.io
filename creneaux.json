@@ -98,11 +98,116 @@
     1,
     2
    ]
+  },
+  {
+   "date": "2027-01-04",
+   "gymnase": "Capron",
+   "equipes": [
+    1
+   ]
+  },
+  {
+   "date": "2027-01-05",
+   "gymnase": "Vallergues",
+   "equipes": [
+    2,
+    3
+   ]
+  },
+  {
+   "date": "2027-01-11",
+   "gymnase": "Capron",
+   "equipes": [
+    2
+   ]
+  },
+  {
+   "date": "2027-01-12",
+   "gymnase": "Vallergues",
+   "equipes": [
+    1,
+    3
+   ]
+  },
+  {
+   "date": "2027-01-18",
+   "gymnase": "Capron",
+   "equipes": [
+    3
+   ]
+  },
+  {
+   "date": "2027-01-19",
+   "gymnase": "Vallergues",
+   "equipes": [
+    1,
+    2
+   ]
+  },
+  {
+   "date": "2027-01-25",
+   "gymnase": "Capron",
+   "equipes": [
+    1
+   ]
+  },
+  {
+   "date": "2027-01-26",
+   "gymnase": "Vallergues",
+   "equipes": [
+    2,
+    3
+   ]
+  },
+  {
+   "date": "2027-02-01",
+   "gymnase": "Capron",
+   "equipes": [
+    2
+   ]
+  },
+  {
+   "date": "2027-02-02",
+   "gymnase": "Vallergues",
+   "equipes": [
+    1,
+    3
+   ]
+  },
+  {
+   "date": "2027-02-08",
+   "gymnase": "Capron",
+   "equipes": [
+    3
+   ]
+  },
+  {
+   "date": "2027-02-09",
+   "gymnase": "Vallergues",
+   "equipes": [
+    1,
+    2
+   ]
+  },
+  {
+   "date": "2027-02-15",
+   "gymnase": "Capron",
+   "equipes": [
+    1
+   ]
+  },
+  {
+   "date": "2027-02-16",
+   "gymnase": "Vallergues",
+   "equipes": [
+    2,
+    3
+   ]
   }
  ],
  "jeudis": {
   "du": "2026-11-12",
-  "au": "2027-01-28",
+  "au": "2027-02-18",
   "sauf": [
    "2026-12-10",
    "2026-12-24",
