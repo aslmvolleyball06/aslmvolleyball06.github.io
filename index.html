@@ -203,8 +203,8 @@ nav .pt{display:inline-block;width:9px;height:9px;border-radius:50%;background:#
       <button class="chip" data-t="4" style="--c:var(--e4)"><i></i>Loisir</button>
     </div>
   </div>
-  <nav class="wrap" aria-label="Sections">
-    <a href="#agenda">Agenda</a><a href="#matchs">Matchs</a><a href="#resultats">Résultats</a><a href="#classements">Classement</a><a href="#presences">Présences</a><a href="#licences" id="liTab" hidden>Licences</a><a href="#live"><i class="pt" id="livePt" hidden></i>Live</a>
+  <nav class="wrap sept" aria-label="Sections">
+    <a href="#agenda">Agenda</a><a href="#matchs">Matchs</a><a href="#resultats">Résultats</a><a href="#classements">Classement</a><a href="#presences">Présences</a><a href="#licences" id="liTab">Licences</a><a href="#live"><i class="pt" id="livePt" hidden></i>Live</a>
   </nav>
 </header>
 
@@ -351,9 +351,14 @@ td.pts{font:800 18px "Barlow Condensed",Barlow,sans-serif}
 #adMsg{font-weight:600;color:var(--e1);min-height:1.5em}
 .su h2{color:var(--loss)}form.su{margin-top:30px}
 .sul{list-style:none;padding:0!important;margin:0 0 12px!important;display:grid;gap:6px}.sul li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.sul li>button{margin-left:auto;border:1.5px solid var(--line);background:none;color:var(--loss);font-weight:700;border-radius:10px;min-height:38px;padding:0 12px}.sul small{color:var(--mut)}
-.ligr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 8px}.ligr h2{margin:0!important}.ligr h2 small{font:600 14px Barlow,sans-serif;color:var(--mut)}
-.lil{background:var(--card);border-radius:14px;padding:4px 14px!important}.lil li{flex-wrap:nowrap!important}.lil li>button{flex:none}.lil li:last-child{border:0}.ligr .btn{width:auto;margin:0}.lil .nm{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:40px;cursor:pointer}.lil .nm input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--e1)}
-#liBar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:8px;margin:14px 0;padding:10px 12px;border-radius:14px;background:#0b3a8c;color:#fff;box-shadow:0 6px 20px #0005}#liBar[hidden]{display:none}#liBar b{flex:1}#liBar .btn{width:auto;margin:0}#liBar #liBarGo{background:var(--yel);color:#0b3a8c}#liBar #liBarX{background:none;color:#fff;border-color:#ffffff66}.lil .num{color:var(--e1);font-weight:700;font-variant-numeric:tabular-nums}.lil .num:disabled{color:var(--mut);font-weight:500}
+#v-licences .src{margin:6px 0;font-size:13px}#liMsg{margin:0 0 6px;font-size:14px}#liMsg:empty{display:none}
+.lih,.lid,.lib{display:flex;gap:8px}.lih input,.lid input{flex:1;min-width:0}.adm .lid select{width:auto}.adm .lih input,.adm #liForm input,.adm #liForm select{min-height:40px;padding:6px 10px}#v-licences .btn{min-height:40px;padding:0 14px;width:auto;margin:0}
+#liForm{display:grid;gap:8px;padding:12px;margin:8px 0}#liForm[hidden]{display:none}.lib{flex-wrap:wrap}
+.ligr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 4px}.ligr h2{margin:0!important;font-size:19px!important}.ligr h2 small{font:600 13px Barlow,sans-serif;color:var(--mut)}#v-licences .ligr .btn{min-height:32px;padding:0 12px;font-size:14px;border-radius:8px}
+.lil{background:var(--card);border-radius:12px;padding:2px 10px!important;margin:0 0 8px!important;gap:0!important}.lil li{flex-wrap:nowrap!important;gap:6px!important;padding:0!important;font-size:14.5px!important;line-height:1.2}.lil li:last-child{border:0}
+.lil li>button{flex:none;min-height:36px!important;padding:0 8px!important;border:0!important}.lil .nm{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:38px;cursor:pointer}.lil .nm input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--e1)}
+@media(min-width:640px){.lil{display:grid!important;grid-template-columns:1fr 1fr;column-gap:24px!important}}
+#liBar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:8px;margin:8px 0;padding:6px 10px;border-radius:12px;background:#0b3a8c;color:#fff;box-shadow:0 6px 20px #0005}#liBar[hidden]{display:none}#liBar b{flex:1}#liBar .btn{width:auto;margin:0}#liBar #liBarGo{background:var(--yel);color:#0b3a8c}#liBar #liBarX{background:none;color:#fff;border-color:#ffffff66}.lil .num{color:var(--e1);font-weight:700;font-variant-numeric:tabular-nums}.lil .num:disabled{color:var(--mut);font-weight:500}
 nav.sept a{font-size:15px;letter-spacing:0}@media(max-width:420px){nav.sept a{font-size:13.5px;padding-left:1px;padding-right:1px}}@media(max-width:355px){nav.sept a{font-size:12px}}
 .sul li>button+button{margin-left:0}.sul li>button.dbl{color:var(--ink)}
 </style>
@@ -365,21 +370,18 @@ nav.sept a{font-size:15px;letter-spacing:0}@media(max-width:420px){nav.sept a{fo
   <section id="v-licences" class="adm" hidden>
     <p id="liMsg" role="status"></p>
     <div id="liBox" hidden>
-      <input type="text" id="liQ" aria-label="Chercher une licence" placeholder="Chercher un nom ou un numéro" autocomplete="off" autocapitalize="off">
+      <div class="lih"><input type="text" id="liQ" aria-label="Chercher une licence" placeholder="Chercher un nom ou un numéro" autocomplete="off" autocapitalize="off"><button type="button" class="btn" id="liPlus" hidden>+ Ajouter</button></div>
+      <form id="liForm" autocomplete="off" hidden>
+        <b id="liTit">Ajouter une licence</b>
+        <input type="text" id="liN" maxlength="60" required aria-label="Nom et prénom" placeholder="NOM Prénom">
+        <div class="lid"><input type="text" id="liL" inputmode="numeric" maxlength="8" aria-label="Numéro de licence" placeholder="N° de licence"><select id="liE" aria-label="Équipe"><option value="0">Sans équipe</option><option value="1">ASLM 1</option><option value="2">ASLM 2</option><option value="3">ASLM 3</option></select></div>
+        <div class="lib"><button class="btn" type="submit">Enregistrer</button><button class="btn sec" type="button" id="liX">Annuler</button><button class="btn sec" type="button" id="liDel" hidden>Supprimer</button></div>
+      </form>
       <p class="src" id="liNb"></p>
       <div id="liList"></div>
       <div id="liBar" role="status" hidden><b id="liBarTxt"></b><button type="button" class="btn sec" id="liBarX">Effacer</button><button type="button" class="btn" id="liBarGo">📋 Copier</button></div>
-      <div id="liSu" hidden>
-        <form id="liForm" autocomplete="off">
-          <h2 id="liTit" style="margin-top:0">Ajouter une licence</h2>
-          <div class="fld"><span>Nom et prénom</span><input type="text" id="liN" maxlength="60" required></div>
-          <div class="fld"><span>Numéro de licence</span><input type="text" id="liL" inputmode="numeric" maxlength="8"></div>
-          <div class="fld"><span>Équipe</span><select id="liE"><option value="0">Sans équipe</option><option value="1">ASLM 1</option><option value="2">ASLM 2</option><option value="3">ASLM 3</option></select></div>
-          <div class="chk"><button class="btn" type="submit">Enregistrer</button><button class="btn sec" type="button" id="liX" hidden>Annuler</button><button class="btn sec" type="button" id="liDel" hidden>Supprimer</button></div>
-        </form>
-        <button class="btn sec" type="button" id="liImp">Importer le fichier des licences</button><input type="file" id="liFic" accept=".csv,text/csv" hidden>
-      </div>
-      <p class="src">🔒 Cet onglet n’est visible que par le bureau.</p>
+      <button class="lnk" type="button" id="liImp" hidden>Importer un fichier</button><input type="file" id="liFic" accept=".csv,text/csv" hidden>
+      <p class="src" id="liCx">Une erreur ou un oubli ? Prévenez le bureau.</p>
     </div>
   </section>
 
@@ -441,6 +443,6 @@ nav.sept a{font-size:15px;letter-spacing:0}@media(max-width:420px){nav.sept a{fo
   <p class="copy"><button type="button" class="chLire">📄 Lire la charte du club</button>© 2026 MGI · Application ASLM Volley · Tous droits réservés</p>
 </main>
 
-<script src="app.js?v=76"></script>
+<script src="app.js?v=77"></script>
 </body>
 </html>

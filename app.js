@@ -838,29 +838,26 @@ document.addEventListener('click',async e=>{
   try{await saveCfg('creneaux',{ajouts,suppr});$('#adMsg').textContent=b.dataset.del?'Entraînement supprimé.':'Entraînement rétabli.';if(!b.dataset.del){const t=$('#toast');if(t)t.className=''}
     if(b.dataset.del&&suppr.includes(b.dataset.del))toast('Entraînement supprimé.',b.dataset.del)}catch(er){adErr(er)}
 });
-// ---------- Licences (bureau seulement : la base refuse la lecture aux autres, rien n'est écrit dans ce dépôt public) ----------
+// ---------- Licences : lues par tous dans l'appli, modifiées par le bureau et le super admin. Les numéros sont dans la base, jamais dans ce dépôt public. ----------
 const LIQ=['','ASLM 1','ASLM 2','ASLM 3'],nomLic=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,60),numLic=v=>String(v||'').replace(/\D/g,'').slice(0,8);
 const cleLic=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function suisLic(){
-  if(!ADMIN||!FS||licStop)return;
+  if(!UID||!FS||licStop)return;
   licStop=FS.collection('licences').doc('liste').onSnapshot(d=>{const l=d.exists&&d.data().l;LIC=(Array.isArray(l)?l:[]).filter(x=>x&&nomLic(x.n)).map(x=>({n:nomLic(x.n),l:numLic(x.l),q:LIQ[+x.q]?+x.q:0})).sort((a,b)=>a.n.localeCompare(b.n,'fr'));licErr='';renderLic()},
-    e=>{licStop=null;LIC=null;licErr=e&&e.code==='permission-denied'?'Les licences ne sont pas encore ouvertes dans la base (règle à ajouter par le super admin).':'Liste indisponible, vérifiez votre connexion.';renderLic()});
+    e=>{licStop=null;LIC=null;licErr=e&&e.code==='permission-denied'?'Les licences ne sont pas encore ouvertes à tous dans la base.':'Liste indisponible, vérifiez votre connexion.';renderLic()});
 }
-function fermeLic(){licSel.clear();if(licStop){licStop();licStop=null}LIC=null;licErr='';$('#liList').innerHTML='';$('#liQ').value='';finLic()}
 const licVues=()=>{const m=cleLic($('#liQ').value).split(' ').filter(Boolean);return (LIC||[]).filter(x=>(!team||x.q===team)&&(t=>m.every(k=>t.includes(k)||(k.length>2&&x.l.includes(k))))(cleLic(x.n+' '+LIQ[x.q])))};
-// Onglet visible du bureau seulement, rangé par équipe (boutons du haut)
+// Rangé par équipe (boutons du haut)
 function renderLic(){
-  $('#liTab').hidden=!ADMIN;$('#liTab').parentNode.classList.toggle('sept',ADMIN);
-  if(!ADMIN&&(LIC||licStop))fermeLic();
   if($('#v-licences').hidden)return;
-  $('#liBox').hidden=!ADMIN||!LIC;$('#liSu').hidden=!SUPER;
-  if(!ADMIN){$('#liMsg').innerHTML=live()?'🔒 Réservé au bureau. <a href="#responsable" class="lnk">Se connecter</a>':'Connexion à la base en cours…';return}
+  $('#liBox').hidden=!LIC;$('#liPlus').hidden=!ADMIN;$('#liCx').hidden=ADMIN;$('#liImp').hidden=!SUPER;if(!ADMIN&&!$('#liForm').hidden)finLic();
+  if(!UID){$('#liMsg').textContent=state==='err'||state==='off'?'Connexion à la base impossible, réessayez.':'Connexion à la base en cours…';return}
   if(!LIC){if(!licErr)suisLic();$('#liMsg').textContent=licErr||'Chargement…';return}
-  if(/^(Chargement|Connexion|🔒|Liste ind|Les lic)/.test($('#liMsg').textContent))$('#liMsg').textContent='';
+  if(/^(Chargement|Connexion|Liste ind|Les lic)/.test($('#liMsg').textContent))$('#liMsg').textContent='';
   const v=licVues(),sans=v.filter(x=>!x.l).length;
-  $('#liNb').textContent=team===4?'Les licences des Loisirs ne sont pas suivies ici.':!LIC.length?'Aucune licence enregistrée pour l’instant.':`${v.length} personne${v.length>1?'s':''}${sans?` · ${sans} numéro${sans>1?'s':''} à compléter`:''}. Touchez un numéro pour le copier, ou cochez plusieurs personnes.`;
+  $('#liNb').textContent=team===4?'Les licences des Loisirs ne sont pas suivies ici.':!LIC.length?'Aucune licence enregistrée pour l’instant.':`Touchez un numéro pour le copier, ou cochez des noms.${sans?` ${sans} à compléter.`:''}`;
   barreLic();
-  $('#liList').innerHTML=[1,2,3,0].map(q=>{const l=v.filter(x=>x.q===q);return !l.length?'':`<div class="ligr"><h2>${LIQ[q]||'Sans équipe'} <small>· ${l.length}</small></h2><button type="button" class="btn" data-ligr="${q}">📋 Tout copier</button></div><ul class="sul lil">${l.map(x=>`<li><label class="nm"><input type="checkbox" data-lisel="${esc(x.n)}"${x.l?licSel.has(x.n)?' checked':'':' disabled'}><span>${esc(x.n)}</span></label>${x.l?`<button type="button" class="num" data-licop="${x.l}" aria-label="Copier le numéro de ${esc(x.n)}">${x.l} 📋</button>`:'<button type="button" class="num" disabled>à compléter</button>'}${SUPER?`<button type="button" data-limod="${esc(x.n)}" aria-label="Modifier ${esc(x.n)}">✏️</button>`:''}</li>`).join('')}</ul>`}).join('');
+  $('#liList').innerHTML=[1,2,3,0].map(q=>{const l=v.filter(x=>x.q===q);return !l.length?'':`<div class="ligr"><h2>${LIQ[q]||'Sans équipe'} <small>· ${l.length}</small></h2><button type="button" class="btn" data-ligr="${q}">Tout copier</button></div><ul class="sul lil">${l.map(x=>`<li><label class="nm"><input type="checkbox" data-lisel="${esc(x.n)}"${x.l?licSel.has(x.n)?' checked':'':' disabled'}><span>${esc(x.n)}</span></label>${x.l?`<button type="button" class="num" data-licop="${x.l}" aria-label="Copier le numéro de ${esc(x.n)}">${x.l}</button>`:'<button type="button" class="num" disabled>à compléter</button>'}${ADMIN?`<button type="button" class="ed" data-limod="${esc(x.n)}" aria-label="Modifier ${esc(x.n)}">✏️</button>`:''}</li>`).join('')}</ul>`}).join('');
 }
 // Sélection gardée quand on change d'équipe ou qu'on cherche un autre nom
 const licChoisis=()=>[1,2,3,0].flatMap(q=>(LIC||[]).filter(x=>x.q===q&&x.l&&licSel.has(x.n)));
@@ -870,16 +867,17 @@ async function copie(t){
   try{await navigator.clipboard.writeText(t);return true}catch(_){}
   const z=document.createElement('textarea');z.value=t;z.style.cssText='position:fixed;opacity:0';document.body.append(z);z.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}z.remove();return ok;
 }
-const licEr=e=>{$('#liMsg').textContent=e&&e.code==='permission-denied'?'Refusé par la base : seul le super admin peut modifier les licences.':'Non enregistré, vérifiez votre connexion.'};
+const licEr=e=>{$('#liMsg').textContent=e&&e.code==='permission-denied'?'Refusé par la base : seul le bureau peut modifier les licences.':'Non enregistré, vérifiez votre connexion.'};
 const saveLic=l=>FS.collection('licences').doc('liste').set({l:l.slice(0,600),t:firebase.firestore.FieldValue.serverTimestamp()});
-function finLic(){licMod='';$('#liForm').reset();$('#liTit').textContent='Ajouter une licence';$('#liX').hidden=$('#liDel').hidden=true}
+function finLic(){licMod='';$('#liForm').reset();$('#liTit').textContent='Ajouter une licence';$('#liDel').hidden=$('#liForm').hidden=true}
 $('#liQ').addEventListener('input',renderLic);
 $('#liX').addEventListener('click',finLic);
+$('#liPlus').addEventListener('click',()=>{if(!ADMIN)return;finLic();$('#liE').value=team<4?team:0;$('#liForm').hidden=false;$('#liN').focus()});
 $('#liList').addEventListener('change',e=>{const c=e.target.closest('[data-lisel]');if(!c)return;licSel[c.checked?'add':'delete'](c.dataset.lisel);barreLic()});
 $('#liBarX').addEventListener('click',()=>{licSel.clear();renderLic()});
 $('#liBarGo').addEventListener('click',async()=>{const l=licChoisis(),ok=await copie(texteLic(l));$('#liBarGo').textContent=ok?'✅ Copié':'Copie impossible';setTimeout(barreLic,1500)});
 $('#liDel').addEventListener('click',async()=>{
-  if(!SUPER||!LIC||!licMod||!confirm(`Supprimer la licence de ${licMod} ?`))return;
+  if(!ADMIN||!LIC||!licMod||!confirm(`Supprimer la licence de ${licMod} ?`))return;
   try{await saveLic(LIC.filter(y=>y.n!==licMod));finLic();$('#liMsg').textContent='Licence supprimée.';toast('Licence supprimée.')}catch(er){licEr(er)}
 });
 $('#liList').addEventListener('click',async e=>{
@@ -888,11 +886,11 @@ $('#liList').addEventListener('click',async e=>{
   if(b.dataset.licop){fait(await copie(b.dataset.licop));return}
   if(b.dataset.ligr){const l=licVues().filter(x=>x.q===+b.dataset.ligr),o=l.filter(x=>x.l),ok=await copie(texteLic(o));fait(ok);
     if(ok)$('#liMsg').textContent=`${o.length} licence${o.length>1?'s':''} copiée${o.length>1?'s':''} : il suffit de coller.${l.length>o.length?` ${l.length-o.length} sans numéro non copiée${l.length-o.length>1?'s':''}.`:''}`;return}
-  if(!SUPER)return;
-  if(b.dataset.limod){const x=LIC.find(y=>y.n===b.dataset.limod);if(!x)return;licMod=x.n;$('#liN').value=x.n;$('#liL').value=x.l;$('#liE').value=x.q;$('#liTit').textContent='Modifier la licence';$('#liX').hidden=$('#liDel').hidden=false;$('#liForm').scrollIntoView({block:'center'});$('#liL').focus({preventScroll:true});return}
+  if(!ADMIN)return;
+  if(b.dataset.limod){const x=LIC.find(y=>y.n===b.dataset.limod);if(!x)return;licMod=x.n;$('#liN').value=x.n;$('#liL').value=x.l;$('#liE').value=x.q;$('#liTit').textContent='Modifier la licence';$('#liDel').hidden=$('#liForm').hidden=false;$('#liForm').scrollIntoView({block:'center'});$('#liL').focus({preventScroll:true});return}
 });
 $('#liForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(!SUPER||!LIC)return;
+  e.preventDefault();if(!ADMIN||!LIC)return;
   const x={n:nomLic($('#liN').value),l:numLic($('#liL').value),q:+$('#liE').value||0};if(!x.n)return;
   if(x.l&&x.l.length<5){$('#liMsg').textContent='Numéro de licence trop court.';return}
   const k=cleLic(x.n),autre=LIC.find(y=>y.n!==licMod&&(cleLic(y.n)===k||(x.l&&y.l===x.l)));
