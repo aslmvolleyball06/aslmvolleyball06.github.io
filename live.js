@@ -36,6 +36,7 @@ const STYLE = `
 #v-live .lv.dir{border:2px solid #e0141e}#v-live .lv b.t{display:block;font:800 24px/1.1 "Barlow Condensed",Barlow,sans-serif}#v-live .lv p{margin:6px 0 0;color:var(--mut);font-size:15px}
 #v-live .lvb{display:block;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:var(--yel);color:#0b3a8c;font:800 19px Barlow,sans-serif;cursor:pointer}
 #v-live .lvb:disabled{opacity:.5}#v-live .lvb.r{background:#d0101a;color:#fff}#v-live .lvb.s{background:none;border:1.5px solid var(--line);color:var(--ink);font-weight:700;font-size:17px}
+.lvDuo{display:flex;gap:8px}.lvDuo .lvb{flex:1;min-width:0}
 #v-live select{width:100%;min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 17px Barlow,sans-serif;padding:0 12px;margin-top:6px}
 #v-live [hidden]{display:none!important}
 #lvEcran{position:relative;background:#000;border-radius:14px;overflow:hidden;border:2px solid #e0141e;display:flex;align-items:center;justify-content:center;min-height:180px}
@@ -70,8 +71,8 @@ const STYLE = `
 #lvScore .hs{grid-column:1/-1;margin:0;text-align:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}#v-live.plein #lvScore .hs{color:#fff;background:#000a;border-radius:10px;padding:3px 8px}
 #lvScore .bas{display:grid;grid-template-columns:50px 50px minmax(0,1fr) 50px 50px;gap:7px;margin-top:8px}
 #lvScore .bas button{min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:800;padding:0}
-#lvScore .bas .duo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:7px}#lvScore .bas .duo.seul{grid-template-columns:1fr}#lvScore .bas .co,#lvScore .bas .pa{min-height:46px}#lvScore .bas .pa.on{background:var(--yel);border-color:var(--yel);color:#0b3a8c}
-#v-live.tient #lvPause,#v-live.tient #lvPauseP{display:none!important}
+#lvScore .bas .duo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}#lvScore .bas .duo.seul{grid-template-columns:1fr}#lvScore .bas .co,#lvScore .bas .pa,#lvScore .bas .so{min-height:46px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}#lvScore .bas .so.on,#lvScore .bas .pa.on{background:var(--yel);border-color:var(--yel);color:#0b3a8c}
+#v-live.tient #lvPause,#v-live.tient #lvPauseP,#v-live.tient #lvMic,#v-live.tient #lvMicP{display:none!important}
 #lvCorr:not([open]),#lvLa:not([open]){display:none}#lvLa .q{grid-template-columns:1fr}#lvCorr,#lvLa{border:0;border-radius:18px;padding:16px;width:min(400px,calc(100vw - 24px));max-height:92vh;overflow:auto;background:var(--card);color:var(--ink);box-shadow:0 12px 40px #0006;font-family:Barlow,sans-serif}#lvCorr::backdrop,#lvLa::backdrop{background:#0009}
 #lvCorr h2,#lvLa h2{margin:0 0 10px;font-size:22px}#lvCorr p,#lvLa p{margin:0 0 12px;font-size:16px}#lvCorr button,#lvLa button{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--ink);font:800 17px Barlow,sans-serif;cursor:pointer;touch-action:manipulation}
 #lvCorr .eq{display:grid;grid-template-columns:minmax(0,1fr) 46px 62px 46px;gap:6px;align-items:center;margin-bottom:12px}#lvCorr .eq b{grid-column:1/-1;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -86,26 +87,25 @@ const STYLE = `
 #v-live.plein #lvScore .gr button{width:24%;min-height:118px;opacity:.88}#v-live.plein #lvScore .gr button:last-child{order:3}
 #v-live.plein #lvScore .bas{order:2;width:46%;max-width:380px;margin:0;opacity:.92}
 #v-live.plein #lvPlein{bottom:auto;top:max(3px,calc(env(safe-area-inset-top) - 24px))}
-#lvHaut{display:none;position:absolute;z-index:2;right:8px;top:calc(max(3px,calc(env(safe-area-inset-top) - 24px)) + 52px);flex-direction:column;align-items:flex-end;gap:6px}#v-live.plein #lvHaut{display:flex}#lvHaut button{min-height:46px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:#000b;color:#fff;font:800 16px Barlow,sans-serif;white-space:nowrap;cursor:pointer}#lvHaut button[hidden]{display:none}#lvPauseP.on{background:var(--yel);border-color:var(--yel);color:#0b3a8c}#lvMicP.rouge{border-color:#ff5a5a!important}#lvMicP.on{background:var(--yel)!important;border-color:var(--yel)!important;color:#0b3a8c!important}
+#lvHaut{display:flex;position:absolute;z-index:2;right:8px;top:calc(max(3px,calc(env(safe-area-inset-top) - 24px)) + 52px);flex-direction:column;align-items:flex-end;gap:6px}#v-live.plein #lvHaut{display:flex}#lvHaut button{min-height:46px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:#000b;color:#fff;font:800 16px Barlow,sans-serif;white-space:nowrap;cursor:pointer}#lvHaut button[hidden]{display:none}#v-live:not(.plein) #lvPauseP,#v-live:not(.plein) #lvMicP{display:none}#lvCam{min-width:46px;padding:0!important;border-radius:50%!important;font-size:22px!important}#lvCam:disabled{opacity:.5}#lvV.miroir{transform:scaleX(-1)}#lvPauseP.on{background:var(--yel);border-color:var(--yel);color:#0b3a8c}#lvMicP.rouge{border-color:#ff5a5a!important}#lvMicP.on{background:var(--yel)!important;border-color:var(--yel)!important;color:#0b3a8c!important}
 #v-live.plein #lvMsg.ok{display:none}#v-live.plein #lvTab{position:fixed;z-index:63;top:max(3px,calc(env(safe-area-inset-top) - 24px));left:max(8px,env(safe-area-inset-left));max-width:calc(100vw - 160px);font-size:19px;padding:6px 12px}
 #v-live.plein #lvMsg{position:fixed;z-index:61;top:calc(max(8px,env(safe-area-inset-top)) + 70px);left:50%;transform:translateX(-50%);max-width:55%;min-height:0;margin:0;background:#000b;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px}#v-live.plein #lvMsg:empty{display:none}
 @media(orientation:portrait){#v-live.plein #lvScore{flex-wrap:wrap;gap:8px}#v-live.plein #lvScore .gr button{width:calc(50% - 4px)}#v-live.plein #lvScore .gr button:last-child{order:1}#v-live.plein #lvScore .bas{width:100%;max-width:none}}
 /* Téléphone couché : des boutons plus petits, pour voir le terrain */
-@media(orientation:landscape) and (max-height:520px){#v-live.plein #lvScore .gr button{width:15%;min-height:72px;border-width:3px;border-radius:14px;padding:2px}#v-live.plein #lvScore .gr strong{font-size:36px}#v-live.plein #lvScore .gr span{font-size:12px}#v-live.plein #lvScore .gr small{font-size:11px}#v-live.plein #lvScore .bas{width:36%;max-width:290px;grid-template-columns:34px 34px minmax(0,1fr) 34px 34px;gap:4px}#v-live.plein #lvScore .bas button{min-height:32px;font-size:13px;border-radius:9px}#v-live.plein #lvScore .bas .co,#v-live.plein #lvScore .bas .pa{min-height:30px}#v-live.plein #lvScore .bas .duo{gap:4px}#v-live.plein #lvScore .hs{font-size:12px;padding:1px 6px}#v-live.plein #lvEmo,#v-live.plein.tient #lvEmo{grid-template-columns:repeat(8,minmax(0,30px));gap:3px;width:auto}#v-live.plein #lvEmo button,#v-live.plein.tient #lvEmo button{min-height:28px;font-size:15px;border-radius:8px}#v-live.plein #lvPlein{min-width:36px;min-height:36px;font-size:17px;border-radius:10px}#v-live.plein #lvHaut{top:calc(max(3px,calc(env(safe-area-inset-top) - 24px)) + 42px);gap:4px}#v-live.plein #lvHaut button{min-height:34px;padding:0 10px;font-size:14px;border-radius:10px}#v-live.plein #lvTab{font-size:15px;padding:3px 9px}#v-live.plein #lvNb{font-size:14px;padding:3px 8px;right:calc(52px + env(safe-area-inset-right))}#v-live.plein #lvDem{width:min(320px,60vw)}#v-live.plein #lvMsg{font-size:13px;padding:4px 10px}}`;
+@media(orientation:landscape) and (max-height:520px){#v-live.plein #lvScore .gr button{width:15%;min-height:72px;border-width:3px;border-radius:14px;padding:2px}#v-live.plein #lvScore .gr strong{font-size:36px}#v-live.plein #lvScore .gr span{font-size:12px}#v-live.plein #lvScore .gr small{font-size:11px}#v-live.plein #lvScore .bas{width:36%;max-width:290px;grid-template-columns:34px 34px minmax(0,1fr) 34px 34px;gap:4px}#v-live.plein #lvScore .bas button{min-height:32px;font-size:13px;border-radius:9px}#v-live.plein #lvScore .bas .co,#v-live.plein #lvScore .bas .pa,#v-live.plein #lvScore .bas .so{min-height:30px;font-size:13px}#v-live.plein #lvScore .bas .duo{gap:4px}#v-live.plein #lvScore .hs{font-size:12px;padding:1px 6px}#v-live.plein #lvEmo,#v-live.plein.tient #lvEmo{grid-template-columns:repeat(8,minmax(0,30px));gap:3px;width:auto}#v-live.plein #lvEmo button,#v-live.plein.tient #lvEmo button{min-height:28px;font-size:15px;border-radius:8px}#v-live.plein #lvPlein{min-width:36px;min-height:36px;font-size:17px;border-radius:10px}#v-live.plein #lvHaut{top:calc(max(3px,calc(env(safe-area-inset-top) - 24px)) + 42px);gap:4px}#v-live.plein #lvHaut button{min-height:34px;padding:0 10px;font-size:14px;border-radius:10px}#v-live.plein #lvTab{font-size:15px;padding:3px 9px}#v-live.plein #lvNb{font-size:14px;padding:3px 8px;right:calc(52px + env(safe-area-inset-right))}#v-live.plein #lvDem{width:min(320px,60vw)}#v-live.plein #lvMsg{font-size:13px;padding:4px 10px}}`;
 
 window.LiveASLM = X => {
 // X : outils donnés par app.js (serveur, jeton, titre, équipes, choix, inscrit, présente, lives, change, actualise, partage, esc)
 const V = document.querySelector('#v-live'), esc = X.esc, $ = i => document.getElementById(i);
 document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
 V.innerHTML = `<h2>🔴 Live</h2><div id="lvListe"></div>
-<div id="lvJeu" hidden><div id="lvEcran"><video id="lvV" playsinline autoplay muted hidden></video><canvas id="lvC" hidden></canvas><div id="lvTab" hidden></div><div id="lvNb" hidden></div><button type="button" id="lvPlein" aria-label="Plein écran">⛶</button><div id="lvHaut"><button type="button" id="lvPauseP" aria-label="Pause : « On revient très vite »" hidden>❚❚ Pause</button><button type="button" id="lvMicP" aria-label="Remettre le son" hidden>🎙️ Remettre le son</button></div></div>
+<div id="lvJeu" hidden><div id="lvEcran"><video id="lvV" playsinline autoplay muted hidden></video><canvas id="lvC" hidden></canvas><div id="lvTab" hidden></div><div id="lvNb" hidden></div><button type="button" id="lvPlein" aria-label="Plein écran">⛶</button><div id="lvHaut"><button type="button" id="lvCam" aria-label="Changer de caméra (avant / arrière)" hidden>🔄</button><button type="button" id="lvPauseP" aria-label="Pause : « On revient très vite »" hidden>❚❚ Pause</button><button type="button" id="lvMicP" aria-label="Remettre le son" hidden>🎙️ Remettre le son</button></div></div>
 </div><div id="lvDem" hidden></div><div id="lvScore" hidden></div><dialog id="lvCorr" aria-label="Corriger le score"></dialog><dialog id="lvLa" aria-label="Toujours là ?"></dialog><div id="lvEmo" hidden></div><div id="lvEcrit" hidden><div><input id="lvNom" maxlength="20" placeholder="Votre prénom" autocomplete="given-name" aria-label="Votre prénom" hidden></div><div><input id="lvMot" maxlength="100" placeholder="Écrire un message…" autocomplete="off" enterkeyhint="send" aria-label="Votre message"><button type="button" id="lvEnv">Envoyer</button></div></div><p id="lvInfo" role="status"></p><div id="lvFil"></div><button type="button" class="lvl" id="lvFerme" hidden></button><p id="lvMsg" role="status"></p><p id="lvTitre" class="src"></p><p id="lvYt" role="status" hidden></p><p id="lvEtat"></p>
 <button type="button" class="lvb" id="lvSon" hidden>🔊 Mettre le son</button>
-<button type="button" class="lvb" id="lvMic" hidden>🎙️ Remettre le son</button>
 <button type="button" class="lvb" id="lvPart" hidden>💬 Partager sur WhatsApp</button>
 <button type="button" class="lvb s" id="lvTenir" hidden></button>
 <button type="button" class="lvb r" id="lvCoupe" hidden>⛔ Arrêter ce live (super admin)</button>
-<button type="button" class="lvb s" id="lvPause" hidden>⏸️ Pause : « On revient très vite »</button>
+<div class="lvDuo"><button type="button" class="lvb s" id="lvPause" hidden>⏸️ Pause</button><button type="button" class="lvb s" id="lvMic" hidden>🔊 Son</button></div>
 <button type="button" class="lvb r" id="lvStop" hidden>■ Arrêter le live</button>
 <button type="button" class="lvb s" id="lvRet" hidden>← Retour aux lives</button>`;
 $('lvV').muted = true;
@@ -154,7 +154,7 @@ function nomsDonnes() {
 function joue(oui, role) {
   finQuestion(); signe();
   $('lvListe').hidden = oui; $('lvJeu').hidden = !oui; $('lvEtat').textContent = $('lvTitre').textContent = ''; $('lvYt').hidden = true; dessus = false;
-  for (const b of ['lvSon', 'lvMic', 'lvPart', 'lvTenir', 'lvCoupe', 'lvDem', 'lvPause', 'lvPauseP', 'lvMicP', 'lvStop', 'lvRet', 'lvScore', 'lvTab', 'lvNb', 'lvV', 'lvC', 'lvEmo', 'lvEcrit', 'lvFerme']) $(b).hidden = true;
+  for (const b of ['lvSon', 'lvMic', 'lvPart', 'lvTenir', 'lvCoupe', 'lvDem', 'lvPause', 'lvPauseP', 'lvMicP', 'lvCam', 'lvStop', 'lvRet', 'lvScore', 'lvTab', 'lvNb', 'lvV', 'lvC', 'lvEmo', 'lvEcrit', 'lvFerme']) $(b).hidden = true;
   if (role === 'voir') $('lvRet').hidden = $('lvPart').hidden = false;
   mots = []; noms = null; modo = role === 'film'; clos = false; voies = [0, 0]; info(''); $('lvFil').innerHTML = ''; for (const x of V.querySelectorAll('.lvMo,.lvFl')) x.remove();
   score = null; avant = []; envois = []; inverse = false; V.classList.remove('tient'); V.querySelector('h2').hidden = oui;
@@ -245,7 +245,7 @@ function dessineScore() {
   if (!tenu) { z.innerHTML = ''; if ($('lvCorr').open) $('lvCorr').close(); return; }
   // Les boutons restent en place, seuls les chiffres changent : un appui rapide n'est jamais perdu
   if (!z.firstChild) z.innerHTML = '<div class="gr"><button type="button"><span></span><strong></strong><small></small></button><button type="button"><span></span><strong></strong><small></small></button></div>'
-    + '<div class="bas"><p class="hs" hidden></p><button type="button" class="mo">−1</button><button type="button" data-pt="annule" aria-label="Annuler la dernière action">↩️</button><button type="button" data-pt="set">Fin du set</button><button type="button" data-pt="cote" aria-label="Changer les équipes de côté">⇄</button><button type="button" class="mo">−1</button><div class="duo"><button type="button" class="co" data-pt="corrige" aria-label="Corriger le score et les sets">✏️ Corriger</button><button type="button" class="pa" data-pt="pause" hidden>❚❚ Pause</button></div></div>';
+    + '<div class="bas"><p class="hs" hidden></p><button type="button" class="mo">−1</button><button type="button" data-pt="annule" aria-label="Annuler la dernière action">↩️</button><button type="button" data-pt="set">Fin du set</button><button type="button" data-pt="cote" aria-label="Changer les équipes de côté">⇄</button><button type="button" class="mo">−1</button><div class="duo"><button type="button" class="co" data-pt="corrige" aria-label="Corriger le score et les sets">✏️ Corriger</button><button type="button" class="pa" data-pt="pause" hidden>❚❚ Pause</button><button type="button" class="so" data-pt="son" hidden>🔊 Son</button></div></div>';
   const v = s || ZERO, gros = z.querySelectorAll('.gr button'), moins = z.querySelectorAll('.mo');
   (inverse ? ['b', 'a'] : ['a', 'b']).forEach((k, i) => {
     const n = e[k === 'a' ? 0 : 1], g = +v['s' + k], c = gros[i].children;
@@ -261,7 +261,7 @@ function dessineScore() {
   set.classList.toggle('pret', !set.disabled && Math.max(v.a, v.b) >= but && Math.abs(v.a - v.b) > 1);
   z.querySelector('[data-pt=annule]').disabled = !avant.length;
   // Pause à côté de « Corriger », seulement pour celui qui filme
-  z.querySelector('.pa').hidden = !F; z.querySelector('.duo').classList.toggle('seul', !F); if (F) boutonPause(F);
+  z.querySelector('.pa').hidden = z.querySelector('.so').hidden = !F; z.querySelector('.duo').classList.toggle('seul', !F); if (F) { boutonPause(F); boutonSon(F); }
   bas();
 }
 // Tenir le score quand on regarde : il faut l'accord de la personne qui filme
@@ -312,6 +312,7 @@ $('lvCorr').addEventListener('click', e => {
 function point(k, x) {
   if (k === 'corrige') return corrige();
   if (k === 'pause') return basculePause();
+  if (k === 'son') return basculeSon();
   if (k === 'cote') { inverse = !inverse; return dessineScore(); }
   const z = score || ZERO, n = { a: z.a, b: z.b, sa: z.sa, sb: z.sb, l: sets(z).map(p => [+p[0], +p[1]]) }, vieux = { ...n, l: n.l.map(p => p.slice()) };
   if (k === 'annule') { if (!avant.length) return; Object.assign(n, avant.pop()); }
@@ -439,7 +440,7 @@ async function image(tour) {
       const d = F.dessin;
       if (d.width !== F.conf.width || d.height !== F.conf.height) { d.width = F.conf.width; d.height = F.conf.height; }
       const c = F.crayon;
-      if (F.pause || F.secours) ardoise(c, d.width, d.height);
+      if (F.pause || F.secours || F.tourne) ardoise(c, d.width, d.height);
       else if (F.veutYt) {
         const k = Math.min(d.width / v.videoWidth, d.height / v.videoHeight), l = v.videoWidth * k, h = v.videoHeight * k;
         if (l < d.width - 1 || h < d.height - 1) { c.fillStyle = '#000'; c.fillRect(0, 0, d.width, d.height); }
@@ -512,12 +513,12 @@ function suivante() {
   if (!F) return;
   const f = F, v = $('lvV'), tour = f.boucle, avant = v.currentTime;
   // En pause ou caméra coupée, l'image fixe part sans attendre la caméra
-  if (f.pause || f.secours) { setTimeout(() => image(tour), 100); return; }
+  if (f.pause || f.secours || f.tourne) { setTimeout(() => image(tour), 100); return; }
   if (!v.requestVideoFrameCallback) { setTimeout(() => image(tour), 40); return; }
   // Le navigateur prévient à chaque nouvelle image ; il oublie parfois : on regarde aussi nous-mêmes
   let fait = false, h = 0;
   const va = () => { if (fait) return; fait = true; clearTimeout(h); image(tour); };
-  const regarde = () => { if (F !== f || tour !== f.boucle) return; if (f.pause || f.secours) return va(); const p = f.flux.getVideoTracks()[0]; if (v.currentTime !== avant && p && !p.muted && p.readyState === 'live') { f.oubli = true; va(); } else h = setTimeout(regarde, 40); };
+  const regarde = () => { if (F !== f || tour !== f.boucle) return; if (f.pause || f.secours || f.tourne) return va(); const p = f.flux.getVideoTracks()[0]; if (v.currentTime !== avant && p && !p.muted && p.readyState === 'live') { f.oubli = true; va(); } else h = setTimeout(regarde, 40); };
   h = setTimeout(regarde, f.oubli ? 40 : 200);
   v.requestVideoFrameCallback(() => { if (!fait) f.oubli = false; va(); });
 }
@@ -551,12 +552,19 @@ function basculePause() {
   dit(F.pause ? '⏸️ En pause : tout le monde voit le logo du club et « On revient très vite ! ». Le son est coupé.' : '');
   if (!F.pause) enDirect(F);
 }
-function boutonPause(f) { const b = $('lvPause'); b.textContent = f.pause ? '▶️ Reprendre le direct' : '⏸️ Pause : « On revient très vite »'; b.className = f.pause ? 'lvb' : 'lvb s'; const p = $('lvPauseP'); p.textContent = f.pause ? '▶ Reprendre' : '❚❚ Pause'; p.classList.toggle('on', !!f.pause); p.setAttribute('aria-label', f.pause ? 'Reprendre le direct' : 'Pause : « On revient très vite »');
+function boutonPause(f) { const b = $('lvPause'); b.textContent = f.pause ? '▶️ Reprendre' : '⏸️ Pause'; b.setAttribute('aria-label', f.pause ? 'Reprendre le direct' : 'Pause : « On revient très vite »'); b.className = f.pause ? 'lvb' : 'lvb s'; const p = $('lvPauseP'); p.textContent = f.pause ? '▶ Reprendre' : '❚❚ Pause'; p.classList.toggle('on', !!f.pause); p.setAttribute('aria-label', f.pause ? 'Reprendre le direct' : 'Pause : « On revient très vite »');
   const q = $('lvScore').querySelector('.pa'); if (q) { q.textContent = p.textContent; q.classList.toggle('on', !!f.pause); q.setAttribute('aria-label', p.getAttribute('aria-label')); }
 }
-function enDirect(f) { dit('🔴 Vous êtes en direct' + (f.muet || f.chut ? ' (sans le son)' : '')); $('lvMic').hidden = !f.muet; boutonSon(f); }
+function enDirect(f) { dit('🔴 Vous êtes en direct' + (f.muet || f.chut ? ' (sans le son)' : '')); boutonSon(f); }
 // Plein écran : le son, toujours à portée de main (couper, remettre)
-function boutonSon(f) { const b = $('lvMicP'); b.textContent = f.muet ? '🎙️ Remettre le son' : f.chut ? '🔇 Son coupé' : '🔊 Son'; b.classList.toggle('on', !!f.chut && !f.muet); b.classList.toggle('rouge', !!f.muet); b.setAttribute('aria-label', f.muet ? 'Remettre le son' : f.chut ? 'Remettre le son' : 'Couper le son'); }
+function basculeSon() {
+  if (!F) return;
+  if (F.muet) return remetSon();
+  F.chut = !F.chut; if (!F.pause) enDirect(F); else boutonSon(F);
+}
+function boutonSon(f) { const g = $('lvMic'); g.textContent = f.muet ? '🎙️ Remettre le son' : f.chut ? '🔇 Son coupé' : '🔊 Son'; g.className = f.muet || f.chut ? 'lvb' : 'lvb s'; g.setAttribute('aria-label', f.muet || f.chut ? 'Remettre le son' : 'Couper le son');
+  const q = $('lvScore').querySelector('.so'); if (q) { q.textContent = f.muet ? '🎙️ Remettre' : f.chut ? '🔇 Coupé' : '🔊 Son'; q.classList.toggle('on', !!(f.muet || f.chut)); q.setAttribute('aria-label', g.getAttribute('aria-label')); }
+  const b = $('lvMicP'); b.textContent = f.muet ? '🎙️ Remettre le son' : f.chut ? '🔇 Son coupé' : '🔊 Son'; b.classList.toggle('on', !!f.chut && !f.muet); b.classList.toggle('rouge', !!f.muet); b.setAttribute('aria-label', f.muet ? 'Remettre le son' : f.chut ? 'Remettre le son' : 'Couper le son'); }
 async function remetSon() {
   const f = F; if (!f) return;
   $('lvMic').disabled = $('lvMicP').disabled = true;
@@ -582,7 +590,7 @@ function branche() {
       f.pret = true; f.repart = true; f.essais = 0; if (m.eq) f.eq = m.eq; enDirect(f);
       f.yt = m.yt === 1;
       if (f.veutYt) etatYt(m.yt === 1 ? f.ytEtat || { e: 'debut' } : { e: 'non', m: m.yt === 2 ? 'un autre live du club est déjà sur la chaîne.' : 'réservé aux admins du club.' });
-      $('lvPart').hidden = $('lvStop').hidden = $('lvPause').hidden = $('lvPauseP').hidden = $('lvMicP').hidden = false; boutonPause(f); boutonSon(f); $('lvScore').dataset.ouvert = '1'; envois = [];
+      $('lvPart').hidden = $('lvStop').hidden = $('lvPause').hidden = $('lvPauseP').hidden = $('lvMic').hidden = $('lvMicP').hidden = false; deuxCameras().then(x => { if (F === f && f.pret) $('lvCam').hidden = !x; }); boutonPause(f); boutonSon(f); $('lvScore').dataset.ouvert = '1'; envois = [];
       // Points comptés pendant une coupure : on les renvoie
       if (score) ws.send(JSON.stringify({ t: 'score', s: score })); else score = m.score;
       dessineScore();
@@ -631,6 +639,30 @@ function surveille(f) {
   p.addEventListener('unmute', () => { if (moi() && !f.secours) { f.audio.resume().catch(() => {}); $('lvV').play().catch(() => {}); enDirect(f); } });
   p.addEventListener('ended', () => { if (moi()) secours(f); });
 }
+// Caméra de face ou de dos, comme FaceTime. Les téléphones n'ouvrent qu'une caméra à la fois :
+// on ferme l'une avant d'ouvrir l'autre ; pendant ce temps, les spectateurs voient le logo du club
+const deuxCameras = async () => { try { return (await navigator.mediaDevices.enumerateDevices()).filter(x => x.kind === 'videoinput').length > 1; } catch (e) { return false; } };
+async function tourneCamera() {
+  const f = F; if (!f || !f.pret || f.tourne || f.secours) return;
+  f.tourne = true; $('lvCam').disabled = true;
+  const vers = f.face ? 'environment' : 'user', avant = f.face ? 'user' : 'environment';
+  const vieux = f.flux, son = vieux.getAudioTracks();
+  f.flux = new MediaStream(son); vieux.getVideoTracks().forEach(x => x.stop());
+  const ouvre = async mode => {
+    const n = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: mode }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    const p = n.getVideoTracks()[0]; f.flux.addTrack(p);
+    if (F === f && await premiereImage(f, f.flux)) return true;
+    f.flux.removeTrack(p); p.stop(); return false;
+  };
+  let ok = false;
+  try { ok = await ouvre(vers); } catch (e) {}
+  if (F === f && ok) f.face = vers === 'user';
+  else if (F === f) { dit('Impossible de changer de caméra.'); try { await ouvre(avant); } catch (e) {} }
+  if (F !== f) { ferme(f.flux); return; }
+  $('lvV').classList.toggle('miroir', !!f.face);
+  f.tourne = false; f.repart = true; $('lvCam').disabled = false;
+  if (f.flux.getVideoTracks().length) { surveille(f); if (!f.pause) enDirect(f); } else secours(f);
+}
 async function secours(f) {
   if (f.secours) return;
   f.secours = true;
@@ -642,7 +674,7 @@ async function secours(f) {
     let neuf = null;
     try {
       neuf = await navigator.mediaDevices.getUserMedia({ video: HD });
-      if (F === f && await premiereImage(f, neuf)) { ferme(f.flux); f.flux = neuf; neuf = null; f.muet = true; surveille(f); }
+      if (F === f && await premiereImage(f, neuf)) { ferme(f.flux); f.flux = neuf; neuf = null; f.muet = true; f.face = false; $('lvV').classList.remove('miroir'); surveille(f); }
     } catch (e) { if (e.name === 'NotAllowedError') { if (F === f) arrete('La caméra n’est plus autorisée. Relancez le live.'); return; } }
     ferme(neuf);
     if (F === f && !bonne()) { $('lvV').srcObject = f.flux; await attend(4000); }
@@ -651,7 +683,7 @@ async function secours(f) {
   if (F === f) { $('lvV').play().catch(() => {}); f.repart = true; if (f.pret) enDirect(f); }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !F || !F.enc) return;
+  if (document.hidden || !F || !F.enc || F.tourne) return;
   const p = F.flux.getVideoTracks()[0]; F.audio.resume().catch(() => {});
   if (p.muted || p.readyState !== 'live') secours(F);
 });
@@ -734,7 +766,7 @@ function arrete(t) {
 }
 function fini(t) {
   if (veille) veille.release().catch(() => {});
-  veille = null; $('lvV').srcObject = null; $('lvScore').dataset.ouvert = '';
+  veille = null; $('lvV').srcObject = null; $('lvV').classList.remove('miroir'); $('lvScore').dataset.ouvert = '';
   $('lvSon').dataset.on = ''; $('lvSon').textContent = '🔊 Mettre le son';
   joue(false); dit(t); X.actualise();
 }
@@ -884,8 +916,8 @@ V.addEventListener('click', async e => {
   if (b.id === 'lvFerme') return envoieOrdre({ t: 'ferme', v: !clos });
   if (b.id === 'lvGo') return filmer($('lvEv').value, $('lvEv').value[0] === 'm' ? null : nomsDonnes(), !!$('lvYtC') && $('lvYtC').checked);
   if (b.id === 'lvQui') return X.presente();
-  if (b.id === 'lvMic' || (b.id === 'lvMicP' && F && F.muet)) return remetSon();
-  if (b.id === 'lvMicP' && F) { F.chut = !F.chut; if (!F.pause) enDirect(F); else boutonSon(F); return; }
+  if (b.id === 'lvMic' || b.id === 'lvMicP') return basculeSon();
+  if (b.id === 'lvCam') return tourneCamera();
   if (b.id === 'lvPlein') return plein(!$('lvEcran').classList.contains('plein'));
   if (b.id === 'lvStop') { if (confirm('Arrêter le live pour tout le monde ?')) arrete('Live arrêté. Merci d’avoir filmé !'); return; }
   if (b.id === 'lvRet') return quitte('');
