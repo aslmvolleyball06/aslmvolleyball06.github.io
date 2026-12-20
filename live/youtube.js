@@ -23,6 +23,18 @@ function silence(hz) {
   const n = 7 + MUET.length, f = Math.max(0, TAUX.indexOf(hz));
   return Uint8Array.from([0xff, 0xf1, 0x40 | f << 2, 0x40 | n >> 11, (n >> 3) & 255, (n & 7) << 5 | 0x1f, 0xfc, ...MUET]);
 }
+// Réglages de l'image (SPS, PPS). Certains téléphones (iPhone…) ne les donnent qu'une fois, au tout début :
+// sans eux YouTube reçoit le flux mais ne peut pas l'afficher (« Préparation du flux… »). On les garde
+// et on les remet devant chaque image clé.
+function unites(d) {
+  const o = [];
+  for (let i = 0; i + 3 < d.length; i++) {
+    if (d[i] === 0 && d[i + 1] === 0 && (d[i + 2] === 1 || (d[i + 2] === 0 && d[i + 3] === 1))) {
+      const s = d[i + 2] === 1 ? 3 : 4; o.push({ debut: i, type: d[i + s] & 31 }); i += s;
+    }
+  }
+  return o.map((u, k) => ({ type: u.type, d: d.subarray(u.debut, k + 1 < o.length ? o[k + 1].debut : d.length) }));
+}
 const tauxAdts = d => d.length > 7 && d[0] === 0xff && (d[1] & 0xf6) === 0xf0 ? TAUX[(d[2] >> 2) & 15] || 0 : 0;
 
 class Morceau {
@@ -102,6 +114,12 @@ export class Relais {
     if (L.length && (t - der > 2000 || t < der)) this.coupe(der + 40);
     else if (L.length && y === CLE && t - L[0].t >= 1000) this.coupe(t);
     if (!L.length && y !== CLE && !this.images.length) return;
+    if (y === CLE) {
+      const u = unites(d), r = u.filter(x => x.type === 7 || x.type === 8);
+      if (r.some(x => x.type === 7)) this.reglages = Uint8Array.from(r.flatMap(x => [...x.d]));
+      else if (this.reglages) { const n = new Uint8Array(this.reglages.length + d.length); n.set(this.reglages); n.set(d, this.reglages.length); d = n; this.ajoutes = (this.ajoutes || 0) + 1; }
+      if (!this.vu) { this.vu = true; console.log('YouTube image clé', u.map(x => x.type).join(','), this.reglages ? 'réglages ok' : 'SANS réglages'); }
+    }
     this.images.push({ t, cle: y === CLE, d: d.slice() });
     if (t - this.images[0].t > 4900) this.coupe(t);
   }
@@ -147,6 +165,7 @@ export class Relais {
     const liste = `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:5\n#EXT-X-MEDIA-SEQUENCE:${L[0].num}\n` + L.map(x => `#EXTINF:${x.duree.toFixed(3)},\n${x.nom}\n`).join('');
     const ok = await this.met(`${this.nom}.m3u8`, liste, 'application/x-mpegURL') && await this.met(s.nom, s.d, 'video/mp2t');
     this.recus.push({ nom: s.nom, num: s.num, duree: s.duree }); this.recus = this.recus.slice(-2);
+    if (ok && s.num < 3) console.log('YouTube morceau', s.num, 'envoyé', s.d.length, 'octets', s.duree.toFixed(1) + ' s', 'réglages remis', this.ajoutes || 0);
     if (ok) { this.rates = 0; this.change('ok'); } else if (++this.rates >= 2 && !this.mort) this.change('panne', 'YouTube ne reçoit pas l’image, on réessaie…');
   }
   async met(nom, corps, type) {

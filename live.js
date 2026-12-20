@@ -90,7 +90,7 @@ const STYLE = `
 #lvHaut{display:flex;position:absolute;z-index:2;right:8px;top:calc(max(3px,calc(env(safe-area-inset-top) - 24px)) + 52px);flex-direction:column;align-items:flex-end;gap:6px}#v-live.plein #lvHaut{display:flex}#lvHaut button{min-height:46px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:#000b;color:#fff;font:800 16px Barlow,sans-serif;white-space:nowrap;cursor:pointer}#lvHaut button[hidden]{display:none}#v-live:not(.plein) #lvPauseP,#v-live:not(.plein) #lvMicP{display:none}#lvCam{min-width:46px;padding:0!important;border-radius:50%!important;font-size:22px!important}#lvCam:disabled{opacity:.5}#lvV.miroir{transform:scaleX(-1)}#lvPauseP.on{background:var(--yel);border-color:var(--yel);color:#0b3a8c}#lvMicP.rouge{border-color:#ff5a5a!important}#lvMicP.on{background:var(--yel)!important;border-color:var(--yel)!important;color:#0b3a8c!important}
 #v-live.plein #lvMsg.ok{display:none}#v-live.plein #lvTab{position:fixed;z-index:63;top:max(3px,calc(env(safe-area-inset-top) - 24px));left:max(8px,env(safe-area-inset-left));max-width:calc(100vw - 160px);font-size:19px;padding:6px 12px}
 #v-live.plein #lvMsg{position:fixed;z-index:61;top:calc(max(8px,env(safe-area-inset-top)) + 70px);left:50%;transform:translateX(-50%);max-width:55%;min-height:0;margin:0;background:#000b;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px}#v-live.plein #lvMsg:empty{display:none}
-@media(orientation:portrait){#v-live.plein #lvScore{flex-wrap:wrap;gap:8px}#v-live.plein #lvScore .gr button{width:calc(50% - 4px)}#v-live.plein #lvScore .gr button:last-child{order:1}#v-live.plein #lvScore .bas{width:100%;max-width:none}}
+@media(orientation:portrait){#v-live.plein #lvScore{flex-wrap:wrap;gap:6px}#v-live.plein #lvScore .gr button{width:calc(50% - 3px);min-height:66px;border-width:3px;border-radius:14px;padding:2px}#v-live.plein #lvScore .gr strong{font-size:36px}#v-live.plein #lvScore .gr span{font-size:13px}#v-live.plein #lvScore .gr small{font-size:11px}#v-live.plein #lvScore .bas{gap:5px}#v-live.plein #lvScore .bas button{min-height:38px;font-size:14px}#v-live.plein #lvScore .bas .co,#v-live.plein #lvScore .bas .pa,#v-live.plein #lvScore .bas .so{min-height:36px;font-size:14px}#v-live.plein #lvScore .gr button:last-child{order:1}#v-live.plein #lvScore .bas{width:100%;max-width:none}}
 /* Téléphone couché : des boutons plus petits, pour voir le terrain */
 @media(orientation:landscape) and (max-height:520px){#v-live.plein #lvScore .gr button{width:15%;min-height:72px;border-width:3px;border-radius:14px;padding:2px}#v-live.plein #lvScore .gr strong{font-size:36px}#v-live.plein #lvScore .gr span{font-size:12px}#v-live.plein #lvScore .gr small{font-size:11px}#v-live.plein #lvScore .bas{width:36%;max-width:290px;grid-template-columns:34px 34px minmax(0,1fr) 34px 34px;gap:4px}#v-live.plein #lvScore .bas button{min-height:32px;font-size:13px;border-radius:9px}#v-live.plein #lvScore .bas .co,#v-live.plein #lvScore .bas .pa,#v-live.plein #lvScore .bas .so{min-height:30px;font-size:13px}#v-live.plein #lvScore .bas .duo{gap:4px}#v-live.plein #lvScore .hs{font-size:12px;padding:1px 6px}#v-live.plein #lvEmo,#v-live.plein.tient #lvEmo{grid-template-columns:repeat(8,minmax(0,30px));gap:3px;width:auto}#v-live.plein #lvEmo button,#v-live.plein.tient #lvEmo button{min-height:28px;font-size:15px;border-radius:8px}#v-live.plein #lvPlein{min-width:36px;min-height:36px;font-size:17px;border-radius:10px}#v-live.plein #lvHaut{top:calc(max(3px,calc(env(safe-area-inset-top) - 24px)) + 42px);gap:4px}#v-live.plein #lvHaut button{min-height:34px;padding:0 10px;font-size:14px;border-radius:10px}#v-live.plein #lvTab{font-size:15px;padding:3px 9px}#v-live.plein #lvNb{font-size:14px;padding:3px 8px;right:calc(52px + env(safe-area-inset-right))}#v-live.plein #lvDem{width:min(320px,60vw)}#v-live.plein #lvMsg{font-size:13px;padding:4px 10px}}`;
 
@@ -417,10 +417,26 @@ async function regle() {
   if (!F) return;
   c.bitrate = F.debit; F.conf = c; F.src = [vl, vh]; F.enc.configure(c); F.repart = true;
 }
+// Réglages de l'image H.264 (SPS, PPS) : certains téléphones (iPhone…) ne les donnent qu'à la première image.
+// Sans eux, une image clé ne peut pas être lue (YouTube reste sur « Préparation du flux »). On les garde
+// et on les remet devant chaque image clé qui n'en a pas.
+function avecReglages(f, d) {
+  const u = [];
+  for (let i = 0; i + 3 < d.length; i++) {
+    if (d[i] === 0 && d[i + 1] === 0 && (d[i + 2] === 1 || (d[i + 2] === 0 && d[i + 3] === 1))) { const s = d[i + 2] === 1 ? 3 : 4; u.push({ i, type: d[i + s] & 31 }); i += s; }
+  }
+  const r = u.filter(x => x.type === 7 || x.type === 8);
+  if (r.some(x => x.type === 7)) { f.reglages = r.map(x => d.slice(x.i, (u[u.indexOf(x) + 1] || { i: d.length }).i)); return d; }
+  if (!f.reglages) return d;
+  const n = f.reglages.reduce((s, x) => s + x.length, 0), o = new Uint8Array(n + d.length); let p = 0;
+  for (const x of f.reglages) { o.set(x, p); p += x.length; }
+  o.set(d, p); return o;
+}
 const nouvelEncodeur = () => new VideoEncoder({
   output: m => {
     if (!F) return;
-    const d = new Uint8Array(m.byteLength), t = m.timestamp / 1000; m.copyTo(d);
+    let d = new Uint8Array(m.byteLength); const t = m.timestamp / 1000; m.copyTo(d);
+    if (m.type === 'key' && F.conf.avc) d = avecReglages(F, d);
     if (m.type === 'key') { envoie(); ecris(CONFIG, t, new TextEncoder().encode(JSON.stringify({ codec: F.conf.codec, l: F.conf.width, h: F.conf.height }))); }
     ecris(m.type === 'key' ? CLE : IMAGE, t, d);
   },
