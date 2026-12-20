@@ -43,7 +43,7 @@ const STYLE = `
 #lvEcran.plein{position:fixed;inset:0;z-index:60;border:0;border-radius:0}#lvEcran.plein video,#lvEcran.plein canvas{width:100%;height:100%;max-height:none;object-fit:contain}
 #lvTab{position:absolute;left:8px;top:8px;max-width:calc(100% - 100px);box-sizing:border-box;background:#000b;color:#fff;border-radius:10px;padding:5px 10px;font:700 16px/1.35 "Barlow Condensed",Barlow,sans-serif;text-align:left;font-variant-numeric:tabular-nums}
 #lvTab:not([hidden]){display:grid;column-gap:8px;align-items:baseline}#lvTab div{display:contents}#lvTab span{white-space:nowrap}#lvTab .n{min-width:0;overflow:hidden;text-overflow:ellipsis}#lvTab .p{text-align:center;color:#fffb;font-weight:600}#lvTab .p.g{color:#fff;font-weight:800}#lvTab .c{color:var(--yel);text-align:right}
-#lvNb{position:absolute;right:8px;top:8px;background:#000b;color:#fff;border-radius:10px;padding:5px 10px;font:700 16px/1.35 Barlow,sans-serif;font-variant-numeric:tabular-nums}#v-live.plein #lvNb{right:calc(62px + env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))}
+#lvNb{position:absolute;right:8px;top:8px;background:#000b;color:#fff;border-radius:10px;padding:5px 10px;font:700 16px/1.35 Barlow,sans-serif;font-variant-numeric:tabular-nums}#v-live.plein #lvNb{right:calc(62px + env(safe-area-inset-right));top:max(3px,calc(env(safe-area-inset-top) - 24px))}
 #v-live .lvMo{position:absolute;left:100%;z-index:1;white-space:nowrap;color:#fff;background:#0b3a8cd9;border-radius:14px;padding:2px 12px;font:700 17px/1.5 Barlow,sans-serif;pointer-events:none;will-change:transform}#v-live .lvMo b{color:var(--yel)}
 #v-live .lvMo.fixe{left:50%;transform:translateX(-50%);max-width:92%;overflow:hidden;text-overflow:ellipsis}
 #v-live .lvFl{position:absolute;bottom:0;z-index:1;font-size:28px;line-height:1;pointer-events:none;will-change:transform}
@@ -85,13 +85,13 @@ const STYLE = `
 #v-live.plein #lvScore button{pointer-events:auto}#v-live.plein #lvScore .gr{display:contents}
 #v-live.plein #lvScore .gr button{width:24%;min-height:118px;opacity:.88}#v-live.plein #lvScore .gr button:last-child{order:3}
 #v-live.plein #lvScore .bas{order:2;width:46%;max-width:380px;margin:0;opacity:.92}
-#v-live.plein #lvPlein{bottom:auto;top:max(8px,env(safe-area-inset-top))}
-#lvHaut{display:none;position:absolute;z-index:2;right:8px;top:calc(max(8px,env(safe-area-inset-top)) + 54px);flex-direction:column;align-items:flex-end;gap:6px}#v-live.plein #lvHaut{display:flex}#lvHaut button{min-height:46px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:#000b;color:#fff;font:800 16px Barlow,sans-serif;white-space:nowrap;cursor:pointer}#lvHaut button[hidden]{display:none}#lvPauseP.on{background:var(--yel);border-color:var(--yel);color:#0b3a8c}#lvMicP{border-color:#ff5a5a!important}
-#v-live.plein #lvMsg.ok{display:none}#v-live.plein #lvTab{position:fixed;z-index:63;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));max-width:calc(100vw - 160px);font-size:19px;padding:6px 12px}
+#v-live.plein #lvPlein{bottom:auto;top:max(3px,calc(env(safe-area-inset-top) - 24px))}
+#lvHaut{display:none;position:absolute;z-index:2;right:8px;top:calc(max(3px,calc(env(safe-area-inset-top) - 24px)) + 52px);flex-direction:column;align-items:flex-end;gap:6px}#v-live.plein #lvHaut{display:flex}#lvHaut button{min-height:46px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:#000b;color:#fff;font:800 16px Barlow,sans-serif;white-space:nowrap;cursor:pointer}#lvHaut button[hidden]{display:none}#lvPauseP.on{background:var(--yel);border-color:var(--yel);color:#0b3a8c}#lvMicP.rouge{border-color:#ff5a5a!important}#lvMicP.on{background:var(--yel)!important;border-color:var(--yel)!important;color:#0b3a8c!important}
+#v-live.plein #lvMsg.ok{display:none}#v-live.plein #lvTab{position:fixed;z-index:63;top:max(3px,calc(env(safe-area-inset-top) - 24px));left:max(8px,env(safe-area-inset-left));max-width:calc(100vw - 160px);font-size:19px;padding:6px 12px}
 #v-live.plein #lvMsg{position:fixed;z-index:61;top:calc(max(8px,env(safe-area-inset-top)) + 70px);left:50%;transform:translateX(-50%);max-width:55%;min-height:0;margin:0;background:#000b;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px}#v-live.plein #lvMsg:empty{display:none}
 @media(orientation:portrait){#v-live.plein #lvScore{flex-wrap:wrap;gap:8px}#v-live.plein #lvScore .gr button{width:calc(50% - 4px)}#v-live.plein #lvScore .gr button:last-child{order:1}#v-live.plein #lvScore .bas{width:100%;max-width:none}}
 /* Téléphone couché : des boutons plus petits, pour voir le terrain */
-@media(orientation:landscape) and (max-height:520px){#v-live.plein #lvScore .gr button{width:15%;min-height:72px;border-width:3px;border-radius:14px;padding:2px}#v-live.plein #lvScore .gr strong{font-size:36px}#v-live.plein #lvScore .gr span{font-size:12px}#v-live.plein #lvScore .gr small{font-size:11px}#v-live.plein #lvScore .bas{width:36%;max-width:290px;grid-template-columns:34px 34px minmax(0,1fr) 34px 34px;gap:4px}#v-live.plein #lvScore .bas button{min-height:32px;font-size:13px;border-radius:9px}#v-live.plein #lvScore .bas .co,#v-live.plein #lvScore .bas .pa{min-height:30px}#v-live.plein #lvScore .bas .duo{gap:4px}#v-live.plein #lvScore .hs{font-size:12px;padding:1px 6px}#v-live.plein #lvEmo,#v-live.plein.tient #lvEmo{grid-template-columns:repeat(8,minmax(0,30px));gap:3px;width:auto}#v-live.plein #lvEmo button,#v-live.plein.tient #lvEmo button{min-height:28px;font-size:15px;border-radius:8px}#v-live.plein #lvPlein{min-width:36px;min-height:36px;font-size:17px;border-radius:10px}#v-live.plein #lvHaut{top:calc(max(8px,env(safe-area-inset-top)) + 44px);gap:4px}#v-live.plein #lvHaut button{min-height:34px;padding:0 10px;font-size:14px;border-radius:10px}#v-live.plein #lvTab{font-size:15px;padding:3px 9px}#v-live.plein #lvNb{font-size:14px;padding:3px 8px;right:calc(52px + env(safe-area-inset-right))}#v-live.plein #lvDem{width:min(320px,60vw)}#v-live.plein #lvMsg{font-size:13px;padding:4px 10px}}`;
+@media(orientation:landscape) and (max-height:520px){#v-live.plein #lvScore .gr button{width:15%;min-height:72px;border-width:3px;border-radius:14px;padding:2px}#v-live.plein #lvScore .gr strong{font-size:36px}#v-live.plein #lvScore .gr span{font-size:12px}#v-live.plein #lvScore .gr small{font-size:11px}#v-live.plein #lvScore .bas{width:36%;max-width:290px;grid-template-columns:34px 34px minmax(0,1fr) 34px 34px;gap:4px}#v-live.plein #lvScore .bas button{min-height:32px;font-size:13px;border-radius:9px}#v-live.plein #lvScore .bas .co,#v-live.plein #lvScore .bas .pa{min-height:30px}#v-live.plein #lvScore .bas .duo{gap:4px}#v-live.plein #lvScore .hs{font-size:12px;padding:1px 6px}#v-live.plein #lvEmo,#v-live.plein.tient #lvEmo{grid-template-columns:repeat(8,minmax(0,30px));gap:3px;width:auto}#v-live.plein #lvEmo button,#v-live.plein.tient #lvEmo button{min-height:28px;font-size:15px;border-radius:8px}#v-live.plein #lvPlein{min-width:36px;min-height:36px;font-size:17px;border-radius:10px}#v-live.plein #lvHaut{top:calc(max(3px,calc(env(safe-area-inset-top) - 24px)) + 42px);gap:4px}#v-live.plein #lvHaut button{min-height:34px;padding:0 10px;font-size:14px;border-radius:10px}#v-live.plein #lvTab{font-size:15px;padding:3px 9px}#v-live.plein #lvNb{font-size:14px;padding:3px 8px;right:calc(52px + env(safe-area-inset-right))}#v-live.plein #lvDem{width:min(320px,60vw)}#v-live.plein #lvMsg{font-size:13px;padding:4px 10px}}`;
 
 window.LiveASLM = X => {
 // X : outils donnés par app.js (serveur, jeton, titre, équipes, choix, inscrit, présente, lives, change, actualise, partage, esc)
@@ -496,7 +496,7 @@ async function sonYoutube(f, source) {
     if (F !== f || f.aac !== enc || enc.state !== 'configured') return;
     const du = e.data.length / a.sampleRate * 1e6, ici = performance.now() * 1000 - du;
     if (!t || Math.abs(ici - t) > 200000) t = ici;
-    try { const s = new AudioData({ format: 'f32-planar', sampleRate: a.sampleRate, numberOfFrames: e.data.length, numberOfChannels: 1, timestamp: Math.round(t), data: f.pause ? new Float32Array(e.data.length) : e.data }); enc.encode(s); s.close(); } catch (x) {}
+    try { const s = new AudioData({ format: 'f32-planar', sampleRate: a.sampleRate, numberOfFrames: e.data.length, numberOfChannels: 1, timestamp: Math.round(t), data: f.pause || f.chut ? new Float32Array(e.data.length) : e.data }); enc.encode(s); s.close(); } catch (x) {}
     t += du;
   };
   const muet = a.createGain(); muet.gain.value = 0; source.connect(n); n.connect(muet); muet.connect(a.destination);
@@ -536,7 +536,7 @@ async function micro(f, flux) {
   if (f.noeud) { f.noeud.port.onmessage = null; f.noeud.disconnect(); }
   const n = f.noeud = new AudioWorkletNode(a, 'm');
   // Appli en arrière-plan : on n'envoie plus rien, surtout pas le son
-  n.port.onmessage = e => { if (F === f && f.pret && !document.hidden) ecris(SON, performance.now() - 1000 * e.data.length / HZ, serre(f.pause ? new Float32Array(e.data.length) : e.data)); };
+  n.port.onmessage = e => { if (F === f && f.pret && !document.hidden) ecris(SON, performance.now() - 1000 * e.data.length / HZ, serre(f.pause || f.chut ? new Float32Array(e.data.length) : e.data)); };
   const muet = a.createGain(); muet.gain.value = 0;
   const source = a.createMediaStreamSource(flux);
   source.connect(n); n.connect(muet); muet.connect(a.destination);
@@ -554,7 +554,9 @@ function basculePause() {
 function boutonPause(f) { const b = $('lvPause'); b.textContent = f.pause ? '▶️ Reprendre le direct' : '⏸️ Pause : « On revient très vite »'; b.className = f.pause ? 'lvb' : 'lvb s'; const p = $('lvPauseP'); p.textContent = f.pause ? '▶ Reprendre' : '❚❚ Pause'; p.classList.toggle('on', !!f.pause); p.setAttribute('aria-label', f.pause ? 'Reprendre le direct' : 'Pause : « On revient très vite »');
   const q = $('lvScore').querySelector('.pa'); if (q) { q.textContent = p.textContent; q.classList.toggle('on', !!f.pause); q.setAttribute('aria-label', p.getAttribute('aria-label')); }
 }
-function enDirect(f) { dit('🔴 Vous êtes en direct' + (f.muet ? ' (sans le son)' : '')); $('lvMic').hidden = $('lvMicP').hidden = !f.muet; }
+function enDirect(f) { dit('🔴 Vous êtes en direct' + (f.muet || f.chut ? ' (sans le son)' : '')); $('lvMic').hidden = !f.muet; boutonSon(f); }
+// Plein écran : le son, toujours à portée de main (couper, remettre)
+function boutonSon(f) { const b = $('lvMicP'); b.textContent = f.muet ? '🎙️ Remettre le son' : f.chut ? '🔇 Son coupé' : '🔊 Son'; b.classList.toggle('on', !!f.chut && !f.muet); b.classList.toggle('rouge', !!f.muet); b.setAttribute('aria-label', f.muet ? 'Remettre le son' : f.chut ? 'Remettre le son' : 'Couper le son'); }
 async function remetSon() {
   const f = F; if (!f) return;
   $('lvMic').disabled = $('lvMicP').disabled = true;
@@ -580,7 +582,7 @@ function branche() {
       f.pret = true; f.repart = true; f.essais = 0; if (m.eq) f.eq = m.eq; enDirect(f);
       f.yt = m.yt === 1;
       if (f.veutYt) etatYt(m.yt === 1 ? f.ytEtat || { e: 'debut' } : { e: 'non', m: m.yt === 2 ? 'un autre live du club est déjà sur la chaîne.' : 'réservé aux admins du club.' });
-      $('lvPart').hidden = $('lvStop').hidden = $('lvPause').hidden = $('lvPauseP').hidden = false; boutonPause(f); $('lvScore').dataset.ouvert = '1'; envois = [];
+      $('lvPart').hidden = $('lvStop').hidden = $('lvPause').hidden = $('lvPauseP').hidden = $('lvMicP').hidden = false; boutonPause(f); boutonSon(f); $('lvScore').dataset.ouvert = '1'; envois = [];
       // Points comptés pendant une coupure : on les renvoie
       if (score) ws.send(JSON.stringify({ t: 'score', s: score })); else score = m.score;
       dessineScore();
@@ -882,7 +884,8 @@ V.addEventListener('click', async e => {
   if (b.id === 'lvFerme') return envoieOrdre({ t: 'ferme', v: !clos });
   if (b.id === 'lvGo') return filmer($('lvEv').value, $('lvEv').value[0] === 'm' ? null : nomsDonnes(), !!$('lvYtC') && $('lvYtC').checked);
   if (b.id === 'lvQui') return X.presente();
-  if (b.id === 'lvMic' || b.id === 'lvMicP') return remetSon();
+  if (b.id === 'lvMic' || (b.id === 'lvMicP' && F && F.muet)) return remetSon();
+  if (b.id === 'lvMicP' && F) { F.chut = !F.chut; if (!F.pause) enDirect(F); else boutonSon(F); return; }
   if (b.id === 'lvPlein') return plein(!$('lvEcran').classList.contains('plein'));
   if (b.id === 'lvStop') { if (confirm('Arrêter le live pour tout le monde ?')) arrete('Live arrêté. Merci d’avoir filmé !'); return; }
   if (b.id === 'lvRet') return quitte('');
