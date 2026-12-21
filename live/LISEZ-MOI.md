@@ -22,4 +22,8 @@ Rien n'est enregistré ici. Cloudflare installe ce dossier (programme `aslm-live
 - `youtube.js` : au choix d'un admin qui filme, le live part aussi sur la chaîne YouTube du club (une case à cocher avant de filmer).
   Le score est alors dessiné sur l'image. Un seul live à la fois sur la chaîne. Si YouTube ne répond pas, le live continue dans l'appli.
 - Secret `YOUTUBE_CLE` (Cloudflare) : la clé de flux de la chaîne, à ne donner à personne. Sans elle, la case n'apparaît pas.
+- `ytapi.js` : le serveur crée lui-même le direct YouTube à chaque live (public, pas pour enfants, relié à la clé « ASLM appli (HLS) »,
+  démarrage et fin automatiques). Accord donné une seule fois par le compte Google de la chaîne, à l'adresse `/yt/connexion`
+  (seule la chaîne ASLM Volley-Ball est acceptée). Secrets Cloudflare `YT_CLIENT_ID` et `YT_CLIENT_SECRET` (projet Google Cloud du club).
+  Sans accord, ou si YouTube refuse, le direct préparé par YouTube Studio sert comme avant.
 - `LIVE_CODE` (premier essai) ne sert plus et peut être supprimé dans Cloudflare.

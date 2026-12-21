@@ -6,6 +6,7 @@
 // un live ; il peut être relancé tout de suite, sans blocage. La personne qui filme garde la main sur le score,
 // et c'est elle qui accepte ou refuse qu'un autre joueur tienne le score.
 import { Relais, cleYoutube } from './youtube.js';
+import { connexion, retour, creeDirect } from './ytapi.js';
 
 const APPLI = 'https://aslmvolleyball06.github.io';
 const PROJET = 'aslm-volley';
@@ -79,6 +80,12 @@ export class Tableau {
     const enCours = () => Object.entries(x.lives).map(([id, l]) => ({ id, ev: l.ev, nom: l.nom, nb: l.nb, score: l.score, debut: l.debut })).sort((a, b) => a.debut - b.debut);
     if (req.method !== 'POST') return rep(enCours());
     const b = await req.json();
+    // Accord YouTube (ytapi.js) : jeton gardé ici, jamais renvoyé ailleurs qu'au serveur lui-même
+    if (chemin === '/ytetat') { await this.etat.storage.put('ytetat', { etat: String(b.etat || ''), t }); return rep({ ok: 1 }); }
+    if (chemin === '/ytverifie') { const e = await this.etat.storage.get('ytetat'); await this.etat.storage.delete('ytetat');
+      return rep({ ok: !!e && /^[0-9a-f]{32}$/.test(b.etat || '') && e.etat === b.etat && t - e.t < 600e3 }); }
+    if (chemin === '/ytmet') { await this.etat.storage.put('ytjeton', String(b.jeton || '')); return rep({ ok: 1 }); }
+    if (chemin === '/ytjeton') return rep({ jeton: (await this.etat.storage.get('ytjeton')) || '' });
     if (chemin === '/stat') { const l = (await this.etat.storage.get('stats')) || []; l.push(b); await this.etat.storage.put('stats', l.slice(-NB_STATS)); return rep({ ok: 1 }); }
     if (chemin === '/stats') {
       const j = (await this.etat.storage.get('jours')) || {};
@@ -259,7 +266,19 @@ export class Salle {
     if (Date.now() - this.signe > 30e3) await this.signale();
   }
   versYoutube() {
-    if (!this.yt) this.yt = new Relais(cleYoutube(this.env), (e, m) => { const f = this.film(); if (f) this.dit(f, { t: 'yt', e, m }); });
+    if (!this.yt) {
+      this.yt = new Relais(cleYoutube(this.env), (e, m) => { const f = this.film(); if (f) this.dit(f, { t: 'yt', e, m }); });
+      // Le serveur crée lui-même le direct YouTube (public, pas pour enfants, bonne clé) ; sinon YouTube Studio comme avant
+      // Une seule fois par live, même si la salle redémarre en cours de route
+      const i = this.info;
+      if (i && !i.ytb) {
+        i.ytb = 'en cours'; this.gardeInfo(i).catch(() => {});
+        const titre = i.eq ? `${i.eq[0]} – ${i.eq[1]}` : i.ev === 'entrainement' ? 'Entraînement' : 'Match';
+        const p = creeDirect(this.env, tableau, cleYoutube(this.env), 'ASLM Volley en direct · ' + titre)
+          .then(id => { if (this.info === i) { i.ytb = id || 'non'; return this.gardeInfo(i); } }).catch(() => {});
+        if (this.etat.waitUntil) this.etat.waitUntil(p);
+      }
+    }
     return this.yt;
   }
   async ordreFilm(ws, o) {
@@ -417,6 +436,8 @@ export default {
       const a = u.searchParams.get('a') || '';
       return json({ ...await tableau(env, u.pathname.slice(1), { i, u: qui, a: /^[0-9a-f]{16}$/.test(a) ? a : i }), yt: cleYoutube(env) ? 1 : 0 });
     }
+    if (u.pathname === '/yt/connexion') return connexion(env, tableau);
+    if (u.pathname === '/yt/retour') return retour(env, tableau, u);
     if (u.pathname === '/lives') return new Response(JSON.stringify(await tableau(env, '')), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': APPLI } });
     if (u.pathname === '/salle') {
       const r = u.searchParams.get('r') || '';
