@@ -105,3 +105,21 @@ export async function cacheReplay(env, tableau, id) {
     return true;
   } catch (e) { console.log('YouTube replay pas caché', id, e.message); return false; }
 }
+
+// 5) Plusieurs lives en même temps : les places 2 et 3 sur la chaîne ont chacune leur clé, créée une seule fois ici et gardée dans le Tableau.
+async function cleEnPlus(env, tableau, n) {
+  const g = await tableau(env, 'ytcle', { n }).catch(() => ({}));
+  if (g.cle) return g.cle;
+  try {
+    const acces = await jetonAcces(env, tableau);
+    if (!acces) return '';
+    const f = await appel(acces, 'liveStreams?part=id,snippet,cdn,contentDetails', { snippet: { title: `ASLM appli ${n} (${n}e live en même temps)` }, cdn: { ingestionType: 'hls', resolution: 'variable', frameRate: 'variable' }, contentDetails: { isReusable: true } });
+    const cle = ((f.cdn || {}).ingestionInfo || {}).streamName || '';
+    if (cle) { await tableau(env, 'ytmetcle', { n, cle }); console.log(`YouTube clé ${n} créée`); }
+    return cle;
+  } catch (e) { console.log(`YouTube clé ${n} non créée`, e.message); return ''; }
+}
+export async function clesEnPlus(env, tableau) {
+  const c2 = await cleEnPlus(env, tableau, 2);
+  return { 2: c2, 3: c2 ? await cleEnPlus(env, tableau, 3) : '' };
+}

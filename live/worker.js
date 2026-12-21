@@ -6,7 +6,7 @@
 // un live ; il peut être relancé tout de suite, sans blocage. La personne qui filme garde la main sur le score,
 // et c'est elle qui accepte ou refuse qu'un autre joueur tienne le score.
 import { Relais, cleYoutube } from './youtube.js';
-import { connexion, retour, creeDirect, cacheReplay, accueil, confidentialite } from './ytapi.js';
+import { connexion, retour, creeDirect, cacheReplay, clesEnPlus, accueil, confidentialite } from './ytapi.js';
 
 const APPLI = 'https://aslmvolleyball06.github.io';
 const PROJET = 'aslm-volley';
@@ -86,6 +86,10 @@ export class Tableau {
       return rep({ ok: !!e && /^[0-9a-f]{32}$/.test(b.etat || '') && e.etat === b.etat && t - e.t < 600e3 }); }
     if (chemin === '/ytmet') { await this.etat.storage.put('ytjeton', String(b.jeton || '')); return rep({ ok: 1 }); }
     if (chemin === '/ytjeton') return rep({ jeton: (await this.etat.storage.get('ytjeton')) || '' });
+    // 2e et 3e clés YouTube, créées par le serveur : jusqu'à 3 lives en même temps sur la chaîne
+    const n = b.n === 3 ? 3 : 2;
+    if (chemin === '/ytmetcle') { await this.etat.storage.put('ytcle' + n, String(b.cle || '')); return rep({ ok: 1 }); }
+    if (chemin === '/ytcle') return rep({ cle: (await this.etat.storage.get('ytcle' + n)) || '' });
     if (chemin === '/stat') { const l = (await this.etat.storage.get('stats')) || []; l.push(b); await this.etat.storage.put('stats', l.slice(-NB_STATS)); return rep({ ok: 1 }); }
     if (chemin === '/stats') {
       const j = (await this.etat.storage.get('jours')) || {};
@@ -120,8 +124,9 @@ export class Tableau {
       const meme = b.ev[0] === 'm' && autres.find(l => l.ev === b.ev);
       if (meme) non = `${meme.nom} filme déjà ce match.`;
       else if (autres.length >= MAX_LIVES) non = 'Il y a déjà trop de lives en même temps.';
-      // Une seule clé YouTube : un seul live à la fois sur la chaîne
-      if (yt && autres.some(l => l.yt)) yt = 0;
+      // Trois places sur la chaîne : la clé de Cloudflare (1), puis les clés créées par le serveur (2, 3). Un live garde sa place s'il redémarre.
+      if (yt) { const deja = (x.lives[b.id] || {}).yt, pris = autres.map(l => l.yt), places = [1, ...(Array.isArray(b.places) ? b.places : [])];
+        yt = deja && places.includes(deja) && !pris.includes(deja) ? deja : places.find(p => !pris.includes(p)) || 0; }
       if (!non) { remplace = sien; for (const i of sien) delete x.lives[i]; }
     }
     if (chemin === '/ferme') delete x.lives[b.id];
@@ -267,14 +272,15 @@ export class Salle {
   }
   versYoutube() {
     if (!this.yt) {
-      this.yt = new Relais(cleYoutube(this.env), (e, m) => { const f = this.film(); if (f) this.dit(f, { t: 'yt', e, m }); });
+      const cle = this.ytCle || cleYoutube(this.env);
+      this.yt = new Relais(cle, (e, m) => { const f = this.film(); if (f) this.dit(f, { t: 'yt', e, m }); });
       // Le serveur crée lui-même le direct YouTube (public, pas pour enfants, bonne clé) ; sinon YouTube Studio comme avant
       // Une seule fois par live, même si la salle redémarre en cours de route
       const i = this.info;
       if (i && !i.ytb) {
         i.ytb = 'en cours'; this.gardeInfo(i).catch(() => {});
         const titre = i.eq ? `${i.eq[0]} – ${i.eq[1]}` : i.ev === 'entrainement' ? 'Entraînement' : 'Match';
-        const p = creeDirect(this.env, tableau, cleYoutube(this.env), 'ASLM Volley en direct · ' + titre)
+        const p = creeDirect(this.env, tableau, cle, 'ASLM Volley en direct · ' + titre)
           .then(id => { if (this.info === i) { i.ytb = id || 'non'; return this.gardeInfo(i); } }).catch(() => {});
         if (this.etat.waitUntil) this.etat.waitUntil(p);
       }
@@ -300,9 +306,13 @@ export class Salle {
     // YouTube : réservé aux admins du club, et seulement si la clé est dans Cloudflare
     if (!i && o.yt && cleYoutube(this.env) && await estAdmin(uid, o.jeton)) neuf.yt = 1;
     if (!/^[0-9a-f]{24}$/.test(neuf.id) || this.env.SALLES.idFromName(neuf.id).toString() !== this.etat.id.toString()) throw panne('Demande incorrecte.');
-    const { non, remplace, yt } = await tableau(this.env, 'ouvre', { ...neuf, cle: undefined, nb: this.voir().length });
+    // Places 2 et 3 sur YouTube : leurs clés (créées une fois par le serveur, jamais montrées)
+    const cles = neuf.yt ? await clesEnPlus(this.env, tableau).catch(() => ({})) : {};
+    const { non, remplace, yt } = await tableau(this.env, 'ouvre', { ...neuf, cle: undefined, places: [2, 3].filter(p => cles[p]), nb: this.voir().length });
     if (non) throw panne(non);
-    const pris = !!neuf.yt && !yt; if (pris) neuf.yt = 0;
+    const avant = neuf.yt, pris = !!neuf.yt && !yt; neuf.yt = yt || 0;
+    if (i && avant !== neuf.yt) await this.gardeInfo(i);
+    this.ytCle = neuf.yt > 1 ? cles[neuf.yt] || '' : '';
     if (!i) await this.gardeInfo(neuf);
     this.garde = Date.now(); await this.etat.storage.setAlarm(Date.now() + SILENCE);
     for (const w of this.etat.getWebSockets('film')) if (w !== ws && w.readyState < 2) { w.serializeAttachment(null); try { w.close(1000); } catch (e) {} }
