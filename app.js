@@ -1157,6 +1157,8 @@ async function appliqueMaj(){
 for(const t of['pointerdown','keydown','touchmove','wheel'])addEventListener(t,()=>{AUTO.geste=Date.now()},{passive:true});
 document.addEventListener('visibilitychange',async()=>{if(document.hidden)return;AUTO.retour=Date.now();if(Date.now()-AUTO.vu>6e4)await chercheMaj();appliqueMaj()});
 setInterval(async()=>{if(document.hidden)return;if(Date.now()-AUTO.vu>=6e5)await chercheMaj();appliqueMaj()},3e4);
+// Numéro de version en bas de page, lu sur l'appli elle-même : il suit tout seul chaque mise à jour
+{const m=/[?&]v=(\d+)/.exec((document.querySelector('script[src*="app.js?v="]')||{}).src||'');document.querySelectorAll('.ver').forEach(e=>e.textContent=m?' · version '+m[1]:'')}
 // Après une actualisation automatique, on revient au même endroit de la page
 const y0=+ss.get('aslm-y')||0;if(y0){ss.set('aslm-y','');for(const ms of[0,1500])setTimeout(()=>{if(!AUTO.geste)scrollTo(0,y0)},ms)}
 })();
