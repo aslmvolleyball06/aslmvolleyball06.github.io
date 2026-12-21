@@ -877,7 +877,8 @@ function renderLic(){
 // Sélection gardée quand on change d'équipe ou qu'on cherche un autre nom
 const licChoisis=()=>[1,2,3,0].flatMap(q=>(LIC||[]).filter(x=>x.q===q&&x.l&&licSel.has(x.n)));
 function barreLic(){const n=licChoisis().length;$('#liBar').hidden=!n;$('#liBarTxt').textContent=`${n} choisi${n>1?'s':''}`;$('#liBarGo').textContent='📋 Copier'}
-const texteLic=l=>l.map(x=>x.n+' : '+x.l).join('\n');
+// Texte copié : nom, maillot s'il est connu, licence
+const texteLic=l=>l.map(x=>x.n+(x.m?' · maillot '+x.m:'')+' · licence '+x.l).join('\n');
 async function copie(t){
   try{await navigator.clipboard.writeText(t);return true}catch(_){}
   const z=document.createElement('textarea');z.value=t;z.style.cssText='position:fixed;opacity:0';document.body.append(z);z.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}z.remove();return ok;
