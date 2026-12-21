@@ -355,6 +355,8 @@ function ouvreLive(){
         if(avant&&!l){L.push(`🔴 *LIVE ${m?(+(m.h||'').slice(0,2)>=18?'CE SOIR':'AUJOURD’HUI'):'BIENTÔT'} : ${titreLive(ev)}*`);if(m&&m.h)L.push(`🕗 Match à ${m.h.replace(':','h')}`);if(m&&m.l)L.push(`📍 ${m.l}`)}
         else{L.push(`🔴 *EN DIRECT : ${titreLive(ev)}*`);if(par)L.push(`🎥 Filmé par ${par}`)}
         L.push('',`👉 Regardez ici : ${location.origin}/#live`,'👀 Sans inscription : touchez « Regarder le live »');
+        // Le lien YouTube de CE live (chacun le sien quand il y en a plusieurs)
+        if(!avant&&l&&/^[\w-]{11}$/.test(l.ytb||''))L.push('',`📺 Aussi sur YouTube : https://youtu.be/${l.ytb}`);
         const text=L.join('\n');
         // Celui qui filme garde sa page ouverte : on passe par le menu de partage du téléphone
         if(LIVE.filme()&&navigator.share){try{await navigator.share({text})}catch(_){}return}

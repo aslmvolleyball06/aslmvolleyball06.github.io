@@ -77,7 +77,7 @@ export class Tableau {
     const x = (await this.etat.storage.get('x')) || { lives: {} }, t = Date.now();
     for (const [i, l] of Object.entries(x.lives)) if (t - l.vu > 2 * 60e3) delete x.lives[i];
     const chemin = new URL(req.url).pathname, rep = o => new Response(JSON.stringify(o));
-    const enCours = () => Object.entries(x.lives).map(([id, l]) => ({ id, ev: l.ev, nom: l.nom, nb: l.nb, score: l.score, debut: l.debut })).sort((a, b) => a.debut - b.debut);
+    const enCours = () => Object.entries(x.lives).map(([id, l]) => ({ id, ev: l.ev, nom: l.nom, nb: l.nb, score: l.score, debut: l.debut, ytb: l.ytb || '' })).sort((a, b) => a.debut - b.debut);
     if (req.method !== 'POST') return rep(enCours());
     const b = await req.json();
     // Accord YouTube (ytapi.js) : jeton gardé ici, jamais renvoyé ailleurs qu'au serveur lui-même
@@ -116,7 +116,8 @@ export class Tableau {
       if (chemin === '/etat') await this.jour(b, Object.keys(en).length, t);
       return rep({ lives: enCours(), enligne: Object.keys(en).length, connu: !!(en[b.i] || {}).u, maj: (await this.etat.storage.get('maj')) || 0 });
     }
-    let non = '', remplace = [], yt = b.yt ? 1 : 0;
+    // yt : place sur la chaîne (1, 2 ou 3), gardée telle quelle à chaque signe de vie
+    let non = '', remplace = [], yt = [1, 2, 3].includes(b.yt) ? b.yt : 0;
     if (chemin === '/ouvre') {
       // La même personne relance un live (appli rechargée…) : le nouveau remplace l'ancien
       const sien = Object.entries(x.lives).filter(([i, l]) => i !== b.id && l.uid === b.uid).map(e => e[0]);
@@ -130,7 +131,7 @@ export class Tableau {
       if (!non) { remplace = sien; for (const i of sien) delete x.lives[i]; }
     }
     if (chemin === '/ferme') delete x.lives[b.id];
-    else if (!non) x.lives[b.id] = { ev: b.ev, nom: b.nom, uid: b.uid, yt, nb: b.nb || 0, score: b.score || null, debut: b.debut, vu: t };
+    else if (!non) x.lives[b.id] = { ev: b.ev, nom: b.nom, uid: b.uid, yt, ytb: /^[\w-]{11}$/.test(b.ytb || '') ? b.ytb : '', nb: b.nb || 0, score: b.score || null, debut: b.debut, vu: t };
     await this.etat.storage.put('x', x);
     return rep({ non, remplace, yt });
   }
@@ -281,7 +282,7 @@ export class Salle {
         i.ytb = 'en cours'; this.gardeInfo(i).catch(() => {});
         const titre = i.eq ? `${i.eq[0]} – ${i.eq[1]}` : i.ev === 'entrainement' ? 'Entraînement' : 'Match';
         const p = creeDirect(this.env, tableau, cle, 'ASLM Volley en direct · ' + titre)
-          .then(id => { if (this.info === i) { i.ytb = id || 'non'; return this.gardeInfo(i); } }).catch(() => {});
+          .then(async id => { if (this.info === i) { i.ytb = id || 'non'; await this.gardeInfo(i); if (id) await this.signale(); } }).catch(() => {});
         if (this.etat.waitUntil) this.etat.waitUntil(p);
       }
     }
