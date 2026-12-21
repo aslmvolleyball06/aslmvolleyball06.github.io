@@ -853,9 +853,9 @@ document.addEventListener('click',async e=>{
     if(id)toast('Entraînement supprimé.',aj?'':id)}catch(er){adErr(er)}
 });
 // ---------- Licences : lues par tous dans l'appli, modifiées par le bureau et le super admin. Les numéros sont dans la base, jamais dans ce dépôt public. ----------
-const LIQ=['','ASLM 1','ASLM 2','ASLM 3'],nomLic=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,60),numLic=v=>String(v||'').replace(/\D/g,'').slice(0,8);
+const LIQ=['','ASLM 1','ASLM 2','ASLM 3'],nomLic=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,60),numLic=v=>String(v||'').replace(/\D/g,'').slice(0,8),numMai=v=>String(v??'').replace(/\D/g,'').slice(0,3).replace(/^0+(?=\d)/,'');
 const cleLic=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const lisLic=d=>{const l=d.exists&&d.data().l;return(Array.isArray(l)?l:[]).filter(x=>x&&nomLic(x.n)).map(x=>({n:nomLic(x.n),l:numLic(x.l),q:LIQ[+x.q]?+x.q:0})).sort((a,b)=>a.n.localeCompare(b.n,'fr'))};
+const lisLic=d=>{const l=d.exists&&d.data().l;return(Array.isArray(l)?l:[]).filter(x=>x&&nomLic(x.n)).map(x=>({n:nomLic(x.n),l:numLic(x.l),q:LIQ[+x.q]?+x.q:0,m:numMai(x.m)})).sort((a,b)=>a.n.localeCompare(b.n,'fr'))};
 function suisLic(){
   if(!UID||!FS||licStop)return;
   licStop=FS.collection('licences').doc('liste').onSnapshot(d=>{LIC=lisLic(d);licErr='';renderLic()},
@@ -872,7 +872,7 @@ function renderLic(){
   const v=licVues(),sans=v.filter(x=>!x.l).length;
   $('#liNb').textContent=team===4?'Les licences des Loisirs ne sont pas suivies ici.':!LIC.length?'Aucune licence enregistrée pour l’instant.':`Touchez un numéro pour le copier, ou cochez des noms.${sans?` ${sans} à compléter.`:''}`;
   barreLic();
-  $('#liList').innerHTML=[1,2,3,0].map(q=>{const l=v.filter(x=>x.q===q);return !l.length?'':`<div class="ligr"><h2>${LIQ[q]||'Sans équipe'} <small>· ${l.length}</small></h2><button type="button" class="btn" data-ligr="${q}">Tout copier</button></div><ul class="sul lil">${l.map(x=>`<li><label class="nm"><input type="checkbox" data-lisel="${esc(x.n)}"${x.l?licSel.has(x.n)?' checked':'':' disabled'}><span>${esc(x.n)}</span></label>${x.l?`<button type="button" class="num" data-licop="${x.l}" aria-label="Copier le numéro de ${esc(x.n)}">${x.l}</button>`:'<button type="button" class="num" disabled>à compléter</button>'}${ADMIN?`<button type="button" class="ed" data-limod="${esc(x.n)}" aria-label="Modifier ${esc(x.n)}">✏️</button>`:''}</li>`).join('')}</ul>`}).join('');
+  $('#liList').innerHTML=[1,2,3,0].map(q=>{const l=v.filter(x=>x.q===q);return !l.length?'':`<div class="ligr"><h2>${LIQ[q]||'Sans équipe'} <small>· ${l.length}</small></h2><button type="button" class="btn" data-ligr="${q}">Tout copier</button></div><ul class="sul lil">${l.map(x=>`<li><label class="nm"><input type="checkbox" data-lisel="${esc(x.n)}"${x.l?licSel.has(x.n)?' checked':'':' disabled'}><i class="mo"${x.m?` aria-label="Maillot ${x.m}"`:' aria-hidden="true"'}>${x.m||''}</i><span>${esc(x.n)}</span></label>${x.l?`<button type="button" class="num" data-licop="${x.l}" aria-label="Copier le numéro de ${esc(x.n)}">${x.l}</button>`:'<button type="button" class="num" disabled>à compléter</button>'}${ADMIN?`<button type="button" class="ed" data-limod="${esc(x.n)}" aria-label="Modifier ${esc(x.n)}">✏️</button>`:''}</li>`).join('')}</ul>`}).join('');
 }
 // Sélection gardée quand on change d'équipe ou qu'on cherche un autre nom
 const licChoisis=()=>[1,2,3,0].flatMap(q=>(LIC||[]).filter(x=>x.q===q&&x.l&&licSel.has(x.n)));
@@ -904,11 +904,11 @@ $('#liList').addEventListener('click',async e=>{
   if(b.dataset.ligr){const l=licVues().filter(x=>x.q===+b.dataset.ligr),o=l.filter(x=>x.l),ok=await copie(texteLic(o));fait(ok);
     if(ok)$('#liMsg').textContent=`${o.length} licence${o.length>1?'s':''} copiée${o.length>1?'s':''} : il suffit de coller.${l.length>o.length?` ${l.length-o.length} sans numéro non copiée${l.length-o.length>1?'s':''}.`:''}`;return}
   if(!ADMIN)return;
-  if(b.dataset.limod){const x=LIC.find(y=>y.n===b.dataset.limod);if(!x)return;licMod=x.n;$('#liN').value=x.n;$('#liL').value=x.l;$('#liE').value=x.q;$('#liTit').textContent='Modifier la licence';$('#liDel').hidden=$('#liForm').hidden=false;$('#liForm').scrollIntoView({block:'center'});$('#liL').focus({preventScroll:true});return}
+  if(b.dataset.limod){const x=LIC.find(y=>y.n===b.dataset.limod);if(!x)return;licMod=x.n;$('#liN').value=x.n;$('#liL').value=x.l;$('#liM').value=x.m;$('#liE').value=x.q;$('#liTit').textContent='Modifier la licence';$('#liDel').hidden=$('#liForm').hidden=false;$('#liForm').scrollIntoView({block:'center'});$('#liL').focus({preventScroll:true});return}
 });
 $('#liForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!ADMIN||!LIC)return;
-  const x={n:nomLic($('#liN').value),l:numLic($('#liL').value),q:+$('#liE').value||0};if(!x.n)return;
+  const x={n:nomLic($('#liN').value),l:numLic($('#liL').value),q:+$('#liE').value||0,m:numMai($('#liM').value)};if(!x.n)return;
   if(x.l&&x.l.length<5){$('#liMsg').textContent='Numéro de licence trop court.';return}
   const k=cleLic(x.n),nom=licMod,b=$('#liForm [type=submit]');b.disabled=true;
   try{await saveLic(l=>{const deja=l.find(y=>y.n!==nom&&(cleLic(y.n)===k||(x.l&&y.l===x.l)));if(deja)throw{deja};return[...l.filter(y=>y.n!==nom),x]});finLic();$('#liMsg').textContent='Licence enregistrée.';toast('Licence enregistrée.')}catch(er){licEr(er)}
@@ -918,20 +918,23 @@ $('#liImp').addEventListener('click',()=>$('#liFic').click());
 $('#liFic').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f||!SUPER||!LIC)return;
   const b=await f.arrayBuffer();let t=new TextDecoder().decode(b);if(t.includes('\ufffd'))t=new TextDecoder('windows-1252').decode(b);
-  const R=t.split(/\r?\n/).filter(x=>x.trim()).map(x=>x.split(/[;\t]/).map(y=>y.replace(/^"|"$/g,'').trim())),H=(R.shift()||[]).map(cleLic),i=H.indexOf('nom'),p=H.indexOf('prenom'),q=H.indexOf('equipe'),n=H.findIndex(h=>h.includes('licence'));
-  if(i<0||n<0){$('#liMsg').textContent='Fichier non reconnu : il faut les colonnes Nom, Prénom, Équipe et Licence.';return}
-  let neuf=0,maj=0;
-  const fusion=liste=>{const l=liste.map(x=>({...x}));neuf=maj=0;
+  const R=t.split(/\r?\n/).filter(x=>x.trim()).map(x=>x.split(/[;\t]/).map(y=>y.replace(/^"|"$/g,'').trim())),H=(R.shift()||[]).map(cleLic),i=H.indexOf('nom'),p=H.indexOf('prenom'),q=H.indexOf('equipe'),n=H.findIndex(h=>h.includes('licence')),mi=H.findIndex(h=>h.includes('maillot'));
+  if(i<0||(n<0&&mi<0)){$('#liMsg').textContent='Fichier non reconnu : il faut les colonnes Nom, Prénom et Licence (ou Maillot).';return}
+  let neuf=0,maj=0,absents=[];
+  const fusion=liste=>{const l=liste.map(x=>({...x}));neuf=maj=0;absents=[];
   for(const r of R){
-    const x={n:nomLic((r[i]||'')+' '+(p<0?'':r[p]||'')),l:numLic(r[n]),q:q<0?0:Math.max(0,LIQ.findIndex(v=>v&&cleLic(v)===cleLic(r[q])))};if(!x.n)continue;
+    const x={n:nomLic((r[i]||'')+' '+(p<0?'':r[p]||'')),l:n<0?'':numLic(r[n]),q:q<0?0:Math.max(0,LIQ.findIndex(v=>v&&cleLic(v)===cleLic(r[q]))),m:mi<0?'':numMai(r[mi])};if(!x.n)continue;
     const a=l.find(y=>cleLic(y.n)===cleLic(x.n)||(x.l&&y.l===x.l));
     // Un numéro déjà saisi n'est jamais effacé par une case vide du fichier
-    if(a){const z={n:x.n,l:x.l||a.l,q:x.q||a.q};if(z.n!==a.n||z.l!==a.l||z.q!==a.q)maj++;Object.assign(a,z)}else{l.push(x);neuf++}
+    if(a){const z={n:x.n,l:x.l||a.l,q:x.q||a.q,m:x.m||a.m||''};if(z.n!==a.n||z.l!==a.l||z.q!==a.q||z.m!==(a.m||''))maj++;Object.assign(a,z)}
+    // Un nom inconnu sans numéro de licence n'est pas ajouté : on le signale (sans doute écrit autrement)
+    else if(!x.l)absents.push(x.n);else{l.push(x);neuf++}
   }
   return l};fusion(LIC);
-  if(!neuf&&!maj){$('#liMsg').textContent='Rien de nouveau dans ce fichier.';return}
-  if(!confirm(`Importer les licences ?\n\n${neuf} à ajouter, ${maj} à mettre à jour.`))return;
-  try{await saveLic(fusion);$('#liMsg').textContent=`Licences importées : ${neuf} ajoutée${neuf>1?'s':''}, ${maj} mise${maj>1?'s':''} à jour.`}catch(er){licEr(er)}
+  const pas=absents.length?` Pas trouvé${absents.length>1?'s':''} dans la liste : ${absents.join(', ')}.`:'';
+  if(!neuf&&!maj){$('#liMsg').textContent='Rien de nouveau dans ce fichier.'+pas;return}
+  if(!confirm(`Importer les licences ?\n\n${neuf} à ajouter, ${maj} à mettre à jour.${absents.length?`\n${absents.length} nom${absents.length>1?'s':''} non trouvé${absents.length>1?'s':''}, laissé${absents.length>1?'s':''} de côté.`:''}`))return;
+  try{await saveLic(fusion);$('#liMsg').textContent=`Licences importées : ${neuf} ajoutée${neuf>1?'s':''}, ${maj} mise${maj>1?'s':''} à jour.`+pas}catch(er){licEr(er)}
 });
 // ---------- Super admin ----------
 const VAL={P:'Présent',A:'Absent',P1:'Présent avec ASLM 1',P2:'Présent avec ASLM 2',P3:'Présent avec ASLM 3'};
