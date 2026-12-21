@@ -101,7 +101,15 @@ export class Relais {
   }
   entre(y, t, d) {
     if (y === SON) return;
-    if (y === AAC) { const hz = tauxAdts(d); if (hz) { this.hz = hz; this.sons.push({ t, d: d.slice(), duree: 1024e3 / hz }); if (this.sons.length > 600) this.sons.shift(); } return; }
+    if (y === AAC) {
+      const hz = tauxAdts(d), im = this.derImage;
+      if (!this.sonVu) { this.sonVu = true; console.log('YouTube son', d.length, 'octets', hz ? hz + ' Hz' : 'SANS en-tête ' + [...d.slice(0, 2)].map(x => x.toString(16)).join(' '), 'écart avec l’image', im ? Math.round(t - im) + ' ms' : '?'); }
+      if (!hz) { this.sansTete = (this.sansTete || 0) + 1; return; }
+      // Son et image doivent avoir la même heure : si le téléphone les décale, on recale le son
+      if (im && Math.abs(t + (this.decalSon || 0) - im) > 5000) { this.decalSon = im - t; this.recales = (this.recales || 0) + 1; }
+      this.hz = hz; this.sons.push({ t: t + (this.decalSon || 0), d: d.slice(), duree: 1024e3 / hz }); if (this.sons.length > 600) this.sons.shift();
+      return;
+    }
     if (y === CONFIG) {
       let c = ''; try { c = JSON.parse(new TextDecoder().decode(d)).codec; } catch (e) {}
       this.ok = /^avc1/.test(c);
@@ -120,7 +128,7 @@ export class Relais {
       else if (this.reglages) { const n = new Uint8Array(this.reglages.length + d.length); n.set(this.reglages); n.set(d, this.reglages.length); d = n; this.ajoutes = (this.ajoutes || 0) + 1; }
       if (!this.vu) { this.vu = true; console.log('YouTube image clé', u.map(x => x.type).join(','), this.reglages ? 'réglages ok' : 'SANS réglages'); }
     }
-    this.images.push({ t, cle: y === CLE, d: d.slice() });
+    this.images.push({ t, cle: y === CLE, d: d.slice() }); this.derImage = t;
     if (t - this.images[0].t > 4900) this.coupe(t);
   }
   // Son continu, sans trou : les silences sont remplis
@@ -165,7 +173,7 @@ export class Relais {
     const liste = `#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:5\n#EXT-X-MEDIA-SEQUENCE:${L[0].num}\n` + L.map(x => `#EXTINF:${x.duree.toFixed(3)},\n${x.nom}\n`).join('');
     const ok = await this.met(`${this.nom}.m3u8`, liste, 'application/x-mpegURL') && await this.met(s.nom, s.d, 'video/mp2t');
     this.recus.push({ nom: s.nom, num: s.num, duree: s.duree }); this.recus = this.recus.slice(-2);
-    if (ok && s.num < 3) console.log('YouTube morceau', s.num, 'envoyé', s.d.length, 'octets', s.duree.toFixed(1) + ' s', 'réglages remis', this.ajoutes || 0);
+    if (ok && s.num < 3) console.log('YouTube morceau', s.num, 'envoyé', s.d.length, 'octets', s.duree.toFixed(1) + ' s', 'réglages remis', this.ajoutes || 0, 'son', this.sons.length, 'en attente', this.sansTete || 0, 'sans en-tête', this.recales || 0, 'recalés');
     if (ok) { this.rates = 0; this.change('ok'); } else if (++this.rates >= 2 && !this.mort) this.change('panne', 'YouTube ne reçoit pas l’image, on réessaie…');
   }
   async met(nom, corps, type) {

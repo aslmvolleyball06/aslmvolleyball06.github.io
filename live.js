@@ -500,19 +500,37 @@ function incruste(c, l, h) {
   c.restore();
 }
 // YouTube veut du son AAC : le téléphone le fabrique en plus, seulement pour ces lives
+// YouTube ne lit le son AAC qu'avec son petit en-tête (ADTS) : certains téléphones l'oublient, on le remet
+const TAUX_AAC = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+function adts(d, hz) {
+  if (d.length > 7 && d[0] === 0xff && (d[1] & 0xf6) === 0xf0) return d;
+  const i = TAUX_AAC.indexOf(hz); if (i < 0) return d;
+  const n = d.length + 7, o = new Uint8Array(n);
+  o.set([0xff, 0xf1, 0x40 | i << 2, 0x40 | n >> 11, (n >> 3) & 255, (n & 7) << 5 | 0x1f, 0xfc]); o.set(d, 7);
+  return o;
+}
 async function sonYoutube(f, source) {
-  const a = f.audio, conf = { codec: 'mp4a.40.2', sampleRate: a.sampleRate, numberOfChannels: 1, bitrate: 96000, aac: { format: 'adts' } };
-  try { if (!window.AudioEncoder || !(await AudioEncoder.isConfigSupported(conf)).supported) throw 0; } catch (e) { f.ytMuet = true; return; }
+  const a = f.audio, base = { codec: 'mp4a.40.2', sampleRate: a.sampleRate, numberOfChannels: 1, bitrate: 96000 };
+  let conf = null;
+  for (const c of [{ ...base, aac: { format: 'adts' } }, base]) { try { if (window.AudioEncoder && (await AudioEncoder.isConfigSupported(c)).supported) { conf = c; break; } } catch (e) {} }
+  if (!conf) { f.ytMuet = true; return; }
   if (F !== f) return;
   if (f.aacNoeud) { f.aacNoeud.port.onmessage = null; f.aacNoeud.disconnect(); }
   if (f.aac && f.aac.state !== 'closed') f.aac.close();
-  const enc = f.aac = new AudioEncoder({ output: m => { if (F !== f || f.aac !== enc || !f.pret || !f.yt || document.hidden) return; const d = new Uint8Array(m.byteLength); m.copyTo(d); ecris(AAC, m.timestamp / 1000, d); }, error: () => { f.ytMuet = true; etatYt(); } });
+  // Certains téléphones renumérotent l'heure du son à partir de zéro : on la recale sur celle de l'image
+  let premier = 0, decal = null;
+  const enc = f.aac = new AudioEncoder({ output: m => {
+    if (decal === null) decal = premier - m.timestamp;
+    if (F !== f || f.aac !== enc || !f.pret || !f.yt || document.hidden) return;
+    const d = new Uint8Array(m.byteLength); m.copyTo(d); ecris(AAC, (m.timestamp + decal) / 1000, adts(d, a.sampleRate));
+  }, error: () => { f.ytMuet = true; etatYt(); } });
   enc.configure(conf);
   const n = f.aacNoeud = new AudioWorkletNode(a, 'y'); let t = 0;
   n.port.onmessage = e => {
     if (F !== f || f.aac !== enc || enc.state !== 'configured') return;
     const du = e.data.length / a.sampleRate * 1e6, ici = performance.now() * 1000 - du;
     if (!t || Math.abs(ici - t) > 200000) t = ici;
+    if (!premier) premier = Math.round(t);
     try { const s = new AudioData({ format: 'f32-planar', sampleRate: a.sampleRate, numberOfFrames: e.data.length, numberOfChannels: 1, timestamp: Math.round(t), data: f.pause || f.chut ? new Float32Array(e.data.length) : e.data }); enc.encode(s); s.close(); } catch (x) {}
     t += du;
   };
