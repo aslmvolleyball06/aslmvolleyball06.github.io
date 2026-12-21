@@ -6,7 +6,7 @@
 // un live ; il peut être relancé tout de suite, sans blocage. La personne qui filme garde la main sur le score,
 // et c'est elle qui accepte ou refuse qu'un autre joueur tienne le score.
 import { Relais, cleYoutube } from './youtube.js';
-import { connexion, retour, creeDirect, accueil, confidentialite } from './ytapi.js';
+import { connexion, retour, creeDirect, cacheReplay, accueil, confidentialite } from './ytapi.js';
 
 const APPLI = 'https://aslmvolleyball06.github.io';
 const PROJET = 'aslm-volley';
@@ -375,6 +375,8 @@ export class Salle {
       const st = this.st(), fin = Date.now();
       try { await tableau(this.env, 'stat', { ev: i.ev, eq: i.eq || null, nom: i.nom, debut: i.debut, fin, duree: Math.max(0, (st.der || fin) - i.debut), pic: st.pic, entrees: st.entrees, inscrits: (st.u || []).length, mots: st.mots, emojis: st.emojis, coupures: st.coupures, score: i.score ? { a: i.score.a, b: i.score.b, sa: i.score.sa, sb: i.score.sb } : null, motif: vers ? 'Relancé' : propre(motif.replace(/^\W+/u, ''), 80) }); } catch (e) {}
       await this.gardeInfo({ id: i.id, fini: 1 });
+      // Le club valide l'enregistrement avant qu'il soit public sur la chaîne
+      if (i.ytb && i.ytb !== 'en cours' && i.ytb !== 'non') { const p = cacheReplay(this.env, tableau, i.ytb); if (this.etat.waitUntil) this.etat.waitUntil(p); }
       await this.etat.storage.deleteAlarm();
       try { await tableau(this.env, 'ferme', { id: i.id }); } catch (e) {}
     }

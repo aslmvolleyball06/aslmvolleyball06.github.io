@@ -83,10 +83,25 @@ export async function creeDirect(env, tableau, cle, titre) {
     const b = await appel(acces, 'liveBroadcasts?part=id,snippet,status,contentDetails', {
       snippet: { title: (titre + ' · ' + jour()).slice(0, 100), description: 'Live de l’ASLM Volley-Ball.', scheduledStartTime: new Date().toISOString() },
       status: { privacyStatus: 'public', selfDeclaredMadeForKids: false },
-      contentDetails: { enableAutoStart: true, enableAutoStop: true, enableDvr: true, latencyPreference: 'normal', monitorStream: { enableMonitorStream: false } }
+      contentDetails: { enableAutoStart: true, enableAutoStop: true, enableDvr: true, latencyPreference: 'low', monitorStream: { enableMonitorStream: false } }
     });
     await appel(acces, `liveBroadcasts/bind?part=id&id=${b.id}&streamId=${f.id}`, null, 'POST');
     console.log('YouTube direct créé', b.id);
     return b.id;
   } catch (e) { console.log('YouTube direct non créé', e.message); return ''; }
+}
+
+// 4) Fin du live : l'enregistrement passe en « Non répertorié ». Il n'apparaît sur la chaîne qu'une fois validé par le club dans YouTube Studio.
+export async function cacheReplay(env, tableau, id) {
+  try {
+    const acces = await jetonAcces(env, tableau);
+    if (!acces) return false;
+    const v = ((await appel(acces, 'videos?part=status&id=' + encodeURIComponent(id))).items || [])[0];
+    if (!v) { console.log('YouTube replay introuvable', id); return false; }
+    const s = v.status || {};
+    if (s.privacyStatus !== 'public') return true;
+    await appel(acces, 'videos?part=status', { id, status: { privacyStatus: 'unlisted', selfDeclaredMadeForKids: false, embeddable: s.embeddable !== false, license: s.license || 'youtube', publicStatsViewable: s.publicStatsViewable !== false } }, 'PUT');
+    console.log('YouTube replay non répertorié, à valider', id);
+    return true;
+  } catch (e) { console.log('YouTube replay pas caché', id, e.message); return false; }
 }

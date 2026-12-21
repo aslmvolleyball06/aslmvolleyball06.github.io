@@ -36,7 +36,7 @@ const STYLE = `
 #v-live .lv.dir{border:2px solid #e0141e}#v-live .lv b.t{display:block;font:800 24px/1.1 "Barlow Condensed",Barlow,sans-serif}#v-live .lv p{margin:6px 0 0;color:var(--mut);font-size:15px}
 #v-live .lvb{display:block;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:var(--yel);color:#0b3a8c;font:800 19px Barlow,sans-serif;cursor:pointer}
 #v-live .lvb:disabled{opacity:.5}#v-live .lvb.r{background:#d0101a;color:#fff}#v-live .lvb.s{background:none;border:1.5px solid var(--line);color:var(--ink);font-weight:700;font-size:17px}
-.lvDuo{display:flex;gap:8px}.lvDuo .lvb{flex:1;min-width:0}
+.lvDuo{display:flex;gap:8px}#lvCmd{margin-top:8px}.lvDuo .lvb{flex:1;min-width:0}
 #v-live select{width:100%;min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 17px Barlow,sans-serif;padding:0 12px;margin-top:6px}
 #v-live [hidden]{display:none!important}
 #lvEcran{position:relative;background:#000;border-radius:14px;overflow:hidden;border:2px solid #e0141e;display:flex;align-items:center;justify-content:center;min-height:180px}
@@ -87,7 +87,7 @@ const STYLE = `
 #v-live.plein #lvScore .gr button{width:24%;min-height:118px;opacity:.88}#v-live.plein #lvScore .gr button:last-child{order:3}
 #v-live.plein #lvScore .bas{order:2;width:46%;max-width:380px;margin:0;opacity:.92}
 #v-live.plein #lvPlein{bottom:auto;top:max(3px,calc(env(safe-area-inset-top) - 24px))}
-#lvHaut{display:flex;position:absolute;z-index:2;right:8px;top:calc(max(3px,calc(env(safe-area-inset-top) - 24px)) + 52px);flex-direction:column;align-items:flex-end;gap:6px}#v-live.plein #lvHaut{display:flex}#lvHaut button{min-height:46px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:#000b;color:#fff;font:800 16px Barlow,sans-serif;white-space:nowrap;cursor:pointer}#lvHaut button[hidden]{display:none}#v-live:not(.plein) #lvPauseP,#v-live:not(.plein) #lvMicP{display:none}#lvCam{min-width:46px;padding:0!important;border-radius:50%!important;font-size:22px!important}#lvCam:disabled{opacity:.5}#lvV.miroir{transform:scaleX(-1)}#lvPauseP.on{background:var(--yel);border-color:var(--yel);color:#0b3a8c}#lvMicP.rouge{border-color:#ff5a5a!important}#lvMicP.on{background:var(--yel)!important;border-color:var(--yel)!important;color:#0b3a8c!important}
+#lvHaut{display:flex;position:absolute;z-index:2;right:8px;top:calc(max(3px,calc(env(safe-area-inset-top) - 24px)) + 52px);flex-direction:column;align-items:flex-end;gap:6px}#v-live.plein #lvHaut{display:flex}#lvHaut button{min-height:46px;padding:0 14px;border:2px solid #fff;border-radius:12px;background:#000b;color:#fff;font:800 16px Barlow,sans-serif;white-space:nowrap;cursor:pointer}#lvHaut button[hidden]{display:none}#v-live:not(.plein) #lvPauseP,#v-live:not(.plein) #lvMicP,#v-live:not(.plein) #lvStopP{display:none}#lvStopP{background:#c62828e6!important;border-color:#ff8a80!important}#lvCam{min-width:46px;padding:0!important;border-radius:50%!important;font-size:22px!important}#lvCam:disabled{opacity:.5}#lvV.miroir{transform:scaleX(-1)}#lvPauseP.on{background:var(--yel);border-color:var(--yel);color:#0b3a8c}#lvMicP.rouge{border-color:#ff5a5a!important}#lvMicP.on{background:var(--yel)!important;border-color:var(--yel)!important;color:#0b3a8c!important}
 #v-live.plein #lvMsg.ok{display:none}#v-live.plein #lvTab{position:fixed;z-index:63;top:max(3px,calc(env(safe-area-inset-top) - 24px));left:max(8px,env(safe-area-inset-left));max-width:calc(100vw - 160px);font-size:19px;padding:6px 12px}
 #v-live.plein #lvMsg{position:fixed;z-index:61;top:calc(max(8px,env(safe-area-inset-top)) + 70px);left:50%;transform:translateX(-50%);max-width:55%;min-height:0;margin:0;background:#000b;color:#fff;border-radius:10px;padding:6px 12px;font-size:15px}#v-live.plein #lvMsg:empty{display:none}
 @media(orientation:portrait){#v-live.plein #lvScore{flex-wrap:wrap;gap:6px}#v-live.plein #lvScore .gr button{width:calc(50% - 3px);min-height:66px;border-width:3px;border-radius:14px;padding:2px}#v-live.plein #lvScore .gr strong{font-size:36px}#v-live.plein #lvScore .gr span{font-size:13px}#v-live.plein #lvScore .gr small{font-size:11px}#v-live.plein #lvScore .bas{gap:5px}#v-live.plein #lvScore .bas button{min-height:38px;font-size:14px}#v-live.plein #lvScore .bas .co,#v-live.plein #lvScore .bas .pa,#v-live.plein #lvScore .bas .so{min-height:36px;font-size:14px}#v-live.plein #lvScore .gr button:last-child{order:1}#v-live.plein #lvScore .bas{width:100%;max-width:none}}
@@ -99,14 +99,12 @@ window.LiveASLM = X => {
 const V = document.querySelector('#v-live'), esc = X.esc, $ = i => document.getElementById(i);
 document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
 V.innerHTML = `<h2>🔴 Live</h2><div id="lvListe"></div>
-<div id="lvJeu" hidden><div id="lvEcran"><video id="lvV" playsinline autoplay muted hidden></video><canvas id="lvC" hidden></canvas><div id="lvTab" hidden></div><div id="lvNb" hidden></div><button type="button" id="lvPlein" aria-label="Plein écran">⛶</button><div id="lvHaut"><button type="button" id="lvCam" aria-label="Changer de caméra (avant / arrière)" hidden>🔄</button><button type="button" id="lvPauseP" aria-label="Pause : « On revient très vite »" hidden>❚❚ Pause</button><button type="button" id="lvMicP" aria-label="Remettre le son" hidden>🎙️ Remettre le son</button></div></div>
-</div><div id="lvDem" hidden></div><div id="lvScore" hidden></div><dialog id="lvCorr" aria-label="Corriger le score"></dialog><dialog id="lvLa" aria-label="Toujours là ?"></dialog><div id="lvEmo" hidden></div><div id="lvEcrit" hidden><div><input id="lvNom" maxlength="20" placeholder="Votre prénom" autocomplete="given-name" aria-label="Votre prénom" hidden></div><div><input id="lvMot" maxlength="100" placeholder="Écrire un message…" autocomplete="off" enterkeyhint="send" aria-label="Votre message"><button type="button" id="lvEnv">Envoyer</button></div></div><p id="lvInfo" role="status"></p><div id="lvFil"></div><button type="button" class="lvl" id="lvFerme" hidden></button><p id="lvMsg" role="status"></p><p id="lvTitre" class="src"></p><p id="lvYt" role="status" hidden></p><p id="lvEtat"></p>
+<div id="lvJeu" hidden><div id="lvEcran"><video id="lvV" playsinline autoplay muted hidden></video><canvas id="lvC" hidden></canvas><div id="lvTab" hidden></div><div id="lvNb" hidden></div><button type="button" id="lvPlein" aria-label="Plein écran">⛶</button><div id="lvHaut"><button type="button" id="lvCam" aria-label="Changer de caméra (avant / arrière)" hidden>🔄</button><button type="button" id="lvPauseP" aria-label="Pause : « On revient très vite »" hidden>❚❚ Pause</button><button type="button" id="lvMicP" aria-label="Remettre le son" hidden>🎙️ Remettre le son</button><button type="button" id="lvStopP" aria-label="Arrêter le live" hidden>■ Stop live</button></div></div>
+</div><div id="lvDem" hidden></div><div id="lvScore" hidden></div><div id="lvCmd"><div class="lvDuo"><button type="button" class="lvb s" id="lvPause" hidden>⏸️ Pause</button><button type="button" class="lvb s" id="lvMic" hidden>🔊 Son</button></div><button type="button" class="lvb r" id="lvStop" hidden>■ Arrêter le live</button></div><dialog id="lvCorr" aria-label="Corriger le score"></dialog><dialog id="lvLa" aria-label="Toujours là ?"></dialog><div id="lvEmo" hidden></div><div id="lvEcrit" hidden><div><input id="lvNom" maxlength="20" placeholder="Votre prénom" autocomplete="given-name" aria-label="Votre prénom" hidden></div><div><input id="lvMot" maxlength="100" placeholder="Écrire un message…" autocomplete="off" enterkeyhint="send" aria-label="Votre message"><button type="button" id="lvEnv">Envoyer</button></div></div><p id="lvInfo" role="status"></p><div id="lvFil"></div><button type="button" class="lvl" id="lvFerme" hidden></button><p id="lvMsg" role="status"></p><p id="lvTitre" class="src"></p><p id="lvYt" role="status" hidden></p><p id="lvEtat"></p>
 <button type="button" class="lvb" id="lvSon" hidden>🔊 Mettre le son</button>
 <button type="button" class="lvb" id="lvPart" hidden>💬 Partager sur WhatsApp</button>
 <button type="button" class="lvb s" id="lvTenir" hidden></button>
 <button type="button" class="lvb r" id="lvCoupe" hidden>⛔ Arrêter ce live (super admin)</button>
-<div class="lvDuo"><button type="button" class="lvb s" id="lvPause" hidden>⏸️ Pause</button><button type="button" class="lvb s" id="lvMic" hidden>🔊 Son</button></div>
-<button type="button" class="lvb r" id="lvStop" hidden>■ Arrêter le live</button>
 <button type="button" class="lvb s" id="lvRet" hidden>← Retour aux lives</button>`;
 $('lvV').muted = true;
 $('lvNb').addEventListener('click', () => { if (X.sup()) X.qui(); });   // super admin : qui regarde
@@ -154,7 +152,7 @@ function nomsDonnes() {
 function joue(oui, role) {
   finQuestion(); signe();
   $('lvListe').hidden = oui; $('lvJeu').hidden = !oui; $('lvEtat').textContent = $('lvTitre').textContent = ''; $('lvYt').hidden = true; dessus = false;
-  for (const b of ['lvSon', 'lvMic', 'lvPart', 'lvTenir', 'lvCoupe', 'lvDem', 'lvPause', 'lvPauseP', 'lvMicP', 'lvCam', 'lvStop', 'lvRet', 'lvScore', 'lvTab', 'lvNb', 'lvV', 'lvC', 'lvEmo', 'lvEcrit', 'lvFerme']) $(b).hidden = true;
+  for (const b of ['lvSon', 'lvMic', 'lvPart', 'lvTenir', 'lvCoupe', 'lvDem', 'lvPause', 'lvPauseP', 'lvMicP', 'lvCam', 'lvStop', 'lvStopP', 'lvRet', 'lvScore', 'lvTab', 'lvNb', 'lvV', 'lvC', 'lvEmo', 'lvEcrit', 'lvFerme']) $(b).hidden = true;
   if (role === 'voir') $('lvRet').hidden = $('lvPart').hidden = false;
   mots = []; noms = null; modo = role === 'film'; clos = false; voies = [0, 0]; info(''); $('lvFil').innerHTML = ''; for (const x of V.querySelectorAll('.lvMo,.lvFl')) x.remove();
   score = null; avant = []; envois = []; inverse = false; V.classList.remove('tient'); V.querySelector('h2').hidden = oui;
@@ -624,7 +622,7 @@ function branche() {
       f.pret = true; f.repart = true; f.essais = 0; if (m.eq) f.eq = m.eq; enDirect(f);
       f.yt = m.yt === 1;
       if (f.veutYt) etatYt(m.yt === 1 ? f.ytEtat || { e: 'debut' } : { e: 'non', m: m.yt === 2 ? 'un autre live du club est déjà sur la chaîne.' : 'réservé aux admins du club.' });
-      $('lvPart').hidden = $('lvStop').hidden = $('lvPause').hidden = $('lvPauseP').hidden = $('lvMic').hidden = $('lvMicP').hidden = false; deuxCameras().then(x => { if (F === f && f.pret) $('lvCam').hidden = !x; }); boutonPause(f); boutonSon(f); $('lvScore').dataset.ouvert = '1'; envois = [];
+      $('lvPart').hidden = $('lvStop').hidden = $('lvStopP').hidden = $('lvPause').hidden = $('lvPauseP').hidden = $('lvMic').hidden = $('lvMicP').hidden = false; deuxCameras().then(x => { if (F === f && f.pret) $('lvCam').hidden = !x; }); boutonPause(f); boutonSon(f); $('lvScore').dataset.ouvert = '1'; envois = [];
       // Points comptés pendant une coupure : on les renvoie
       if (score) ws.send(JSON.stringify({ t: 'score', s: score })); else score = m.score;
       dessineScore();
@@ -741,7 +739,7 @@ async function filmer(quoi, eq, veutYt) {
     ev = quoi;
     F = { flux, audio, ev: quoi, eq, veutYt, yt: false, salle: hasard(12), cle: hasard(16), file: [], octets: 0, images: 0, debit: 1500000, der: 0, derCle: 0, repart: true, pret: false, boucle: 0, fige: 0, nb: 0, essais: 0, lent: 0, bloque: 0 };
     const f = F; f.dessin = document.createElement('canvas'); f.crayon = f.dessin.getContext('2d', { alpha: false });
-    joue(true, 'film'); $('lvStop').hidden = false;
+    joue(true, 'film'); $('lvStop').hidden = $('lvStopP').hidden = false;
     while (!await premiereImage(f, flux)) {
       if (F !== f) throw Error('');
       const p = flux.getVideoTracks()[0], etat = (p.muted ? 'bloquée' : 'muette') + ' · ' + p.readyState;
@@ -953,7 +951,7 @@ V.addEventListener('click', async e => {
   if (b.id === 'lvMic' || b.id === 'lvMicP') return basculeSon();
   if (b.id === 'lvCam') return tourneCamera();
   if (b.id === 'lvPlein') return plein(!$('lvEcran').classList.contains('plein'));
-  if (b.id === 'lvStop') { if (confirm('Arrêter le live pour tout le monde ?')) arrete('Live arrêté. Merci d’avoir filmé !'); return; }
+  if (b.id === 'lvStop' || b.id === 'lvStopP') { if (confirm('Arrêter le live pour tout le monde ?')) arrete('Live arrêté. Merci d’avoir filmé !'); return; }
   if (b.id === 'lvRet') return quitte('');
   if (b.id === 'lvTenir') { if (envoieOrdre({ t: 'demande' })) boutonScore(false, true); return; }
   if (b.id === 'lvPause' || b.id === 'lvPauseP') return basculePause();
