@@ -6,7 +6,7 @@
 // un live ; il peut être relancé tout de suite, sans blocage. La personne qui filme garde la main sur le score,
 // et c'est elle qui accepte ou refuse qu'un autre joueur tienne le score.
 import { Relais, cleYoutube } from './youtube.js';
-import { connexion, retour, creeDirect } from './ytapi.js';
+import { connexion, retour, creeDirect, accueil, confidentialite } from './ytapi.js';
 
 const APPLI = 'https://aslmvolleyball06.github.io';
 const PROJET = 'aslm-volley';
@@ -437,6 +437,8 @@ export default {
       return json({ ...await tableau(env, u.pathname.slice(1), { i, u: qui, a: /^[0-9a-f]{16}$/.test(a) ? a : i }), yt: cleYoutube(env) ? 1 : 0 });
     }
     if (u.pathname === '/yt/connexion') return connexion(env, tableau);
+    if (u.pathname === '/yt/accueil') return accueil();
+    if (u.pathname === '/yt/confidentialite') return confidentialite();
     if (u.pathname === '/yt/retour') return retour(env, tableau, u);
     if (u.pathname === '/lives') return new Response(JSON.stringify(await tableau(env, '')), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': APPLI } });
     if (u.pathname === '/salle') {

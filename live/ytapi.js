@@ -17,6 +17,13 @@ const page = (titre, texte, ok) => new Response(`<!doctype html><meta charset="u
 <div><div style="font-size:48px">${ok ? '✅' : '⚠️'}</div><h1 style="color:#f5c400;font-size:22px">${titre}</h1><p style="max-width:420px;line-height:1.5">${texte}</p></div>`,
   { status: ok ? 200 : 400, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 
+// Pages demandées par Google pour l'écran d'autorisation
+export const accueil = () => page('ASLM Live', 'Serveur des lives de l’ASLM Volley-Ball (Cannes). Il diffuse les lives filmés par les membres du club et, si un admin le choisit, les envoie aussi sur la chaîne YouTube du club.', true);
+export const confidentialite = () => page('Règles de confidentialité – ASLM Live',
+  'ASLM Live utilise l’accès YouTube du compte du club pour une seule chose : créer le direct de la chaîne ASLM Volley-Ball au début d’un live et le relier à la clé de flux du club. '
+  + 'Il ne lit ni n’enregistre aucune vidéo, aucun commentaire, aucun abonné et aucune donnée personnelle. Le jeton d’accès reste sur le serveur, n’est partagé avec personne '
+  + 'et peut être retiré à tout moment dans le compte Google (Sécurité → Applications tierces). Contact : le bureau de l’ASLM Volley-Ball.', true);
+
 // 1) /yt/connexion : envoie vers Google pour donner l'accord (une seule fois)
 export async function connexion(env, tableau) {
   if (!pret(env)) return page('Pas encore prêt', 'Il manque YT_CLIENT_ID et YT_CLIENT_SECRET dans Cloudflare.', false);
