@@ -261,6 +261,8 @@ const route=()=>{
 // ---------- Lives ----------
 // Vidéo : live.js (chargé à l'ouverture de l'onglet) et serveur Cloudflare (dossier live/). Ici : liste des lives en cours.
 const LIVE_URL='https://aslm-live.mikaelgillet81.workers.dev';
+// Équipe d'un live : celle du match, sinon celle de la personne qui filme (1, 2 ou 3 ; 0 = aucune)
+const equipeLive=ev=>{const m=matchDe(ev),q=m?+m.e:myQ();return[1,2,3].includes(q)?q:0};
 const titreLive=ev=>{const m=matchDe(ev);return m?`${m.a} – ${m.b}`:ev==='entrainement'?'Entraînement ASLM':'ASLM en direct'};
 function majLive(){
   const b=$('#enLive'),l=LIVES[0];
@@ -345,7 +347,7 @@ let livePret=null;
 function ouvreLive(){
   chercheLives();if(LIVE)return;
   livePret=livePret||loadJS('live.js?v='+VER).then(()=>{
-    LIVE=window.LiveASLM({serveur:LIVE_URL,esc,lives:()=>LIVES,titre:titreLive,equipes:ev=>{const m=matchDe(ev);return m?[m.a,m.b]:null},
+    LIVE=window.LiveASLM({serveur:LIVE_URL,esc,lives:()=>LIVES,titre:titreLive,equipes:ev=>{const m=matchDe(ev);return m?[m.a,m.b]:null},equipe:equipeLive,
       choix:()=>{const vu=new Set(),L=[];for(const m of M)if(!m.x&&m.d===TODAY&&!vu.has(mid(m))){vu.add(mid(m));L.push([mid(m),`${m.a} – ${m.b}${m.h?' ('+m.h.replace(':','h')+')':''}`,m.e===myQ()?0:1])}
         return[...L.sort((a,b)=>a[2]-b[2]),['entrainement','Entraînement'],['autre','Autre (tournoi, essai…)']]},
       sup:()=>SUPER,youtube:()=>!!YOUTUBE&&(ADMIN||SUPER),qui:()=>quiEstLa(),inscrit:()=>!!UID&&profilOK(),pseudo:()=>clean(myRec().n||PSEUDO),jeton:()=>firebase.auth().currentUser.getIdToken(),presente:()=>openWelcome(false),
@@ -355,8 +357,9 @@ function ouvreLive(){
         if(avant&&!l){L.push(`🔴 *LIVE ${m?(+(m.h||'').slice(0,2)>=18?'CE SOIR':'AUJOURD’HUI'):'BIENTÔT'} : ${titreLive(ev)}*`);if(m&&m.h)L.push(`🕗 Match à ${m.h.replace(':','h')}`);if(m&&m.l)L.push(`📍 ${m.l}`)}
         else{L.push(`🔴 *EN DIRECT : ${titreLive(ev)}*`);if(par)L.push(`🎥 Filmé par ${par}`)}
         L.push('',`👉 Regardez ici : ${location.origin}/#live`,'👀 Sans inscription : touchez « Regarder le live »');
-        // Le lien YouTube de CE live (chacun le sien quand il y en a plusieurs)
-        if(!avant&&l&&/^[\w-]{11}$/.test(l.ytb||''))L.push('',`📺 Aussi sur YouTube : https://youtu.be/${l.ytb}`);
+        // Lien YouTube fixe de l'équipe (ASLM 1, 2 ou 3) : il reste bon même si le live est coupé puis relancé
+        const q=l&&l.q?l.q:equipeLive(ev);
+        if(q&&(avant?YOUTUBE:l&&/^[\w-]{11}$/.test(l.ytb||'')))L.push('',`📺 ${avant?'Sur YouTube':'Aussi sur YouTube'} : ${LIVE_URL}/yt/aslm${q}`);
         const text=L.join('\n');
         // Celui qui filme garde sa page ouverte : on passe par le menu de partage du téléphone
         if(LIVE.filme()&&navigator.share){try{await navigator.share({text})}catch(_){}return}

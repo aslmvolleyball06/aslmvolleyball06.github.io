@@ -613,7 +613,7 @@ function branche() {
   const f = F, ws = new WebSocket(adresse(f.salle, 'film'));
   ws.binaryType = 'arraybuffer'; f.ws = ws; f.pret = false;
   ws.onopen = async () => {
-    try { ws.send(JSON.stringify({ t: 'film', id: f.salle, cle: f.cle, ev: f.ev, eq: f.eq, yt: f.veutYt ? 1 : 0, jeton: await X.jeton() })); } catch (e) { ws.close(); }
+    try { ws.send(JSON.stringify({ t: 'film', id: f.salle, cle: f.cle, ev: f.ev, eq: f.eq, q: X.equipe ? X.equipe(f.ev) : 0, yt: f.veutYt ? 1 : 0, jeton: await X.jeton() })); } catch (e) { ws.close(); }
   };
   ws.onmessage = e => {
     if (F !== f || f.ws !== ws) return;

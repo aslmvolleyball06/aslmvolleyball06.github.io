@@ -77,7 +77,7 @@ export class Tableau {
     const x = (await this.etat.storage.get('x')) || { lives: {} }, t = Date.now();
     for (const [i, l] of Object.entries(x.lives)) if (t - l.vu > 2 * 60e3) delete x.lives[i];
     const chemin = new URL(req.url).pathname, rep = o => new Response(JSON.stringify(o));
-    const enCours = () => Object.entries(x.lives).map(([id, l]) => ({ id, ev: l.ev, nom: l.nom, nb: l.nb, score: l.score, debut: l.debut, ytb: l.ytb || '' })).sort((a, b) => a.debut - b.debut);
+    const enCours = () => Object.entries(x.lives).map(([id, l]) => ({ id, ev: l.ev, nom: l.nom, nb: l.nb, score: l.score, debut: l.debut, ytb: l.ytb || '', q: l.q || 0 })).sort((a, b) => a.debut - b.debut);
     if (req.method !== 'POST') return rep(enCours());
     const b = await req.json();
     // Accord YouTube (ytapi.js) : jeton gardé ici, jamais renvoyé ailleurs qu'au serveur lui-même
@@ -131,7 +131,7 @@ export class Tableau {
       if (!non) { remplace = sien; for (const i of sien) delete x.lives[i]; }
     }
     if (chemin === '/ferme') delete x.lives[b.id];
-    else if (!non) x.lives[b.id] = { ev: b.ev, nom: b.nom, uid: b.uid, yt, ytb: /^[\w-]{11}$/.test(b.ytb || '') ? b.ytb : '', nb: b.nb || 0, score: b.score || null, debut: b.debut, vu: t };
+    else if (!non) x.lives[b.id] = { ev: b.ev, nom: b.nom, uid: b.uid, yt, ytb: /^[\w-]{11}$/.test(b.ytb || '') ? b.ytb : '', q: [1, 2, 3].includes(b.q) ? b.q : 0, nb: b.nb || 0, score: b.score || null, debut: b.debut, vu: t };
     await this.etat.storage.put('x', x);
     return rep({ non, remplace, yt });
   }
@@ -303,7 +303,7 @@ export class Salle {
     if (i && (i.fini || i.cle !== o.cle || i.uid !== uid)) throw panne('Ce live est terminé.');
     // Entraînement, tournoi… : la personne qui filme donne le nom des deux équipes, pour le score
     const eq = o.ev[0] === 'm' ? null : [0, 1].map(k => { const x = propre((Array.isArray(o.eq) ? o.eq : [])[k], 24); return x && !deplace(x) ? x : 'Équipe ' + 'AB'[k]; });
-    const neuf = i || { id: o.id, cle: o.cle, uid, nom, ev: o.ev, eq, debut: Date.now(), score: null, yt: 0 };
+    const neuf = i || { id: o.id, cle: o.cle, uid, nom, ev: o.ev, eq, q: [1, 2, 3].includes(o.q) ? o.q : 0, debut: Date.now(), score: null, yt: 0 };
     // YouTube : réservé aux admins du club, et seulement si la clé est dans Cloudflare
     if (!i && o.yt && cleYoutube(this.env) && await estAdmin(uid, o.jeton)) neuf.yt = 1;
     if (!/^[0-9a-f]{24}$/.test(neuf.id) || this.env.SALLES.idFromName(neuf.id).toString() !== this.etat.id.toString()) throw panne('Demande incorrecte.');
@@ -448,6 +448,12 @@ export default {
       let qui = ''; if (corps) try { qui = await identifie(corps); } catch (e) {}
       const a = u.searchParams.get('a') || '';
       return json({ ...await tableau(env, u.pathname.slice(1), { i, u: qui, a: /^[0-9a-f]{16}$/.test(a) ? a : i }), yt: cleYoutube(env) ? 1 : 0 });
+    }
+    // Lien fixe par équipe : /yt/aslm1, /yt/aslm2, /yt/aslm3 mènent au direct YouTube en cours de l'équipe, même après une relance ; sinon à la chaîne
+    const equipe = u.pathname.match(/^\/yt\/aslm([123])$/i);
+    if (equipe) {
+      const l = (await tableau(env, '').catch(() => [])).filter(x => x.q === +equipe[1] && /^[\w-]{11}$/.test(x.ytb || '')).pop();
+      return new Response(null, { status: 302, headers: { Location: l ? 'https://www.youtube.com/watch?v=' + l.ytb : 'https://www.youtube.com/@ASLMVolley-Ball', 'Cache-Control': 'no-store' } });
     }
     if (u.pathname === '/yt/connexion') return connexion(env, tableau);
     if (u.pathname === '/yt/accueil') return accueil();
